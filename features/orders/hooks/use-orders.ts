@@ -1,0 +1,406 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/shared/store/auth-store";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import type {
+  ListOrdersParams,
+  Order,
+  OrderWithItems,
+} from "../types/order.type";
+
+function useEnabled() {
+  const { session } = useAuthStore();
+  return Boolean(session?.backendTokens?.accessToken);
+}
+
+export function useGetOrders(params: ListOrdersParams) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["orders", params],
+    enabled,
+    queryFn: async (): Promise<{
+      rows: Order[];
+      count: number;
+      limit: number;
+      offset: number;
+    }> => {
+      const res = await axios.get("/api/orders", { params });
+      return res.data.data;
+    },
+  });
+}
+
+export function useGetOrder(id?: string) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["orders", id],
+    enabled: enabled && !!id,
+    queryFn: async (): Promise<OrderWithItems> => {
+      const res = await axios.get(`/api/orders/${id}`);
+      return res.data.data;
+    },
+  });
+}
+
+export function usePayOrder() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await axios.post(`/api/orders/${id}/pay`);
+      return res.data.data;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useFulfillOrder() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/fulfill`);
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(
+          err.response?.data?.error?.message ??
+            err.response?.data?.message ??
+            err.message,
+        );
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useConvertToLayBuy() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (orderId: string) =>
+      axios.patch(`/api/orders/${orderId}/lay-buy`).then((r) => r.data),
+    onSuccess: (_, orderId) => {
+      qc.invalidateQueries({ queryKey: ["orders", orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useRequestDispatch() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      storeId,
+      note,
+    }: {
+      id: string;
+      storeId: string;
+      note?: string;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/request-dispatch`, {
+          storeId,
+          note,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useConfirmDispatch() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      storeId,
+      note,
+    }: {
+      id: string;
+      storeId: string;
+      note?: string;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/confirm-dispatch`, {
+          storeId,
+          note,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useCancelDispatch() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, note }: { id: string; note?: string }) => {
+      try {
+        const res = await axios.post(`/api/orders/${id}/cancel-dispatch`, {
+          note,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useCancelOrderWithRefund() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      forceRefund,
+      refundNote,
+    }: {
+      orderId: string;
+      forceRefund?: boolean;
+      refundNote?: string;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${orderId}/cancel`, {
+          forceRefund,
+          refundNote,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useDeleteManualOrder() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      try {
+        const res = await axios.delete(`/api/orders/manual/${orderId}`);
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
+export function useApplyDiscount() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      type,
+      value,
+    }: {
+      orderId: string;
+      type: "flat" | "percent";
+      value: number;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${orderId}/discount`, {
+          type,
+          value,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useRemoveDiscount() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (orderId: string) => {
+      try {
+        const res = await axios.delete(`/api/orders/${orderId}/discount`);
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, orderId) => {
+      qc.invalidateQueries({ queryKey: ["orders", orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useUpdateOrderItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      itemId,
+      quantity,
+      unitPrice,
+    }: {
+      orderId: string;
+      itemId: string;
+      quantity?: number;
+      unitPrice?: number;
+    }) => {
+      try {
+        const res = await axios.patch(
+          `/api/orders/${orderId}/items/${itemId}`,
+          { quantity, unitPrice },
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useRemoveOrderItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      itemId,
+    }: {
+      orderId: string;
+      itemId: string;
+    }) => {
+      try {
+        const res = await axios.delete(
+          `/api/orders/${orderId}/items/${itemId}`,
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useAddOrderItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      variantId,
+      quantity,
+    }: {
+      orderId: string;
+      variantId: string;
+      quantity: number;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/manual/items`, {
+          orderId,
+          variantId,
+          quantity,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useRecordOrderPayment() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: {
+      orderId: string;
+      amount: number;
+      method: "bank_transfer" | "cash" | "card_manual" | "other";
+      reference?: string;
+      note?: string;
+    }) => {
+      try {
+        const res = await axios.post(
+          `/api/orders/${vars.orderId}/record-payment`,
+          {
+            amount: vars.amount,
+            method: vars.method,
+            reference: vars.reference,
+            note: vars.note,
+          },
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useUpdateShippingFee() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      amount,
+    }: {
+      orderId: string;
+      amount: number;
+    }) => {
+      try {
+        const res = await axios.patch(`/api/orders/${orderId}/shipping-fee`, {
+          amount,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
