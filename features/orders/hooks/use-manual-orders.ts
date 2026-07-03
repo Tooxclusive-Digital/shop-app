@@ -56,6 +56,11 @@ export function useManualOrders(orderId?: string, canCheckStock = false) {
           sellable: number;
           sufficient: boolean;
           shortfall: number;
+          availableElsewhere: {
+            locationId: string;
+            locationName: string;
+            sellable: number;
+          }[];
         }[];
       };
     },
