@@ -1,0 +1,101 @@
+import { View, Text, StyleSheet } from "react-native";
+import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import type { OrderWithItems } from "../types/order.type";
+import { FormattedDate } from "@/shared/utils/format-date";
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{value}</Text>
+    </View>
+  );
+}
+
+export function OrderSummaryCard({ order }: { order: OrderWithItems }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>Order Summary</Text>
+
+      <View style={styles.metaGrid}>
+        {[
+          { label: "Channel", value: order.channel ?? "—" },
+          { label: "Delivery", value: order.deliveryMethodType ?? "—" },
+          { label: "Method", value: order.shippingMethodLabel ?? "—" },
+          {
+            label: "Created",
+            value: order.createdAt ? (
+              <FormattedDate date={order.createdAt} />
+            ) : (
+              "—"
+            ),
+          },
+        ].map((m) => (
+          <View key={m.label} style={styles.metaItem}>
+            <Text style={styles.metaLabel}>{m.label}</Text>
+            <Text style={styles.metaValue}>{m.value}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.divider} />
+
+      <SummaryRow
+        label="Subtotal"
+        value={formatMoneyNGN(Number(order.subtotal ?? 0))}
+      />
+      <SummaryRow
+        label="Shipping"
+        value={formatMoneyNGN(Number(order.shippingTotal ?? 0))}
+      />
+      <SummaryRow
+        label="Tax"
+        value={formatMoneyNGN(Number(order.taxTotal ?? 0))}
+      />
+      <SummaryRow
+        label="Discount"
+        value={formatMoneyNGN(Number(order.discountTotal ?? 0))}
+      />
+
+      <View style={styles.divider} />
+
+      <View style={styles.totalRow}>
+        <Text style={styles.totalLabel}>Total</Text>
+        <Text style={styles.totalValue}>
+          {formatMoneyNGN(Number(order.total ?? 0))}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e2e2ef",
+    padding: 16,
+    gap: 10,
+  },
+  title: { fontSize: 15, fontWeight: "700", color: "#1a1a2e" },
+  metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  metaItem: { width: "47%" },
+  metaLabel: { fontSize: 11, color: "#8888a0", marginBottom: 2 },
+  metaValue: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
+  divider: { height: 1, backgroundColor: "#f4f4f8", marginVertical: 4 },
+  row: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 3,
+  },
+  label: { fontSize: 13, color: "#8888a0" },
+  value: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
+  totalRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  totalLabel: { fontSize: 14, fontWeight: "700", color: "#1a1a2e" },
+  totalValue: { fontSize: 18, fontWeight: "700", color: "#1a1a2e" },
+});

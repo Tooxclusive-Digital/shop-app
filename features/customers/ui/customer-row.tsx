@@ -1,0 +1,102 @@
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Colors } from "@/shared/constants/colors";
+import type { AdminCustomerRow } from "../types/admin-customer.type";
+import { FormattedDateTime } from "@/shared/utils/format-date";
+
+type Props = {
+  customer: AdminCustomerRow;
+  onPress: () => void;
+};
+
+function displayName(c: AdminCustomerRow) {
+  const full = [c.firstName, c.lastName].filter(Boolean).join(" ");
+  return full || c.displayName || c.email;
+}
+
+function normalizeDate(dateStr: string) {
+  return (
+    dateStr
+      // convert +00 → +00:00
+      .replace(/([+-]\d{2})$/, "$1:00")
+      // trim microseconds to milliseconds (6 → 3 digits)
+      .replace(/\.(\d{3})\d+/, ".$1")
+  );
+}
+
+export function CustomerRow({ customer, onPress }: Props) {
+  const isSubscriber = customer.entityType === "subscriber";
+  const safeDate = normalizeDate(customer.createdAt);
+  const date = customer.createdAt ? <FormattedDateTime date={safeDate} /> : "—";
+
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      onPress={onPress}
+    >
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>
+          {(customer.firstName?.[0] ?? customer.email[0]).toUpperCase()}
+        </Text>
+      </View>
+
+      <View style={styles.info}>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={1}>
+            {displayName(customer)}
+          </Text>
+          {isSubscriber && (
+            <View style={styles.subscriberBadge}>
+              <Text style={styles.subscriberText}>Subscriber</Text>
+            </View>
+          )}
+        </View>
+        <Text style={styles.email} numberOfLines={1}>
+          {customer.email}
+        </Text>
+        <Text style={styles.meta}>
+          {date}
+          {customer.phone ? ` · ${customer.phone}` : ""}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 12,
+  },
+  pressed: { backgroundColor: Colors.muted },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  avatarText: { fontSize: 15, fontWeight: "700", color: Colors.primary },
+  info: { flex: 1, gap: 2 },
+  nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  name: { fontSize: 14, fontWeight: "600", color: Colors.foreground, flex: 1 },
+  email: { fontSize: 12, color: Colors.placeholder },
+  meta: { fontSize: 11, color: Colors.subtle },
+  subscriberBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: Colors.muted,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  subscriberText: { fontSize: 9, fontWeight: "600", color: Colors.placeholder },
+  right: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+});

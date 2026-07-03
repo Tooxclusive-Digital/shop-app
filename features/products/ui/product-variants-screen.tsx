@@ -1,0 +1,565 @@
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Pressable,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useState, useCallback } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { Colors } from "@/shared/constants/colors";
+import { ScreenHeader } from "@/shared/ui/screen-header";
+import {
+  useGetProductOptions,
+  useCreateOption,
+  useCreateOptionValue,
+  useDeleteOption,
+  useDeleteOptionValue,
+  useGenerateVariants,
+} from "../hooks/use-product-options";
+import { useGetProductVariants, useDeleteVariant } from "../hooks/use-product-variants";
+import { VariantSheet } from "./variant-sheet";
+import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import type { ProductVariant, ProductOption } from "../types/product.type";
+
+const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
+
+type OptionCardProps = {
+  option: ProductOption;
+  onDeleteOption: () => void;
+  onDeleteValue: (valueId: string) => void;
+  onAddValue: (optionId: string, value: string) => void;
+  isLoading: boolean;
+};
+
+function OptionCard({ option, onDeleteOption, onDeleteValue, onAddValue, isLoading }: OptionCardProps) {
+  const [expanded, setExpanded] = useState(true);
+  const [newValue, setNewValue] = useState("");
+
+  const handleAdd = () => {
+    const v = newValue.trim();
+    if (!v) return;
+    onAddValue(option.id, v);
+    setNewValue("");
+  };
+
+  return (
+    <View style={optStyles.card}>
+      <Pressable style={optStyles.header} onPress={() => setExpanded((p) => !p)}>
+        <View style={optStyles.headerLeft}>
+          <Text style={optStyles.optionName}>{option.name}</Text>
+          <Text style={optStyles.valueCount}>{option.values?.length ?? 0} values</Text>
+        </View>
+        <View style={optStyles.headerRight}>
+          <Pressable
+            onPress={onDeleteOption}
+            hitSlop={8}
+            style={({ pressed }) => [optStyles.deleteBtn, pressed && { opacity: 0.6 }]}
+          >
+            <Ionicons name="trash-outline" size={16} color={Colors.error} />
+          </Pressable>
+          <Ionicons
+            name={expanded ? "chevron-up" : "chevron-down"}
+            size={16}
+            color={Colors.placeholder}
+          />
+        </View>
+      </Pressable>
+
+      {expanded && (
+        <View style={optStyles.body}>
+          {/* Values */}
+          <View style={optStyles.valuesWrap}>
+            {(option.values ?? []).length === 0 ? (
+              <Text style={optStyles.noValues}>No values yet</Text>
+            ) : (
+              <View style={optStyles.chips}>
+                {option.values.map((v) => (
+                  <View key={v.id} style={optStyles.chip}>
+                    <Text style={optStyles.chipText}>{v.value}</Text>
+                    <Pressable onPress={() => onDeleteValue(v.id)} hitSlop={6}>
+                      <Ionicons name="close" size={12} color={Colors.placeholder} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* Add value input */}
+          <View style={optStyles.addRow}>
+            <TextInput
+              style={optStyles.addInput}
+              value={newValue}
+              onChangeText={setNewValue}
+              placeholder="e.g. Small, Red, Cotton…"
+              placeholderTextColor={Colors.placeholder}
+              onSubmitEditing={handleAdd}
+              returnKeyType="done"
+            />
+            <Pressable
+              style={({ pressed }) => [optStyles.addBtn, pressed && { opacity: 0.7 }]}
+              onPress={handleAdd}
+              disabled={isLoading || !newValue.trim()}
+            >
+              <Ionicons name="add" size={18} color={Colors.primary} />
+            </Pressable>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const optStyles = StyleSheet.create({
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
+    marginBottom: 10,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 14,
+  },
+  headerLeft: { flex: 1, gap: 2 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
+  optionName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  valueCount: { fontSize: 11, color: Colors.placeholder },
+  deleteBtn: { padding: 2 },
+  body: { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
+  valuesWrap: { minHeight: 24 },
+  noValues: { fontSize: 12, color: Colors.placeholder },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
+  addRow: { flexDirection: "row", gap: 8 },
+  addInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    height: 38,
+    fontSize: 13,
+    color: Colors.foreground,
+    backgroundColor: Colors.background,
+  },
+  addBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryLight,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});
+
+function variantLabel(v: ProductVariant) {
+  const parts = [v.option1, v.option2, v.option3].filter(Boolean);
+  return parts.length ? parts.join(" · ") : v.title ?? "Default";
+}
+
+type Props = { productId: string };
+
+export function ProductVariantsScreen({ productId }: Props) {
+  const { data: options = [], isLoading: optionsLoading, refetch: refetchOptions } = useGetProductOptions(productId);
+  const { data: variants = [], isLoading: variantsLoading, refetch: refetchVariants } = useGetProductVariants(productId);
+
+  const createOption = useCreateOption(productId);
+  const createOptionValue = useCreateOptionValue(productId);
+  const deleteOption = useDeleteOption(productId);
+  const deleteOptionValue = useDeleteOptionValue(productId);
+  const generateVariants = useGenerateVariants(productId);
+  const deleteVariant = useDeleteVariant(productId);
+
+  const [selectedPreset, setSelectedPreset] = useState("Size");
+  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
+
+  const handleAddOption = async () => {
+    const alreadyExists = options.some(
+      (o) => o.name.toLowerCase() === selectedPreset.toLowerCase(),
+    );
+    if (alreadyExists) {
+      Alert.alert("Already added", `Option "${selectedPreset}" already exists.`);
+      return;
+    }
+    await createOption.mutateAsync({ name: selectedPreset });
+  };
+
+  const handleAddValue = async (optionId: string, value: string) => {
+    await createOptionValue.mutateAsync({ optionId, value });
+  };
+
+  const handleDeleteOption = (optionId: string, name: string) => {
+    Alert.alert("Delete option", `Delete "${name}" and all its values?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => deleteOption.mutate(optionId),
+      },
+    ]);
+  };
+
+  const handleDeleteValue = (valueId: string) => {
+    Alert.alert("Delete value", "Remove this value?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => deleteOptionValue.mutate(valueId),
+      },
+    ]);
+  };
+
+  const handleGenerate = async () => {
+    const hasValues = options.some((o) => (o.values?.length ?? 0) > 0);
+    if (!hasValues) {
+      Alert.alert("No values", "Add at least one option with values first.");
+      return;
+    }
+    setGenerateError(null);
+    setGenerating(true);
+    try {
+      await generateVariants.mutateAsync();
+      setActiveTab("variants");
+    } catch (e: any) {
+      setGenerateError(e?.message ?? "Failed to generate variants");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handleDeleteVariant = (v: ProductVariant) => {
+    Alert.alert("Delete variant", `Delete "${variantLabel(v)}"?`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: () => deleteVariant.mutate(v.id),
+      },
+    ]);
+  };
+
+  const onRefresh = useCallback(async () => {
+    await Promise.all([refetchOptions(), refetchVariants()]);
+  }, [refetchOptions, refetchVariants]);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScreenHeader title="Options & Variants" />
+
+      {/* Tab bar */}
+      <View style={styles.tabBar}>
+        {(["options", "variants"] as const).map((tab) => (
+          <Pressable
+            key={tab}
+            style={[styles.tab, activeTab === tab && styles.tabActive]}
+            onPress={() => setActiveTab(tab)}
+          >
+            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+              {tab === "options" ? `Options (${options.length})` : `Variants (${variants.length})`}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={false} onRefresh={onRefresh} tintColor={Colors.primary} />
+        }
+      >
+        {activeTab === "options" ? (
+          <>
+            {optionsLoading ? (
+              <SkeletonList count={2} RowComponent={() => <SkeletonListRow lines={2} />} />
+            ) : (
+              <>
+                {options.map((opt) => (
+                  <OptionCard
+                    key={opt.id}
+                    option={opt}
+                    onDeleteOption={() => handleDeleteOption(opt.id, opt.name)}
+                    onDeleteValue={(vId) => handleDeleteValue(vId)}
+                    onAddValue={handleAddValue}
+                    isLoading={createOptionValue.isPending}
+                  />
+                ))}
+
+                {/* Add option */}
+                <View style={styles.addOptionCard}>
+                  <Text style={styles.addOptionTitle}>Add Option</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                    <View style={styles.presetRow}>
+                      {OPTION_PRESETS.map((p) => (
+                        <Pressable
+                          key={p}
+                          style={[styles.presetChip, selectedPreset === p && styles.presetChipActive]}
+                          onPress={() => setSelectedPreset(p)}
+                        >
+                          <Text style={[styles.presetText, selectedPreset === p && styles.presetTextActive]}>
+                            {p}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </ScrollView>
+                  <Pressable
+                    style={({ pressed }) => [styles.addOptionBtn, pressed && { opacity: 0.8 }]}
+                    onPress={handleAddOption}
+                    disabled={createOption.isPending}
+                  >
+                    {createOption.isPending ? (
+                      <ActivityIndicator size="small" color={Colors.primary} />
+                    ) : (
+                      <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                    )}
+                    <Text style={styles.addOptionBtnText}>Add {selectedPreset}</Text>
+                  </Pressable>
+                </View>
+
+                {/* Generate variants */}
+                {options.length > 0 && (
+                  <Pressable
+                    style={({ pressed }) => [styles.generateBtn, pressed && { opacity: 0.85 }]}
+                    onPress={handleGenerate}
+                    disabled={generating}
+                  >
+                    {generating ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <Ionicons name="git-branch-outline" size={18} color="#fff" />
+                    )}
+                    <Text style={styles.generateBtnText}>
+                      {generating ? "Generating…" : "Generate Variants"}
+                    </Text>
+                  </Pressable>
+                )}
+
+                {generateError && (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{generateError}</Text>
+                  </View>
+                )}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            {variantsLoading ? (
+              <SkeletonList count={4} RowComponent={() => <SkeletonListRow lines={2} />} />
+            ) : variants.length === 0 ? (
+              <View style={styles.emptyVariants}>
+                <Ionicons name="git-branch-outline" size={48} color={Colors.border} />
+                <Text style={styles.emptyTitle}>No variants yet</Text>
+                <Text style={styles.emptySub}>
+                  Add options and tap "Generate Variants" to create them.
+                </Text>
+                <Pressable style={styles.switchTab} onPress={() => setActiveTab("options")}>
+                  <Text style={styles.switchTabText}>Go to Options</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View style={styles.variantsList}>
+                {variants.map((v) => (
+                  <View key={v.id} style={styles.variantRow}>
+                    <View style={styles.variantInfo}>
+                      <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
+                      <Text style={styles.variantMeta}>
+                        ₦{Number(v.regularPrice ?? 0).toLocaleString()} · Stock: {v.inventory?.stockQuantity ?? 0}
+                        {v.sku ? ` · ${v.sku}` : ""}
+                      </Text>
+                    </View>
+                    <View style={styles.variantActions}>
+                      <Pressable
+                        onPress={() => setEditingVariant(v)}
+                        style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}
+                      >
+                        <Ionicons name="create-outline" size={16} color={Colors.primary} />
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleDeleteVariant(v)}
+                        style={({ pressed }) => [styles.deleteVarBtn, pressed && { opacity: 0.7 }]}
+                      >
+                        <Ionicons name="trash-outline" size={16} color={Colors.error} />
+                      </Pressable>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
+        )}
+
+        <View style={{ height: 40 }} />
+      </ScrollView>
+
+      <VariantSheet
+        open={Boolean(editingVariant)}
+        onClose={() => setEditingVariant(null)}
+        variant={editingVariant}
+        productId={productId}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  tabBar: {
+    flexDirection: "row",
+    backgroundColor: Colors.card,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+  },
+  tabActive: { borderBottomColor: Colors.primary },
+  tabText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
+  tabTextActive: { color: Colors.primary },
+  scroll: { flex: 1 },
+  content: { padding: 16 },
+  addOptionCard: {
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    gap: 12,
+    marginBottom: 10,
+  },
+  addOptionTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  presetRow: { flexDirection: "row", gap: 8 },
+  presetChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  presetChipActive: { backgroundColor: Colors.primaryLight, borderColor: Colors.primary },
+  presetText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
+  presetTextActive: { color: Colors.primary },
+  addOptionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  addOptionBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  generateBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    paddingVertical: 14,
+    marginTop: 4,
+  },
+  generateBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+  errorBox: {
+    marginTop: 10,
+    backgroundColor: Colors.errorLight,
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+  },
+  errorText: { fontSize: 13, color: Colors.error },
+  variantsList: {
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
+  },
+  variantRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  variantInfo: { flex: 1, gap: 3 },
+  variantLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantMeta: { fontSize: 11, color: Colors.placeholder },
+  variantActions: { flexDirection: "row", gap: 8 },
+  editBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  deleteVarBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: Colors.errorLight ?? "#fff1f1",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Colors.error,
+  },
+  emptyVariants: {
+    paddingTop: 60,
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 32,
+  },
+  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptySub: { fontSize: 13, color: Colors.placeholder, textAlign: "center", lineHeight: 19 },
+  switchTab: {
+    marginTop: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+  },
+  switchTabText: { fontSize: 14, fontWeight: "600", color: "#fff" },
+});

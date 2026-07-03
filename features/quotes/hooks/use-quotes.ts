@@ -1,0 +1,204 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/shared/store/auth-store";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import type {
+  Quote,
+  QuoteWithItems,
+  ListQuotesParams,
+  QuoteStatus,
+} from "../types/quote.type";
+
+function useEnabled() {
+  const { session } = useAuthStore();
+  return Boolean(session?.backendTokens?.accessToken);
+}
+
+export function useGetQuotes(params: ListQuotesParams) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["quotes", params],
+    enabled: enabled && !!params.storeId,
+    queryFn: async (): Promise<{
+      rows: Quote[];
+      count: number;
+      limit: number;
+      offset: number;
+    }> => {
+      const res = await axios.get("/api/quotes", { params });
+      return res.data.data;
+    },
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useGetQuote(id?: string) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["quotes", id],
+    enabled: enabled && !!id,
+    queryFn: async (): Promise<QuoteWithItems> => {
+      const res = await axios.get(`/api/quotes/${id}`);
+      return res.data.data;
+    },
+  });
+}
+
+export function useCreateQuote() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      storeId: string;
+      customerName: string;
+      customerEmail: string;
+      customerNote?: string | null;
+      items?: any[];
+      meta?: any;
+    }): Promise<Quote> => {
+      const res = await axios.post("/api/quotes", payload);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+    },
+  });
+}
+
+export function useUpdateQuoteStatus() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: { id: string; status: QuoteStatus }) => {
+      const res = await axios.patch(`/api/quotes/${args.id}`, {
+        status: args.status,
+      });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.id] });
+    },
+  });
+}
+
+export function useUpdateQuoteItems() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      quoteId: string;
+      items: { itemId: string; quantity: number }[];
+    }) => {
+      const res = await axios.patch(`/api/quotes/${payload.quoteId}/items`, {
+        items: payload.items,
+      });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useRemoveQuoteItems() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { quoteId: string; itemIds: string[] }) => {
+      const res = await axios.delete(`/api/quotes/${payload.quoteId}/items`, {
+        data: { itemIds: payload.itemIds },
+      });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useDeleteQuote() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await axios.delete(`/api/quotes/${id}`);
+      return res.data.data;
+    },
+    onSuccess: (_, id) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.removeQueries({ queryKey: ["quotes", id] });
+    },
+  });
+}
+
+export function useConvertQuoteToOrder() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: {
+      quoteId: string;
+      payload: {
+        channel: string;
+        currency: string;
+        originInventoryLocationId: string;
+        fulfillmentModel: string;
+        skipDraft: boolean;
+        customerId?: string | null;
+      };
+    }) => {
+      const res = await axios.post(
+        `/api/quotes/${args.quoteId}/convert-to-order`,
+        args.payload,
+      );
+      return res.data.data as { orderId: string };
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useAddQuoteItems() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      quoteId: string;
+      items: { variantId: string; quantity: number }[];
+    }) => {
+      const res = await axios.post(`/api/quotes/${payload.quoteId}/items`, {
+        items: payload.items,
+      });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useDownloadQuotePdf() {
+  const axios = useAxiosAuth();
+
+  return useMutation({
+    mutationFn: async (args: { quoteId: string }) => {
+      const res = await axios.post(`/api/quotes/${args.quoteId}/pdf`);
+      return res.data.data as { pdfUrl: string; fileName: string };
+    },
+  });
+}

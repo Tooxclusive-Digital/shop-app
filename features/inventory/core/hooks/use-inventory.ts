@@ -1,0 +1,83 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/shared/store/auth-store";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import type {
+  InventoryOverviewQuery,
+  InventoryOverviewRow,
+  StoreLocationRow,
+} from "../types/inventory.type";
+
+function useEnabled() {
+  const { session } = useAuthStore();
+  return Boolean(session?.backendTokens?.accessToken);
+}
+
+export function useGetStoreLocations(storeId: string | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["inventory", "store", storeId, "locations"],
+    enabled: enabled && !!storeId,
+    queryFn: async (): Promise<StoreLocationRow[]> => {
+      const res = await axios.get(
+        `/api/inventory/stores/${storeId}/locations/options`,
+      );
+      return res.data.data as StoreLocationRow[];
+    },
+  });
+}
+
+export function useGetInventoryOverview(query: InventoryOverviewQuery | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: [
+      "inventory",
+      "overview",
+      query?.storeId ?? "no-store",
+      query?.locationId ?? "no-location",
+      query?.status ?? "any",
+      (query?.search ?? "").trim() || "none",
+      query?.limit ?? 50,
+      query?.offset ?? 0,
+    ],
+    enabled: enabled && !!query?.storeId,
+    queryFn: async (): Promise<InventoryOverviewRow[]> => {
+      if (!query?.storeId) return [];
+      const params: Record<string, any> = {
+        storeId: query.storeId,
+        limit: query.limit ?? 1000,
+        offset: query.offset ?? 0,
+      };
+      if (query.locationId) params.locationId = query.locationId;
+      if (query.search) params.search = query.search;
+      if (query.status) params.status = query.status;
+
+      const res = await axios.get("/api/inventory/overview", { params });
+      return res.data.data as InventoryOverviewRow[];
+    },
+  });
+}
+
+export function useAdjustInventory() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      productVariantId: string;
+      locationId: string;
+      delta: number;
+      notes?: string;
+    }) => {
+      // Try POST first — matches most inventory adjustment endpoints
+      const res = await axios.patch("/api/inventory/items/adjust", payload);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory", "overview"] });
+    },
+  });
+}

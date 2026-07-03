@@ -1,0 +1,15 @@
+import { useMutation } from "@tanstack/react-query";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+
+export function useInitiateSubscriptionMobile() {
+  const axios = useAxiosAuth();
+  return useMutation({
+    mutationFn: async (payload: {
+      planId: string;
+      billingCycle: "monthly" | "annual";
+    }) => {
+      const res = await axios.post("/api/subscriptions/initiate", payload);
+      return res.data.data as { authorizationUrl: string };
+    },
+  });
+}

@@ -1,0 +1,388 @@
+import {
+  View,
+  Text,
+  Modal,
+  Pressable,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { useState, useEffect } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useAuthStore } from "@/shared/store/auth-store";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { Button } from "@/shared/ui/button";
+import { Colors } from "@/shared/constants/colors";
+
+const CHANNELS = [
+  { label: "Manual", value: "manual" },
+  { label: "POS", value: "pos" },
+];
+
+const FULFILLMENT_MODELS = [
+  {
+    label: "Payment First",
+    value: "payment_first",
+    desc: "Client pays first, then you fulfil.",
+  },
+  {
+    label: "Stock First",
+    value: "stock_first",
+    desc: "Stock must be available before payment.",
+  },
+];
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  quoteId: string;
+  onConvert: (values: any) => Promise<void>;
+};
+
+export function ConvertQuoteSheet({
+  open,
+  onClose,
+  quoteId,
+  onConvert,
+}: Props) {
+  const { activeStoreId } = useStoreScope();
+  const axios = useAxiosAuth();
+  const { session } = useAuthStore();
+
+  const [channel, setChannel] = useState<"manual" | "pos">("manual");
+  const [fulfillmentModel, setFulfillmentModel] = useState<
+    "payment_first" | "stock_first"
+  >("payment_first");
+  const [locationId, setLocationId] = useState<string | null>(null);
+  const [locationSet, setLocationSet] = useState(false);
+  const [skipDraft, setSkipDraft] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const { data: locations = [] } = useQuery({
+    queryKey: ["store-locations", activeStoreId],
+    enabled: !!session?.backendTokens?.accessToken && !!activeStoreId && open,
+    queryFn: async () => {
+      const res = await axios.get(`/api/inventory/locations`, {
+        params: { storeId: activeStoreId },
+      });
+      const raw = (res.data.data ?? res.data) as {
+        id: string;
+        name: string;
+        isActive: boolean;
+      }[];
+      return raw
+        .filter((l) => l.isActive)
+        .map((l) => ({ locationId: l.id, name: l.name }));
+    },
+  });
+
+  useEffect(() => {
+    if (locations.length > 0 && !locationSet) {
+      setLocationId(locations[0].locationId);
+      setLocationSet(true);
+    }
+  }, [locations, locationSet]);
+
+  useEffect(() => {
+    if (!open) {
+      setLocationId(null);
+      setLocationSet(false);
+      setChannel("manual");
+      setFulfillmentModel("payment_first");
+      setSkipDraft(false);
+      setError(null);
+    }
+  }, [open]);
+
+  const handleConvert = async () => {
+    if (!locationId) {
+      setError("Please select a location");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      await onConvert({
+        channel,
+        currency: "NGN",
+        originInventoryLocationId: locationId,
+        fulfillmentModel,
+        skipDraft,
+        customerId: null,
+      });
+    } catch (e: any) {
+      setError(e.message ?? "Failed to convert quote");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.sheet}
+      >
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text style={styles.title}>Create Order from Quote</Text>
+          <Pressable onPress={onClose} hitSlop={8}>
+            <Ionicons name="close" size={22} color={Colors.placeholder} />
+          </Pressable>
+        </View>
+
+        <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+          {/* Channel */}
+          <Text style={styles.label}>Channel</Text>
+          <View style={styles.optionRow}>
+            {CHANNELS.map((c) => (
+              <Pressable
+                key={c.value}
+                style={[styles.chip, channel === c.value && styles.chipActive]}
+                onPress={() => setChannel(c.value as any)}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    channel === c.value && styles.chipTextActive,
+                  ]}
+                >
+                  {c.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {/* Fulfillment model */}
+          <Text style={styles.label}>Fulfillment Model</Text>
+          <View style={styles.modelGroup}>
+            {FULFILLMENT_MODELS.map((m) => (
+              <Pressable
+                key={m.value}
+                style={[
+                  styles.modelOption,
+                  fulfillmentModel === m.value && styles.modelOptionActive,
+                ]}
+                onPress={() => setFulfillmentModel(m.value as any)}
+              >
+                <View style={styles.modelRow}>
+                  <Text
+                    style={[
+                      styles.modelLabel,
+                      fulfillmentModel === m.value && styles.modelLabelActive,
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                  {fulfillmentModel === m.value && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color={Colors.primary}
+                    />
+                  )}
+                </View>
+                <Text style={styles.modelDesc}>{m.desc}</Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {/* Location */}
+          <Text style={styles.label}>Origin Location</Text>
+          <View style={styles.modelGroup}>
+            {locations.length === 0 ? (
+              <Text style={styles.emptyText}>No locations found.</Text>
+            ) : (
+              locations.map((loc) => {
+                const isSelected = locationId === loc.locationId;
+                return (
+                  <Pressable
+                    key={loc.locationId}
+                    style={[
+                      styles.modelOption,
+                      isSelected && styles.modelOptionActive,
+                    ]}
+                    onPress={() => setLocationId(loc.locationId)}
+                  >
+                    <View style={styles.modelRow}>
+                      <Text
+                        style={[
+                          styles.modelLabel,
+                          isSelected && styles.modelLabelActive,
+                        ]}
+                      >
+                        {loc.name}
+                      </Text>
+                      {isSelected && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color={Colors.primary}
+                        />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })
+            )}
+          </View>
+
+          {/* Skip draft */}
+          <Pressable
+            style={styles.checkRow}
+            onPress={() => setSkipDraft(!skipDraft)}
+          >
+            <View style={[styles.checkbox, skipDraft && styles.checkboxActive]}>
+              {skipDraft && (
+                <Ionicons name="checkmark" size={12} color="#fff" />
+              )}
+            </View>
+            <View style={styles.checkContent}>
+              <Text style={styles.checkLabel}>Ready to invoice</Text>
+              <Text style={styles.checkDesc}>
+                Skip draft and immediately create an invoice.
+              </Text>
+            </View>
+          </Pressable>
+
+          {error && (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          )}
+
+          <Button
+            onPress={handleConvert}
+            loading={loading}
+            style={styles.submitBtn}
+          >
+            Create Order
+          </Button>
+
+          <View style={{ height: 20 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: Colors.black40 },
+  sheet: {
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "90%",
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    backgroundColor: Colors.border,
+    borderRadius: 2,
+    alignSelf: "center",
+    marginTop: 12,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  body: { padding: 20 },
+  label: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    marginBottom: 8,
+    marginTop: 16,
+  },
+  optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  chipText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
+  chipTextActive: { color: Colors.card },
+  modelGroup: { gap: 8 },
+  modelOption: {
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  modelOptionActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  modelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  modelLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
+  modelLabelActive: { color: Colors.primary },
+  modelDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 4 },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    marginTop: 16,
+    padding: 14,
+    backgroundColor: Colors.muted,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  checkContent: { flex: 1 },
+  checkLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  checkDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
+  errorBox: {
+    marginTop: 12,
+    backgroundColor: Colors.errorLight,
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+  },
+  errorText: { fontSize: 13, color: Colors.error },
+  submitBtn: { marginTop: 20 },
+  emptyText: { fontSize: 13, color: Colors.placeholder, padding: 8 },
+});

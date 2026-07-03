@@ -1,0 +1,231 @@
+// shared/ui/barcode-scanner-sheet.tsx
+import {
+  View,
+  Text,
+  Modal,
+  Pressable,
+  StyleSheet,
+  ActivityIndicator,
+} from "react-native";
+import { useState, useEffect, useRef } from "react";
+import {
+  CameraView,
+  useCameraPermissions,
+  BarcodeScanningResult,
+} from "expo-camera";
+import { Ionicons } from "@expo/vector-icons";
+import { Colors } from "@/shared/constants/colors";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  onScanned: (value: string) => void;
+  title?: string;
+};
+
+export function BarcodeScannerSheet({
+  open,
+  onClose,
+  onScanned,
+  title = "Scan Barcode",
+}: Props) {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [scanned, setScanned] = useState(false);
+  const cooldownRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (open && !permission?.granted) {
+      requestPermission();
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) {
+      setScanned(false);
+      if (cooldownRef.current) clearTimeout(cooldownRef.current);
+    }
+  }, [open]);
+
+  const handleBarCodeScanned = ({ data }: BarcodeScanningResult) => {
+    if (scanned) return;
+    setScanned(true);
+    onScanned(data);
+
+    // cooldown before allowing another scan
+    cooldownRef.current = setTimeout(() => setScanned(false), 2000);
+  };
+
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <View style={styles.container}>
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.title}>{title}</Text>
+          <Pressable onPress={onClose} hitSlop={8}>
+            <Ionicons name="close" size={24} color="#fff" />
+          </Pressable>
+        </View>
+
+        {/* Camera */}
+        {!permission ? (
+          <View style={styles.center}>
+            <ActivityIndicator color="#fff" />
+          </View>
+        ) : !permission.granted ? (
+          <View style={styles.center}>
+            <Ionicons name="camera-outline" size={48} color="#fff" />
+            <Text style={styles.permText}>Camera permission required</Text>
+            <Pressable style={styles.permBtn} onPress={requestPermission}>
+              <Text style={styles.permBtnText}>Grant Permission</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <CameraView
+            style={styles.camera}
+            facing="back"
+            onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+            barcodeScannerSettings={{
+              barcodeTypes: [
+                "code128",
+                "code39",
+                "ean13",
+                "ean8",
+                "qr",
+                "upc_a",
+                "upc_e",
+              ],
+            }}
+          >
+            {/* Scan overlay */}
+            <View style={styles.overlay}>
+              <View style={styles.overlayTop} />
+              <View style={styles.overlayMiddle}>
+                <View style={styles.overlaySide} />
+                <View style={styles.scanWindow}>
+                  {/* Corner markers */}
+                  <View style={[styles.corner, styles.cornerTL]} />
+                  <View style={[styles.corner, styles.cornerTR]} />
+                  <View style={[styles.corner, styles.cornerBL]} />
+                  <View style={[styles.corner, styles.cornerBR]} />
+
+                  {scanned && (
+                    <View style={styles.scannedOverlay}>
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={48}
+                        color={Colors.success}
+                      />
+                      <Text style={styles.scannedText}>Scanned!</Text>
+                    </View>
+                  )}
+                </View>
+                <View style={styles.overlaySide} />
+              </View>
+              <View style={styles.overlayBottom}>
+                <Text style={styles.hint}>
+                  {scanned ? "Processing..." : "Point camera at barcode"}
+                </Text>
+              </View>
+            </View>
+          </CameraView>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+const SCAN_WINDOW = 260;
+const OVERLAY_COLOR = "rgba(0,0,0,0.65)";
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#000" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 56,
+    paddingBottom: 16,
+    backgroundColor: "#000",
+  },
+  title: { fontSize: 17, fontWeight: "700", color: "#fff" },
+  camera: { flex: 1 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    padding: 32,
+  },
+  permText: { color: "#fff", fontSize: 15, textAlign: "center" },
+  permBtn: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  permBtnText: { color: "#fff", fontWeight: "600", fontSize: 14 },
+
+  // Overlay
+  overlay: { flex: 1 },
+  overlayTop: { flex: 1, backgroundColor: OVERLAY_COLOR },
+  overlayMiddle: { flexDirection: "row", height: SCAN_WINDOW },
+  overlaySide: { flex: 1, backgroundColor: OVERLAY_COLOR },
+  overlayBottom: {
+    flex: 1,
+    backgroundColor: OVERLAY_COLOR,
+    alignItems: "center",
+    paddingTop: 24,
+  },
+  hint: { color: "#fff", fontSize: 14, opacity: 0.8 },
+  scanWindow: {
+    width: SCAN_WINDOW,
+    height: SCAN_WINDOW,
+    position: "relative",
+  },
+  scannedOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  scannedText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+
+  // Corner markers
+  corner: {
+    position: "absolute",
+    width: 24,
+    height: 24,
+    borderColor: "#fff",
+  },
+  cornerTL: {
+    top: 0,
+    left: 0,
+    borderTopWidth: 3,
+    borderLeftWidth: 3,
+  },
+  cornerTR: {
+    top: 0,
+    right: 0,
+    borderTopWidth: 3,
+    borderRightWidth: 3,
+  },
+  cornerBL: {
+    bottom: 0,
+    left: 0,
+    borderBottomWidth: 3,
+    borderLeftWidth: 3,
+  },
+  cornerBR: {
+    bottom: 0,
+    right: 0,
+    borderBottomWidth: 3,
+    borderRightWidth: 3,
+  },
+});

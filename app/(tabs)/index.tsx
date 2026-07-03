@@ -1,31 +1,429 @@
-import { StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  RefreshControl,
+} from "react-native";
+import { useState, useCallback, useMemo } from "react";
+import { Header } from "@/shared/ui/header";
+import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
+import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
+import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { usePersistedState } from "@/features/analytics/core/hooks/use-persisted-state";
+import type { CompareMode } from "@/features/analytics/extended/types/extended-analytics.type";
+import { GrossSalesCards } from "@/features/analytics/commerce/ui/gross-sales-cards";
+import { RecentOrdersCard } from "@/features/analytics/commerce/ui/recent-orders-card";
+import { LatestPaymentsCard } from "@/features/analytics/commerce/ui/latest-payments-card";
+import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-card";
+import { NewVsReturning } from "@/features/analytics/extended/ui/new-vs-returning";
+import { FilterChips } from "@/shared/ui/filter-chips";
+import {
+  DateRangeSelector,
+  presetToRange,
+  type DatePreset,
+} from "@/shared/ui/date-range-selector";
+import { Colors } from "@/shared/constants/colors";
+import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
+import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
 
-import EditScreenInfo from '@/components/EditScreenInfo';
-import { Text, View } from '@/components/Themed';
+type AnalyticsTab = "overview" | "products" | "customers" | "fulfillment";
 
-export default function TabOneScreen() {
+const TABS: { label: string; value: AnalyticsTab }[] = [
+  { label: "Overview", value: "overview" },
+  { label: "Products", value: "products" },
+  { label: "Customers", value: "customers" },
+  { label: "Fulfillment", value: "fulfillment" },
+];
+
+export default function HomeScreen() {
+  const tabBarHeight = useTabBarHeight();
+  const { activeStoreId } = useStoreScope();
+  const [activeTab, setActiveTab] = useState<AnalyticsTab>("overview");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
+    "analytics:date-preset",
+    "30d",
+  );
+  const [compareMode, setCompareMode] = usePersistedState<CompareMode>(
+    "analytics:compare-mode",
+    "mom",
+  );
+
+  const dateRange = useMemo(() => presetToRange(datePreset), [datePreset]);
+
+  const { data, isLoading, refetch } = useHomeAnalytics({
+    from: dateRange.from,
+    to: dateRange.to,
+    storeId: activeStoreId,
+    salesPreset: "30d",
+    compareMode,
+    bucket: "day",
+  });
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Tab One</Text>
-      <View style={styles.separator} lightColor="#eee" darkColor="rgba(255,255,255,0.1)" />
-      <EditScreenInfo path="app/(tabs)/index.tsx" />
+      <Header />
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: tabBarHeight },
+        ]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+          />
+        }
+      >
+        {/* Tab chips */}
+        <FilterChips chips={TABS} value={activeTab} onChange={setActiveTab} />
+
+        {/* Date range row */}
+        <View style={styles.rangeRow}>
+          <DateRangeSelector
+            preset={datePreset}
+            compareMode={compareMode as CompareMode}
+            onPresetChange={setDatePreset}
+            onCompareModeChange={setCompareMode}
+          />
+          <Text style={styles.rangeHint}>Tap to change range</Text>
+        </View>
+
+        {/* Overview */}
+        {activeTab === "overview" && (
+          <View style={styles.tabContent}>
+            <View>
+              <Text style={styles.sectionLabel}>Orders</Text>
+              <GrossSalesCards data={data?.grossCards} isLoading={isLoading} />
+            </View>
+            <View>
+              <Text style={styles.sectionLabel}>Revenue</Text>
+              <SalesCards data={data?.salesCards} isLoading={isLoading} />
+            </View>
+            <SalesChart />
+            <ChannelBreakdown />
+            <LatestPaymentsCard
+              rows={data?.latestPayments}
+              isLoading={isLoading}
+            />
+            <RecentOrdersCard rows={data?.recentOrders} isLoading={isLoading} />
+            <TopProductsCard rows={data?.topProducts} isLoading={isLoading} />
+          </View>
+        )}
+
+        {/* Products */}
+        {activeTab === "products" && (
+          <View style={styles.tabContent}>
+            <SectionHeader
+              title="ABC Classification"
+              subtitle="A = top 70% revenue · B = next 20% · C = bottom 10%"
+            />
+            {isLoading ? (
+              <SkeletonList />
+            ) : !data?.abcClassification?.length ? (
+              <EmptyState text="No product data for this period." />
+            ) : (
+              <View style={styles.table}>
+                {data.abcClassification.slice(0, 20).map((r, i) => (
+                  <View key={`${r.productId}-${i}`} style={styles.tableRow}>
+                    <View
+                      style={[
+                        styles.tierBadge,
+                        {
+                          backgroundColor:
+                            r.tier === "A"
+                              ? "#dcfce7"
+                              : r.tier === "B"
+                                ? "#fef9c3"
+                                : "#fee2e2",
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.tierText,
+                          {
+                            color:
+                              r.tier === "A"
+                                ? "#16a34a"
+                                : r.tier === "B"
+                                  ? "#ca8a04"
+                                  : "#dc2626",
+                          },
+                        ]}
+                      >
+                        {r.tier}
+                      </Text>
+                    </View>
+                    <View style={styles.tableCell}>
+                      <Text style={styles.tableName} numberOfLines={1}>
+                        {r.productName ?? "—"}
+                      </Text>
+                      {r.variantTitle && (
+                        <Text style={styles.tableSubtext}>
+                          {r.variantTitle}
+                        </Text>
+                      )}
+                    </View>
+                    <Text style={styles.tableValue}>
+                      {(r.revenueShare * 100).toFixed(1)}%
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            <SectionHeader
+              title="Sell-Through Rate"
+              subtitle="Units sold ÷ total available"
+            />
+            {isLoading ? (
+              <SkeletonList />
+            ) : !data?.sellThrough?.length ? (
+              <EmptyState text="No inventory data for this period." />
+            ) : (
+              <View style={styles.table}>
+                {data.sellThrough.slice(0, 20).map((r, i) => {
+                  const pct = Math.min(r.sellThroughRate * 100, 100);
+                  const color =
+                    pct >= 70 ? "#16a34a" : pct >= 40 ? "#d97706" : "#dc2626";
+                  return (
+                    <View key={`${r.variantId}-${i}`} style={styles.tableRow}>
+                      <View style={styles.tableCell}>
+                        <Text style={styles.tableName} numberOfLines={1}>
+                          {r.productName ?? "—"}
+                        </Text>
+                        {r.sku && (
+                          <Text style={styles.tableSubtext}>{r.sku}</Text>
+                        )}
+                      </View>
+                      <View style={styles.barContainer}>
+                        <View style={styles.barTrack}>
+                          <View
+                            style={[
+                              styles.barFill,
+                              { width: `${pct}%`, backgroundColor: color },
+                            ]}
+                          />
+                        </View>
+                        <Text style={[styles.barLabel, { color }]}>
+                          {pct.toFixed(0)}%
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Customers */}
+        {activeTab === "customers" && (
+          <View style={styles.tabContent}>
+            <SectionHeader
+              title="New vs Returning"
+              subtitle="Customer acquisition and retention"
+            />
+            <NewVsReturning data={data?.newVsReturning} isLoading={isLoading} />
+          </View>
+        )}
+
+        {/* Fulfillment */}
+        {activeTab === "fulfillment" && (
+          <View style={styles.tabContent}>
+            <SectionHeader
+              title="Fulfillment Performance"
+              subtitle="Based on time between order placed and fulfilled"
+            />
+            {isLoading ? (
+              <SkeletonList />
+            ) : !data?.fulfillment ? (
+              <EmptyState text="No fulfillment data for this period." />
+            ) : (
+              <View style={styles.statsGrid}>
+                {[
+                  {
+                    label: "Avg Fulfillment Time",
+                    value:
+                      data.fulfillment.avgFulfillmentHours.current < 24
+                        ? `${data.fulfillment.avgFulfillmentHours.current.toFixed(1)}h`
+                        : `${(data.fulfillment.avgFulfillmentHours.current / 24).toFixed(1)}d`,
+                  },
+                  {
+                    label: "On-Time Rate",
+                    value: `${(data.fulfillment.onTimeRate.current * 100).toFixed(1)}%`,
+                  },
+                  {
+                    label: "Orders Fulfilled",
+                    value: new Intl.NumberFormat().format(
+                      data.fulfillment.totalFulfilled.current,
+                    ),
+                  },
+                ].map((s) => (
+                  <View key={s.label} style={styles.statCard}>
+                    <Text style={styles.statLabel}>{s.label}</Text>
+                    <Text style={styles.statValue}>{s.value}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        <View style={styles.bottomPad} />
+      </ScrollView>
+    </View>
+  );
+}
+
+function SectionHeader({
+  title,
+  subtitle,
+}: {
+  title: string;
+  subtitle: string;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={styles.sectionSubtitle}>{subtitle}</Text>
+    </View>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  );
+}
+
+function SkeletonList() {
+  return (
+    <View style={{ gap: 8, paddingHorizontal: 16 }}>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <View key={i} style={styles.skeletonRow} />
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  container: { flex: 1, backgroundColor: "#f9f9fb" },
+  scroll: { flex: 1 },
+  content: { paddingTop: 8, gap: 16 },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 16,
+    marginBottom: 6,
+  },
+  tabContent: { gap: 16 },
+  sectionHeader: { paddingHorizontal: 16, gap: 2 },
+  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1a1a2e" },
+  sectionSubtitle: { fontSize: 12, color: "#8888a0" },
+  table: {
+    marginHorizontal: 12,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e2e2ef",
+    overflow: "hidden",
+  },
+  tableRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f4f4f8",
+    gap: 10,
+  },
+  tableCell: { flex: 1, minWidth: 0 },
+  tableName: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
+  tableSubtext: { fontSize: 11, color: "#8888a0" },
+  tableValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
+  tierBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tierText: { fontSize: 11, fontWeight: "700" },
+  barContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    width: 100,
+  },
+  barTrack: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+    height: 6,
+    backgroundColor: "#f4f4f8",
+    borderRadius: 3,
+    overflow: "hidden",
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+  barFill: { height: "100%", borderRadius: 3 },
+  barLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    width: 30,
+    textAlign: "right",
   },
-  separator: {
-    marginVertical: 30,
-    height: 1,
-    width: '80%',
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: "45%",
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#e2e2ef",
+    padding: 14,
+    gap: 6,
+  },
+  statLabel: { fontSize: 11, color: "#8888a0", fontWeight: "500" },
+  statValue: { fontSize: 20, fontWeight: "700", color: "#1a1a2e" },
+  empty: { paddingHorizontal: 16, paddingVertical: 20 },
+  emptyText: { fontSize: 13, color: "#8888a0" },
+  skeletonRow: { height: 44, backgroundColor: "#f4f4f8", borderRadius: 10 },
+  bottomPad: { height: 20 },
+  rangeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    backgroundColor: "#f9f9fb",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: "#f0f0f8",
+  },
+  rangeHint: {
+    fontSize: 10,
+    color: "#c0c0d8",
   },
 });

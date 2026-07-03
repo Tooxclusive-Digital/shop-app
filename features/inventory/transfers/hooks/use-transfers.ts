@@ -1,0 +1,70 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/shared/store/auth-store";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import type { TransferListItem, TransferStatus } from "../types/transfer.type";
+
+function useEnabled() {
+  const { session } = useAuthStore();
+  return Boolean(session?.backendTokens?.accessToken);
+}
+
+export function useListTransfers() {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+  const { activeStoreId } = useStoreScope();
+
+  return useQuery({
+    queryKey: ["inventory", "transfers", "list", activeStoreId],
+    enabled: enabled && !!activeStoreId,
+    queryFn: async (): Promise<TransferListItem[]> => {
+      const res = await axios.get(
+        `/api/inventory/transfers/store/${activeStoreId}`,
+      );
+      return res.data.data as TransferListItem[];
+    },
+  });
+}
+
+export type CreateTransferPayload = {
+  fromLocationId: string;
+  toLocationId: string;
+  reference?: string;
+  notes?: string;
+  items: { productVariantId: string; quantity: number }[];
+};
+
+export function useCreateTransfer() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: CreateTransferPayload) => {
+      const res = await axios.post("/api/inventory/transfers", payload);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory", "transfers"] });
+      qc.invalidateQueries({ queryKey: ["inventory", "overview"] });
+    },
+  });
+}
+
+export function useUpdateTransferStatus(transferId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { status: TransferStatus; notes?: string }) => {
+      const res = await axios.patch(
+        `/api/inventory/transfers/${transferId}/status`,
+        payload,
+      );
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory", "transfers"] });
+      qc.invalidateQueries({ queryKey: ["inventory", "overview"] });
+    },
+  });
+}

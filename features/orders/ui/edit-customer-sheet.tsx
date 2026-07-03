@@ -1,0 +1,262 @@
+import {
+  View,
+  Text,
+  Modal,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { useState, useEffect } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useUpdateOrderCustomerShipping } from "../hooks/use-update-order-customer-shipping";
+import { Button } from "@/shared/ui/button";
+import { useCustomerSearch } from "../hooks/use-customer-search";
+import { Colors } from "@/shared/constants/colors";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  orderId: string;
+  storeId: string | null;
+  initialCustomerId?: string;
+};
+
+export function EditCustomerSheet({
+  open,
+  onClose,
+  orderId,
+  storeId,
+  initialCustomerId,
+}: Props) {
+  const updateCustomerShipping = useUpdateOrderCustomerShipping();
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
+    initialCustomerId ?? "",
+  );
+  const {
+    data: customers = [],
+    isLoading,
+    search,
+    setSearch,
+  } = useCustomerSearch(open ? storeId : null);
+
+  useEffect(() => {
+    if (!open) {
+      setSearch("");
+      setSelectedCustomerId(initialCustomerId ?? "");
+    }
+  }, [open]);
+
+  const handleSave = async () => {
+    if (!selectedCustomerId) return;
+    try {
+      await updateCustomerShipping.mutateAsync({
+        orderId,
+        customerId: selectedCustomerId,
+      });
+      onClose();
+    } catch (e: any) {
+      // error handled by mutation
+    }
+  };
+
+  const selected = customers.find((c) => c.id === selectedCustomerId);
+
+  return (
+    <Modal
+      visible={open}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <Pressable style={styles.backdrop} onPress={onClose} />
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={styles.sheet}
+      >
+        <View style={styles.handle} />
+        <View style={styles.header}>
+          <Text style={styles.title}>Edit Customer</Text>
+          <Pressable onPress={onClose} hitSlop={8}>
+            <Ionicons name="close" size={22} color={Colors.placeholder} />
+          </Pressable>
+        </View>
+
+        <View style={styles.body}>
+          {/* Search */}
+          <View style={styles.searchBox}>
+            <Ionicons
+              name="search-outline"
+              size={16}
+              color={Colors.placeholder}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name or email..."
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {isLoading && (
+              <ActivityIndicator size="small" color={Colors.primary} />
+            )}
+          </View>
+
+          {/* Selected indicator */}
+          {selected && (
+            <View style={styles.selectedBox}>
+              <Ionicons
+                name="checkmark-circle"
+                size={16}
+                color={Colors.primary}
+              />
+              <Text style={styles.selectedText}>
+                {selected.firstName} {selected.lastName} · {selected.email}
+              </Text>
+            </View>
+          )}
+
+          {/* Customer list */}
+          <View style={styles.customerList}>
+            {customers.map((c) => {
+              const isSelected = c.id === selectedCustomerId;
+              const name =
+                [c.firstName, c.lastName].filter(Boolean).join(" ") || "—";
+              return (
+                <Pressable
+                  key={c.id}
+                  style={[
+                    styles.customerRow,
+                    isSelected && styles.customerRowActive,
+                  ]}
+                  onPress={() => setSelectedCustomerId(c.id)}
+                >
+                  <View style={styles.customerAvatar}>
+                    <Text style={styles.customerAvatarText}>
+                      {(c.firstName?.[0] ?? c.email[0]).toUpperCase()}
+                    </Text>
+                  </View>
+                  <View style={styles.customerInfo}>
+                    <Text style={styles.customerName}>{name}</Text>
+                    <Text style={styles.customerEmail}>{c.email}</Text>
+                  </View>
+                  {isSelected && (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color={Colors.primary}
+                    />
+                  )}
+                </Pressable>
+              );
+            })}
+            {!isLoading && customers.length === 0 && (
+              <Text style={styles.empty}>No customers found.</Text>
+            )}
+          </View>
+
+          <Button
+            onPress={handleSave}
+            loading={updateCustomerShipping.isPending}
+            disabled={!selectedCustomerId}
+            style={styles.saveBtn}
+          >
+            Save Customer
+          </Button>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: Colors.black40 },
+  sheet: {
+    backgroundColor: Colors.card,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "85%",
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    backgroundColor: Colors.border,
+    borderRadius: 2,
+    alignSelf: "center",
+    marginTop: 12,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  body: { padding: 16, gap: 12 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.muted,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  selectedBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 10,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  selectedText: {
+    fontSize: 13,
+    color: Colors.primary,
+    fontWeight: "600",
+    flex: 1,
+  },
+  customerList: { gap: 6, maxHeight: 300 },
+  customerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.muted,
+  },
+  customerRowActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  customerAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  customerAvatarText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  customerInfo: { flex: 1 },
+  customerName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  customerEmail: { fontSize: 11, color: Colors.placeholder },
+  empty: {
+    fontSize: 13,
+    color: Colors.placeholder,
+    textAlign: "center",
+    padding: 16,
+  },
+  saveBtn: { marginTop: 8 },
+});
