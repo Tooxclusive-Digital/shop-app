@@ -39,8 +39,13 @@ export function usePlanFeature(feature: PlanFeatureKey) {
     subscription?.status ?? "",
   );
 
+  const isInGracePeriod =
+    !!subscription?.currentPeriodEnd &&
+    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
+      10 * 24 * 60 * 60 * 1000;
+
   return {
-    hasAccess: isActive && planHasFeature(planName, feature),
+    hasAccess: (isActive || isInGracePeriod) && planHasFeature(planName, feature),
     isLoading,
     currentPlan: planName,
     requiredPlan: FEATURE_MIN_PLAN[feature],
