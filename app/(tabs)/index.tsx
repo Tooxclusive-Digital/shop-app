@@ -28,11 +28,23 @@ import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
 import { PlanGate } from "@/features/subscriptions/ui/plan-gate";
+import { ConversionFunnelCard } from "@/features/analytics/web/ui/conversion-funnel-card";
+import { TrafficSourcesCard } from "@/features/analytics/web/ui/traffic-sources-card";
+import {
+  useConversionFunnel,
+  useTrafficSources,
+} from "@/features/analytics/web/hooks/use-web-insights";
 
-type AnalyticsTab = "overview" | "products" | "customers" | "fulfillment";
+type AnalyticsTab =
+  | "overview"
+  | "website"
+  | "products"
+  | "customers"
+  | "fulfillment";
 
 const TABS: { label: string; value: AnalyticsTab }[] = [
   { label: "Overview", value: "overview" },
+  { label: "Website", value: "website" },
   { label: "Products", value: "products" },
   { label: "Customers", value: "customers" },
   { label: "Fulfillment", value: "fulfillment" },
@@ -54,6 +66,17 @@ export default function HomeScreen() {
   );
 
   const dateRange = useMemo(() => presetToRange(datePreset), [datePreset]);
+
+  const funnel = useConversionFunnel({
+    from: dateRange.from,
+    to: dateRange.to,
+    storeId: activeStoreId,
+  });
+  const sources = useTrafficSources({
+    from: dateRange.from,
+    to: dateRange.to,
+    storeId: activeStoreId,
+  });
 
   const { data, isLoading, refetch } = useHomeAnalytics({
     from: dateRange.from,
@@ -124,6 +147,22 @@ export default function HomeScreen() {
             />
             <RecentOrdersCard rows={data?.recentOrders} isLoading={isLoading} />
             <TopProductsCard rows={data?.topProducts} isLoading={isLoading} />
+          </View>
+        )}
+
+        {/* Website */}
+        {activeTab === "website" && (
+          <View style={styles.tabContent}>
+            <PlanGate feature="analyticsDeep">
+              <ConversionFunnelCard
+                data={funnel.data}
+                isLoading={funnel.isLoading}
+              />
+              <TrafficSourcesCard
+                data={sources.data}
+                isLoading={sources.isLoading}
+              />
+            </PlanGate>
           </View>
         )}
 
