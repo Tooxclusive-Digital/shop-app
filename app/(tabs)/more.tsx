@@ -179,6 +179,11 @@ function buildSections(pendingDispatchCount: number): MoreSection[] {
           route: "/(screens)/billing",
         },
         {
+          label: "Team",
+          icon: "people-outline",
+          route: "/(screens)/settings/team",
+        },
+        {
           label: "Activity Log",
           icon: "time-outline",
           route: "/(screens)/settings/audit",
