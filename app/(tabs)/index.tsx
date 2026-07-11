@@ -27,6 +27,7 @@ import {
 import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
+import { PlanGate } from "@/features/subscriptions/ui/plan-gate";
 
 type AnalyticsTab = "overview" | "products" | "customers" | "fulfillment";
 
@@ -111,7 +112,9 @@ export default function HomeScreen() {
             </View>
             <View>
               <Text style={styles.sectionLabel}>Revenue</Text>
-              <SalesCards data={data?.salesCards} isLoading={isLoading} />
+              <PlanGate feature="analyticsDeep">
+                <SalesCards data={data?.salesCards} isLoading={isLoading} />
+              </PlanGate>
             </View>
             <SalesChart />
             <ChannelBreakdown />
@@ -127,6 +130,7 @@ export default function HomeScreen() {
         {/* Products */}
         {activeTab === "products" && (
           <View style={styles.tabContent}>
+            <PlanGate feature="analyticsDeep">
             <SectionHeader
               title="ABC Classification"
               subtitle="A = top 70% revenue · B = next 20% · C = bottom 10%"
@@ -228,6 +232,7 @@ export default function HomeScreen() {
                 })}
               </View>
             )}
+            </PlanGate>
           </View>
         )}
 
@@ -238,7 +243,12 @@ export default function HomeScreen() {
               title="New vs Returning"
               subtitle="Customer acquisition and retention"
             />
-            <NewVsReturning data={data?.newVsReturning} isLoading={isLoading} />
+            <PlanGate feature="analyticsDeep">
+              <NewVsReturning
+                data={data?.newVsReturning}
+                isLoading={isLoading}
+              />
+            </PlanGate>
           </View>
         )}
 
@@ -249,6 +259,7 @@ export default function HomeScreen() {
               title="Fulfillment Performance"
               subtitle="Based on time between order placed and fulfilled"
             />
+            <PlanGate feature="analyticsDeep">
             {isLoading ? (
               <SkeletonList />
             ) : !data?.fulfillment ? (
@@ -281,6 +292,7 @@ export default function HomeScreen() {
                 ))}
               </View>
             )}
+            </PlanGate>
           </View>
         )}
 

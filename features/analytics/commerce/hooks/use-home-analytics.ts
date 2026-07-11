@@ -31,7 +31,10 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
         ...(params.storeId ? { storeId: params.storeId } : {}),
       };
 
-      const [commerceRes, extendedRes] = await Promise.all([
+      // Fetched separately on purpose: the extended overview is plan-gated
+      // (analyticsDeep, Growth+). A 403 there must not take down the
+      // ungated commerce data with it.
+      const [commerceRes, extendedRes] = await Promise.allSettled([
         axios.get("/api/analytics/commerce/admin/overview", {
           params: {
             ...base,
@@ -52,8 +55,13 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
         }),
       ]);
 
-      const commerce = commerceRes.data.data ?? commerceRes.data;
-      const extended = extendedRes.data.data ?? extendedRes.data;
+      if (commerceRes.status === "rejected") throw commerceRes.reason;
+
+      const commerce = commerceRes.value.data.data ?? commerceRes.value.data;
+      const extended =
+        extendedRes.status === "fulfilled"
+          ? (extendedRes.value.data.data ?? extendedRes.value.data)
+          : null;
 
       return {
         // From commerce/admin/overview
@@ -69,8 +77,8 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
         salesRange: commerce.salesRange,
 
         // From extended/admin/overview
-        salesCards: extended.salesCards,
-        abcClassification: extended.abcClassification as Array<{
+        salesCards: extended?.salesCards,
+        abcClassification: extended?.abcClassification as Array<{
           productId: string;
           variantId: string | null;
           productName: string | null;
@@ -80,7 +88,7 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
           revenueShare: number;
           tier: "A" | "B" | "C";
         }>,
-        sellThrough: extended.sellThrough as Array<{
+        sellThrough: extended?.sellThrough as Array<{
           variantId: string;
           productName: string | null;
           variantTitle: string | null;
@@ -89,14 +97,14 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
           unitsAvailable: number;
           sellThroughRate: number;
         }>,
-        newVsReturning: extended.newVsReturning as Array<{
+        newVsReturning: extended?.newVsReturning as Array<{
           period: string;
           newCustomers: number;
           returningCustomers: number;
           newRevenue: number;
           returningRevenue: number;
         }>,
-        fulfillment: extended.fulfillment as {
+        fulfillment: extended?.fulfillment as {
           avgFulfillmentHours: {
             current: number;
             previous: number;
