@@ -28,6 +28,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
 import { PlanGate } from "@/features/subscriptions/ui/plan-gate";
+import { usePlanFeature } from "@/features/subscriptions/hooks/use-plan-feature";
 import { ConversionFunnelCard } from "@/features/analytics/web/ui/conversion-funnel-card";
 import { TrafficSourcesCard } from "@/features/analytics/web/ui/traffic-sources-card";
 import {
@@ -54,6 +55,12 @@ export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
   const { activeStoreId } = useStoreScope();
   const [activeTab, setActiveTab] = useState<AnalyticsTab>("overview");
+  // Starter/Free have no deep analytics — hide the gated tabs entirely
+  // rather than showing tabs that only lead to lock screens
+  const { hasAccess: hasDeepAnalytics } = usePlanFeature("analyticsDeep");
+  const visibleTabs = hasDeepAnalytics
+    ? TABS
+    : TABS.filter((t) => t.value === "overview");
   const [refreshing, setRefreshing] = useState(false);
 
   const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
@@ -113,7 +120,13 @@ export default function HomeScreen() {
         }
       >
         {/* Tab chips */}
-        <FilterChips chips={TABS} value={activeTab} onChange={setActiveTab} />
+        {visibleTabs.length > 1 && (
+          <FilterChips
+            chips={visibleTabs}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
+        )}
 
         {/* Date range row */}
         <View style={styles.rangeRow}>
@@ -133,12 +146,12 @@ export default function HomeScreen() {
               <Text style={styles.sectionLabel}>Orders</Text>
               <GrossSalesCards data={data?.grossCards} isLoading={isLoading} />
             </View>
-            <View>
-              <Text style={styles.sectionLabel}>Revenue</Text>
-              <PlanGate feature="analyticsDeep">
+            {hasDeepAnalytics && (
+              <View>
+                <Text style={styles.sectionLabel}>Revenue</Text>
                 <SalesCards data={data?.salesCards} isLoading={isLoading} />
-              </PlanGate>
-            </View>
+              </View>
+            )}
             <SalesChart />
             <ChannelBreakdown />
             <LatestPaymentsCard
