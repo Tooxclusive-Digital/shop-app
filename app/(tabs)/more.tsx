@@ -1,17 +1,9 @@
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  ScrollView,
-  Alert,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet, ScrollView } from "react-native";
 import { router } from "expo-router";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { TabScreenHeader } from "@/shared/ui/tab-screen-header";
-import { useAuthStore } from "@/shared/store/auth-store";
 import { useListDispatches } from "@/features/inventory/dispatches/hooks/use-dispatches";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 
@@ -31,13 +23,10 @@ type MoreSection = {
   items: MoreItem[];
 };
 
-function buildSections(
-  handleSignOut: () => void,
-  pendingDispatchCount: number,
-): MoreSection[] {
+function buildSections(pendingDispatchCount: number): MoreSection[] {
   return [
     {
-      title: "Sales",
+      title: "Sales & Customers",
       items: [
         {
           label: "Abandoned Carts",
@@ -55,11 +44,6 @@ function buildSections(
           icon: "card-outline",
           route: "/(screens)/payments",
         },
-      ],
-    },
-    {
-      title: "Customers",
-      items: [
         {
           label: "Loyalty Program",
           icon: "gift-outline",
@@ -68,7 +52,7 @@ function buildSections(
       ],
     },
     {
-      title: "Catalog",
+      title: "Catalog & Marketing",
       items: [
         {
           label: "Collections",
@@ -76,10 +60,30 @@ function buildSections(
           route: "/(screens)/collections",
         },
         { label: "Reviews", icon: "star-outline", route: "/(screens)/reviews" },
+        {
+          label: "Barcodes",
+          icon: "scan-outline",
+          route: "/(screens)/products/barcodes",
+        },
+        {
+          label: "Bundles",
+          icon: "cube-outline",
+          route: "/(screens)/products/bundles",
+        },
+        {
+          label: "Campaigns",
+          icon: "megaphone-outline",
+          route: "/(screens)/campaigns",
+        },
+        {
+          label: "Discounts",
+          icon: "pricetags-outline",
+          route: "/(screens)/discounts",
+        },
       ],
     },
     {
-      title: "Inventory",
+      title: "Inventory & Shipping",
       items: [
         {
           label: "Stock Overview",
@@ -108,11 +112,6 @@ function buildSections(
           icon: "business-outline",
           route: "/(screens)/settings/locations",
         },
-      ],
-    },
-    {
-      title: "Shipping",
-      items: [
         {
           label: "Shipping Options",
           icon: "truck",
@@ -127,7 +126,7 @@ function buildSections(
       ],
     },
     {
-      title: "Online Store",
+      title: "Online Store & Content",
       items: [
         {
           label: "Themes",
@@ -139,11 +138,6 @@ function buildSections(
           icon: "options-outline",
           route: "/(screens)/online-store/settings",
         },
-      ],
-    },
-    {
-      title: "Content",
-      items: [
         {
           label: "Files",
           icon: "folder-outline",
@@ -157,7 +151,7 @@ function buildSections(
       ],
     },
     {
-      title: "Account",
+      title: "Account & Billing",
       items: [
         {
           label: "Profile",
@@ -170,9 +164,24 @@ function buildSections(
           route: "/(screens)/settings/business",
         },
         {
+          label: "Tax Settings",
+          icon: "receipt-outline",
+          route: "/(screens)/settings/tax",
+        },
+        {
+          label: "Payment Methods",
+          icon: "card-outline",
+          route: "/(screens)/settings/payment-methods",
+        },
+        {
           label: "Billing & Credits",
           icon: "card-outline",
           route: "/(screens)/billing",
+        },
+        {
+          label: "Activity Log",
+          icon: "time-outline",
+          route: "/(screens)/settings/audit",
         },
       ],
     },
@@ -193,17 +202,6 @@ function buildSections(
           label: "Send Feedback",
           icon: "chatbubble-ellipses-outline",
           route: "/(screens)/support/feedback",
-        },
-      ],
-    },
-    {
-      title: "Others",
-      items: [
-        {
-          label: "Log Out",
-          icon: "log-out-outline",
-          onPress: handleSignOut,
-          destructive: true,
         },
       ],
     },
@@ -302,24 +300,10 @@ function SectionCard({ section }: { section: MoreSection }) {
 
 export default function MoreScreen() {
   const tabBarHeight = useTabBarHeight();
-  const { signOut } = useAuthStore();
   const { data: pendingDispatches = [] } = useListDispatches("pending");
   const pendingDispatchCount = pendingDispatches.length;
-  const handleSignOut = () => {
-    Alert.alert("Sign out", "Are you sure you want to sign out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Sign out",
-        style: "destructive",
-        onPress: async () => {
-          await signOut();
-          router.replace("/(auth)/login");
-        },
-      },
-    ]);
-  };
 
-  const sections = buildSections(handleSignOut, pendingDispatchCount);
+  const sections = buildSections(pendingDispatchCount);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
