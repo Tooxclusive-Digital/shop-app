@@ -11,10 +11,12 @@ export type PlanFeatureKey =
   | "barcodes"
   | "blogPosts"
   | "bulkActions"
+  | "bundles"
   | "customDomain"
   | "customOrders"
   | "customerGroups"
   | "dispatch"
+  | "discountCodes"
   | "emailCampaigns"
   | "facebookPixel"
   | "googleAnalytics"
@@ -22,7 +24,6 @@ export type PlanFeatureKey =
   | "multiLocation"
   | "pos"
   | "productReviews"
-  | "quotes"
   | "revenueReports"
   | "shippingIntegrations"
   | "shippingZones"
@@ -54,6 +55,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   analyticsDeep: "Growth",
   barcodes: "Growth",
   bulkActions: "Growth",
+  bundles: "Growth",
   customerGroups: "Growth",
   facebookPixel: "Growth",
   googleAnalytics: "Growth",
@@ -64,6 +66,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   shippingIntegrations: "Growth",
   sms: "Growth",
   staffActivityLogs: "Growth",
+  discountCodes: "Growth",
   // ── Pro ───────────────────────────────────────────────────
   loyaltyProgram: "Growth",
   abandonedCarts: "Pro",
@@ -74,7 +77,6 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   invoicing: "Pro",
   webhooks: "Pro",
   zohoIntegration: "Pro",
-  quotes: "Pro",
   dispatch: "Pro",
 };
 
@@ -85,4 +87,51 @@ export function planHasFeature(
   const userRank = PLAN_RANK[planName as PlanName] ?? 0;
   const requiredRank = PLAN_RANK[FEATURE_MIN_PLAN[feature]];
   return userRank >= requiredRank;
+}
+
+/**
+ * Single source of truth for the enterprise/top-tier plan name, mirroring
+ * admin's plan-tier.ts. Enterprise plans are billed manually — there's no
+ * Paystack self-checkout for them.
+ */
+export const ENTERPRISE_PLAN_NAME = "Enterprise" as const;
+
+export function isEnterprisePlan(planName: string | null | undefined): boolean {
+  return planName === ENTERPRISE_PLAN_NAME;
+}
+
+/**
+ * Mirrors the bank block already sent in the invoice/past-due emails and
+ * shown on web admin (admin: config/plan-tier.ts).
+ */
+export const ENTERPRISE_BANK_DETAILS = {
+  bank: "Guaranty Trust Bank",
+  branch: "Allen Avenue Ikeja",
+  accountName: "TOOXCLUSIVE NIGERIA LIMITED",
+  accountNumber: "0156675553",
+  tin: "17811613-0",
+} as const;
+
+// ── Subscription status/grace-period gate ────────────────────
+// Mirrors the backend PlanGuard's grace window (see plan.guard.ts)
+// and the web admin's identical helper — single source of truth
+// for what "usable" means across every client.
+const GRACE_PERIOD_MS = 8 * 24 * 60 * 60 * 1000;
+
+export function isSubscriptionUsable(
+  subscription?: {
+    status: string;
+    currentPeriodEnd: string | null;
+  } | null,
+): boolean {
+  if (!subscription) return false;
+
+  if (["active", "trialing"].includes(subscription.status)) return true;
+
+  if (!subscription.currentPeriodEnd) return false;
+
+  return (
+    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
+    GRACE_PERIOD_MS
+  );
 }

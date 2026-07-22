@@ -1,8 +1,12 @@
-import { View, Text, ScrollView, StyleSheet, Alert } from "react-native";
+import { View, Text, ScrollView, StyleSheet, Alert, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
+import { router } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import {
   useGetProfile,
   useUpdateProfile,
@@ -14,6 +18,7 @@ import { ProfileEditForm } from "./profile-edit-form";
 import { ProfileHeaderActions } from "./profile-header-actions";
 import { ProfileSkeleton } from "./profile-skeleton";
 import { useAuthStore } from "@/shared/store/auth-store";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function getInitials(firstName?: string, lastName?: string, email?: string) {
   if (firstName && lastName)
@@ -24,9 +29,11 @@ function getInitials(firstName?: string, lastName?: string, email?: string) {
 }
 
 export function ProfileScreen() {
+  const contentWidth = useContentWidth();
   const { data: profile, isLoading } = useGetProfile();
   const updateMutation = useUpdateProfile();
   const { base64, pick, clear } = usePickAvatar();
+  const { signOut } = useAuthStore();
 
   const [isEditing, setIsEditing] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -47,7 +54,7 @@ export function ProfileScreen() {
     try {
       await pick();
     } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Could not pick photo");
+      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not pick photo");
     } finally {
       setPickingAvatar(false);
     }
@@ -73,7 +80,7 @@ export function ProfileScreen() {
       setIsEditing(false);
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ?? e?.message ?? "Failed to update profile",
+        getApiErrorMessage(e) ?? "Could not update profile — please try again.",
       );
     }
   };
@@ -86,14 +93,24 @@ export function ProfileScreen() {
     clear();
   };
 
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Profile" />
-        <ProfileSkeleton />
-      </SafeAreaView>
-    );
-  }
+  const handleSignOut = () => {
+    Alert.alert("Sign out", "Are you sure you want to sign out?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign out",
+        style: "destructive",
+        onPress: async () => {
+          await signOut();
+          // Clear the whole stack, not just swap the current screen —
+          // otherwise (tabs) (and any other authenticated screens visited
+          // this session) stay cached underneath and can resurface on the
+          // next sign-in/register instead of the intended destination.
+          if (router.canDismiss()) router.dismissAll();
+          router.replace("/(auth)/welcome");
+        },
+      },
+    ]);
+  };
 
   const fullName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || "—";
@@ -106,10 +123,13 @@ export function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Profile"
         right={
-          isEditing ? (
+          isLoading ? undefined : isEditing ? (
             <ProfileHeaderActions
               isEditing
               onSave={handleSave}
@@ -125,57 +145,77 @@ export function ProfileScreen() {
         }
       />
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        <ProfileHero
-          avatarSrc={avatarSrc}
-          initials={initials}
-          fullName={fullName}
-          email={profile?.email ?? "—"}
-          role={profile?.role ?? "Member"}
-          isEditing={isEditing}
-          uploadingAvatar={pickingAvatar}
-          onAvatarPress={handleAvatarPress}
-        />
 
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Personal Information</Text>
-          {isEditing ? (
-            <ProfileEditForm
-              firstName={firstName}
-              lastName={lastName}
-              email={profile?.email ?? ""}
-              error={error}
-              onFirstNameChange={(v) => {
-                setFirstName(v);
-                setError(null);
-              }}
-              onLastNameChange={(v) => {
-                setLastName(v);
-                setError(null);
-              }}
-            />
-          ) : (
-            <ProfileInfoList
-              fullName={fullName}
-              email={profile?.email ?? "—"}
-              role={profile?.role ?? "Member"}
-              lastLogin={profile?.lastLogin}
-            />
+      {isLoading ? (
+        <ProfileSkeleton />
+      ) : (
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <ProfileHero
+            avatarSrc={avatarSrc}
+            initials={initials}
+            fullName={fullName}
+            email={profile?.email ?? "—"}
+            role={profile?.role ?? "Member"}
+            isEditing={isEditing}
+            uploadingAvatar={pickingAvatar}
+            onAvatarPress={handleAvatarPress}
+          />
+
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Personal Information</Text>
+            {isEditing ? (
+              <ProfileEditForm
+                firstName={firstName}
+                lastName={lastName}
+                email={profile?.email ?? ""}
+                error={error}
+                onFirstNameChange={(v) => {
+                  setFirstName(v);
+                  setError(null);
+                }}
+                onLastNameChange={(v) => {
+                  setLastName(v);
+                  setError(null);
+                }}
+              />
+            ) : (
+              <ProfileInfoList
+                fullName={fullName}
+                email={profile?.email ?? "—"}
+                role={profile?.role ?? "Member"}
+                lastLogin={profile?.lastLogin}
+              />
+            )}
+          </View>
+
+          {!isEditing && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.signOutBtn,
+                pressed && styles.signOutBtnPressed,
+              ]}
+              onPress={handleSignOut}
+            >
+              <Feather name="log-out" size={18} color={Colors.error} />
+              <Text style={styles.signOutText}>Log Out</Text>
+            </Pressable>
           )}
-        </View>
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 16 },
@@ -198,6 +238,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.error,
   },
+  signOutBtnPressed: { backgroundColor: Colors.errorLight },
   signOutText: {
     fontSize: 14,
     fontWeight: "600",

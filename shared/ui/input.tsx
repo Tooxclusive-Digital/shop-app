@@ -7,15 +7,15 @@ import {
   TextInputProps,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
 
 type InputProps = TextInputProps & {
   label?: string;
   error?: string;
   required?: boolean;
-  leftIcon?: keyof typeof Ionicons.glyphMap;
-  rightIcon?: keyof typeof Ionicons.glyphMap;
+  leftIcon?: keyof typeof Feather.glyphMap;
+  rightIcon?: keyof typeof Feather.glyphMap;
   onRightIconPress?: () => void;
   isPassword?: boolean;
 };
@@ -43,7 +43,7 @@ export function Input({
 
       <View style={[styles.inputRow, !!error && styles.inputError]}>
         {leftIcon && (
-          <Ionicons
+          <Feather
             name={leftIcon}
             size={18}
             color={Colors.foregroundMuted}
@@ -60,8 +60,8 @@ export function Input({
 
         {isPassword && (
           <Pressable onPress={() => setShowPassword(!showPassword)} hitSlop={8}>
-            <Ionicons
-              name={showPassword ? "eye-off-outline" : "eye-outline"}
+            <Feather
+              name={showPassword ? "eye-off" : "eye"}
               size={18}
               color={Colors.foregroundMuted}
             />
@@ -70,7 +70,7 @@ export function Input({
 
         {rightIcon && !isPassword && (
           <Pressable onPress={onRightIconPress} hitSlop={8}>
-            <Ionicons
+            <Feather
               name={rightIcon}
               size={18}
               color={Colors.foregroundMuted}

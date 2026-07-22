@@ -1,17 +1,15 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 import {
   useCreateCustomerAddress,
   useUpdateCustomerAddress,
@@ -19,6 +17,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { CustomerAddress } from "../types/admin-customer.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -142,40 +141,32 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
       }
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to save address");
+      setError(getApiErrorMessage(e) ?? "Could not save address — please try again.");
     }
   };
 
   const isPending = createAddress.isPending || updateAddress.isPending;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={() => {
+      onClose={() => {
         if (stateOpen) setStateOpen(false);
         else onClose();
       }}
+      keyboardAvoiding
+      padded={false}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={() => {
-          if (stateOpen) setStateOpen(false);
-          else onClose();
-        }}
-      />
-
       {stateOpen ? (
-        <View style={styles.pickerSheet}>
-          <View style={styles.handle} />
+        <View style={styles.pickerInner}>
           <View style={styles.header}>
             <Pressable
               onPress={() => setStateOpen(false)}
               hitSlop={8}
               style={styles.backBtn}
             >
-              <Ionicons name="arrow-back" size={20} color={Colors.foreground} />
+              <Feather name="arrow-left" size={20} color={Colors.foreground} />
             </Pressable>
             <Text style={styles.title}>Select State</Text>
             <View style={{ width: 28 }} />
@@ -208,7 +199,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
                   {s.replace(/_/g, " ")}
                 </Text>
                 {state === s && (
-                  <Ionicons name="checkmark" size={18} color={Colors.primary} />
+                  <Feather name="check" size={18} color={Colors.primary} />
                 )}
               </Pressable>
             )}
@@ -216,17 +207,13 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
           />
         </View>
       ) : (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.sheet}
-        >
-          <View style={styles.handle} />
+        <View style={styles.formInner}>
           <View style={styles.header}>
             <Text style={styles.title}>
               {isEdit ? "Edit Address" : "Add Address"}
             </Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={22} color={Colors.placeholder} />
+              <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
           </View>
 
@@ -348,8 +335,8 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
               >
                 {state ? state.replace(/_/g, " ") : "Select state"}
               </Text>
-              <Ionicons
-                name="chevron-forward"
+              <Feather
+                name="chevron-right"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -386,7 +373,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
                 ]}
               >
                 {isDefaultShipping && (
-                  <Ionicons name="checkmark" size={12} color="#fff" />
+                  <Feather name="check" size={12} color="#fff" />
                 )}
               </View>
               <View>
@@ -408,7 +395,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
                 ]}
               >
                 {isDefaultBilling && (
-                  <Ionicons name="checkmark" size={12} color="#fff" />
+                  <Feather name="check" size={12} color="#fff" />
                 )}
               </View>
               <View>
@@ -435,34 +422,15 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
 
             <View style={{ height: 40 }} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
       )}
-    </Modal>
+    </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: Colors.black40 },
-  sheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "92%",
-  },
-  pickerSheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "80%",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: Colors.border,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 12,
-  },
+  pickerInner: { maxHeight: "100%" },
+  formInner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",
     alignItems: "center",

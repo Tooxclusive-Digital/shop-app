@@ -8,8 +8,9 @@ import {
   Image,
   StyleSheet,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
+import { useIsTablet } from "@/shared/hooks/use-is-tablet";
 
 export type StoreSelectItem = {
   id: string;
@@ -31,6 +32,7 @@ export function StoreSwitcher({
   onChange,
   placeholder = "Choose a store",
 }: StoreSwitcherProps) {
+  const isTablet = useIsTablet();
   const [open, setOpen] = useState(false);
 
   const active = useMemo(
@@ -46,8 +48,7 @@ export function StoreSwitcher({
           <Image source={{ uri: active.imageUrl }} style={styles.storeImage} />
         ) : (
           <View style={styles.storePlaceholder}>
-            <Ionicons
-              name="storefront-outline"
+            <Feather name="shopping-bag"
               size={14}
               color={Colors.primary}
             />
@@ -65,14 +66,16 @@ export function StoreSwitcher({
       {/* Trigger */}
       <Pressable
         onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.trigger, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.trigger,
+          pressed && styles.triggerPressed,
+        ]}
       >
         {active?.imageUrl ? (
           <Image source={{ uri: active.imageUrl }} style={styles.storeImage} />
         ) : (
           <View style={styles.storePlaceholder}>
-            <Ionicons
-              name="storefront-outline"
+            <Feather name="shopping-bag"
               size={14}
               color={Colors.primary}
             />
@@ -83,8 +86,7 @@ export function StoreSwitcher({
           {active?.name ?? placeholder}
         </Text>
 
-        <Ionicons
-          name="chevron-expand"
+        <Feather name="chevron-down"
           size={14}
           color={Colors.foregroundMuted}
         />
@@ -99,11 +101,11 @@ export function StoreSwitcher({
       >
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
 
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, isTablet && styles.sheetTablet]}>
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>Select a store</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-              <Ionicons name="close" size={20} color={Colors.foregroundMuted} />
+              <Feather name="x" size={20} color={Colors.foregroundMuted} />
             </Pressable>
           </View>
 
@@ -131,8 +133,7 @@ export function StoreSwitcher({
                     />
                   ) : (
                     <View style={styles.storePlaceholderLg}>
-                      <Ionicons
-                        name="storefront-outline"
+                      <Feather name="shopping-bag"
                         size={18}
                         color={Colors.primary}
                       />
@@ -144,8 +145,7 @@ export function StoreSwitcher({
                   </Text>
 
                   {selected && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: Colors.background,
+    backgroundColor: "transparent",
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -174,10 +174,13 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.75,
   },
+  triggerPressed: {
+    backgroundColor: Colors.primaryMuted,
+  },
   triggerText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#1a1a2e",
+    color: Colors.foreground,
     flex: 1,
   },
   storeImage: {
@@ -212,6 +215,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 12,
     elevation: 8,
+  },
+  // Don't span the whole tablet width — keep the dropdown a compact card.
+  sheetTablet: {
+    right: undefined,
+    width: 420,
   },
   sheetHeader: {
     flexDirection: "row",

@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { MediaFile } from "../types/media.type";
 
@@ -25,8 +25,8 @@ export function FileGridItem({ item, onPress }: Props) {
         <Image source={{ uri: item.url }} style={styles.thumb} />
       ) : (
         <View style={styles.filePlaceholder}>
-          <Ionicons
-            name="document-outline"
+          <Feather
+            name="file"
             size={28}
             color={Colors.placeholder}
           />

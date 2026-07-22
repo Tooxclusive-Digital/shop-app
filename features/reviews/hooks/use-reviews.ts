@@ -82,45 +82,28 @@ export function useReviewCounts(params: { search?: string; storeId?: string }) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
 
-  const base = {
-    limit: 1,
-    offset: 0,
-    search: params.search,
-    storeId: params.storeId,
-  };
-
-  const fetchTotal = async (extra?: Record<string, any>) => {
-    const res = await axios.get("/api/catalog/reviews", {
-      params: { ...base, ...extra },
-    });
-    const data = res.data.data ?? res.data;
-    return Number(data.total ?? 0);
-  };
-
-  const all = useQuery({
-    queryKey: ["reviews-count", "all", base],
+  const query = useQuery({
+    queryKey: [
+      "reviews-count",
+      { search: params.search, storeId: params.storeId },
+    ],
     enabled,
     staleTime: 10_000,
-    queryFn: () => fetchTotal(),
-  });
-
-  const approved = useQuery({
-    queryKey: ["reviews-count", "approved", base],
-    enabled,
-    staleTime: 10_000,
-    queryFn: () => fetchTotal({ isApproved: "true" }),
-  });
-
-  const pending = useQuery({
-    queryKey: ["reviews-count", "pending", base],
-    enabled,
-    staleTime: 10_000,
-    queryFn: () => fetchTotal({ isApproved: "false" }),
+    queryFn: async (): Promise<{
+      all: number;
+      approved: number;
+      pending: number;
+    }> => {
+      const res = await axios.get("/api/catalog/reviews/status-counts", {
+        params: { search: params.search, storeId: params.storeId },
+      });
+      return res.data.data ?? res.data;
+    },
   });
 
   return {
-    all: all.data ?? 0,
-    approved: approved.data ?? 0,
-    pending: pending.data ?? 0,
+    all: query.data?.all ?? 0,
+    approved: query.data?.approved ?? 0,
+    pending: query.data?.pending ?? 0,
   };
 }

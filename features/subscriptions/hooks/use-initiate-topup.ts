@@ -8,7 +8,7 @@ export function useInitiateTopup() {
       const res = await axios.post("/api/subscriptions/credits/initiate", {
         credits,
       });
-      return res.data.data as { authorizationUrl: string };
+      return res.data.data as { accessCode: string; reference: string };
     },
   });
 }

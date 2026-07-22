@@ -7,18 +7,11 @@ import {
 } from "react-native";
 import { useState, useCallback, useMemo } from "react";
 import { Header } from "@/shared/ui/header";
+import { HeaderWash } from "@/shared/ui/header-wash";
 import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
-import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
-import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { usePersistedState } from "@/features/analytics/core/hooks/use-persisted-state";
 import type { CompareMode } from "@/features/analytics/extended/types/extended-analytics.type";
-import { GrossSalesCards } from "@/features/analytics/commerce/ui/gross-sales-cards";
-import { RecentOrdersCard } from "@/features/analytics/commerce/ui/recent-orders-card";
-import { LatestPaymentsCard } from "@/features/analytics/commerce/ui/latest-payments-card";
-import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-card";
-import { NewVsReturning } from "@/features/analytics/extended/ui/new-vs-returning";
-import { FilterChips } from "@/shared/ui/filter-chips";
 import {
   DateRangeSelector,
   presetToRange,
@@ -27,40 +20,34 @@ import {
 import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
-import { PlanGate } from "@/features/subscriptions/ui/plan-gate";
-import { usePlanFeature } from "@/features/subscriptions/hooks/use-plan-feature";
-import { ConversionFunnelCard } from "@/features/analytics/web/ui/conversion-funnel-card";
-import { TrafficSourcesCard } from "@/features/analytics/web/ui/traffic-sources-card";
-import {
-  useConversionFunnel,
-  useTrafficSources,
-} from "@/features/analytics/web/hooks/use-web-insights";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { useDashboardOverview } from "@/features/analytics/web/hooks/use-dashboard-overview";
+import { WebsiteOverviewCards } from "@/features/analytics/web/ui/website-overview-cards";
+import { QuickActions } from "@/features/analytics/commerce/ui/quick-actions";
+import { PlanStatusBanner } from "@/features/subscriptions/ui/plan-status-banner";
+import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checklist";
+import { PendingDispatchesBanner } from "@/features/inventory/dispatches/ui/pending-dispatches-banner";
+import { LowStockStrip } from "@/features/inventory/core/ui/low-stock-strip";
+import { UnlockInsightsBanner } from "@/features/subscriptions/ui/unlock-insights-banner";
+import { TipsCarousel } from "@/features/content/ui/tips-carousel";
+import { ZuriIntroBanner } from "@/features/zuri/ui/zuri-intro-banner";
+import { StoreLinkRow } from "@/features/storefront/ui/store-link-row";
 
-type AnalyticsTab =
-  | "overview"
-  | "website"
-  | "products"
-  | "customers"
-  | "fulfillment";
-
-const TABS: { label: string; value: AnalyticsTab }[] = [
-  { label: "Overview", value: "overview" },
-  { label: "Website", value: "website" },
-  { label: "Products", value: "products" },
-  { label: "Customers", value: "customers" },
-  { label: "Fulfillment", value: "fulfillment" },
-];
-
+// Home tab — everyone lands here regardless of role, so it can't be
+// blocked outright. Roles with analytics.read (owner/manager) see a
+// Revenue stat-card grid on top, same as admin web's dashboard. Every
+// role (including owner/manager) also sees the Website stat grid below
+// it. A soft brand-color wash sits behind the header down through the
+// stat cards — the header renders transparent over it. Deeper reporting
+// (channel breakdown, payments, orders, top products, product/customer/
+// fulfillment analytics) lives on the separate Analytics screen.
 export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
-  const [activeTab, setActiveTab] = useState<AnalyticsTab>("overview");
-  // Starter/Free have no deep analytics — hide the gated tabs entirely
-  // rather than showing tabs that only lead to lock screens
-  const { hasAccess: hasDeepAnalytics } = usePlanFeature("analyticsDeep");
-  const visibleTabs = hasDeepAnalytics
-    ? TABS
-    : TABS.filter((t) => t.value === "overview");
+  const { permissions } = useAuthPermissions();
+  const canViewSales = permissions.includes("analytics.read");
   const [refreshing, setRefreshing] = useState(false);
 
   const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
@@ -74,17 +61,6 @@ export default function HomeScreen() {
 
   const dateRange = useMemo(() => presetToRange(datePreset), [datePreset]);
 
-  const funnel = useConversionFunnel({
-    from: dateRange.from,
-    to: dateRange.to,
-    storeId: activeStoreId,
-  });
-  const sources = useTrafficSources({
-    from: dateRange.from,
-    to: dateRange.to,
-    storeId: activeStoreId,
-  });
-
   const { data, isLoading, refetch } = useHomeAnalytics({
     from: dateRange.from,
     to: dateRange.to,
@@ -92,6 +68,12 @@ export default function HomeScreen() {
     salesPreset: "30d",
     compareMode,
     bucket: "day",
+  });
+
+  const websiteOverview = useDashboardOverview({
+    from: dateRange.from,
+    to: dateRange.to,
+    storeId: activeStoreId,
   });
 
   const onRefresh = useCallback(async () => {
@@ -102,13 +84,20 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Header />
+      <HeaderWash />
+
+      <Header transparent />
+
+      <View style={styles.storeLinkWrap}>
+        <StoreLinkRow />
+      </View>
 
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
           { paddingBottom: tabBarHeight },
+          contentWidth,
         ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -119,14 +108,10 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Tab chips */}
-        {visibleTabs.length > 1 && (
-          <FilterChips
-            chips={visibleTabs}
-            value={activeTab}
-            onChange={setActiveTab}
-          />
-        )}
+        <View style={styles.topBanners}>
+          <PlanStatusBanner />
+          <OnboardingChecklist />
+        </View>
 
         {/* Date range row */}
         <View style={styles.rangeRow}>
@@ -136,217 +121,40 @@ export default function HomeScreen() {
             onPresetChange={setDatePreset}
             onCompareModeChange={setCompareMode}
           />
-          <Text style={styles.rangeHint}>Tap to change range</Text>
         </View>
 
-        {/* Overview */}
-        {activeTab === "overview" && (
-          <View style={styles.tabContent}>
+        <View style={styles.tabContent}>
+          {canViewSales && (
             <View>
-              <Text style={styles.sectionLabel}>Orders</Text>
-              <GrossSalesCards data={data?.grossCards} isLoading={isLoading} />
-            </View>
-            {hasDeepAnalytics && (
-              <View>
-                <Text style={styles.sectionLabel}>Revenue</Text>
-                <SalesCards data={data?.salesCards} isLoading={isLoading} />
-              </View>
-            )}
-            <SalesChart />
-            <ChannelBreakdown />
-            <LatestPaymentsCard
-              rows={data?.latestPayments}
-              isLoading={isLoading}
-            />
-            <RecentOrdersCard rows={data?.recentOrders} isLoading={isLoading} />
-            <TopProductsCard rows={data?.topProducts} isLoading={isLoading} />
-          </View>
-        )}
-
-        {/* Website */}
-        {activeTab === "website" && (
-          <View style={styles.tabContent}>
-            <PlanGate feature="analyticsDeep">
-              <ConversionFunnelCard
-                data={funnel.data}
-                isLoading={funnel.isLoading}
-              />
-              <TrafficSourcesCard
-                data={sources.data}
-                isLoading={sources.isLoading}
-              />
-            </PlanGate>
-          </View>
-        )}
-
-        {/* Products */}
-        {activeTab === "products" && (
-          <View style={styles.tabContent}>
-            <PlanGate feature="analyticsDeep">
-            <SectionHeader
-              title="ABC Classification"
-              subtitle="A = top 70% revenue · B = next 20% · C = bottom 10%"
-            />
-            {isLoading ? (
-              <SkeletonList />
-            ) : !data?.abcClassification?.length ? (
-              <EmptyState text="No product data for this period." />
-            ) : (
-              <View style={styles.table}>
-                {data.abcClassification.slice(0, 20).map((r, i) => (
-                  <View key={`${r.productId}-${i}`} style={styles.tableRow}>
-                    <View
-                      style={[
-                        styles.tierBadge,
-                        {
-                          backgroundColor:
-                            r.tier === "A"
-                              ? "#dcfce7"
-                              : r.tier === "B"
-                                ? "#fef9c3"
-                                : "#fee2e2",
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.tierText,
-                          {
-                            color:
-                              r.tier === "A"
-                                ? "#16a34a"
-                                : r.tier === "B"
-                                  ? "#ca8a04"
-                                  : "#dc2626",
-                          },
-                        ]}
-                      >
-                        {r.tier}
-                      </Text>
-                    </View>
-                    <View style={styles.tableCell}>
-                      <Text style={styles.tableName} numberOfLines={1}>
-                        {r.productName ?? "—"}
-                      </Text>
-                      {r.variantTitle && (
-                        <Text style={styles.tableSubtext}>
-                          {r.variantTitle}
-                        </Text>
-                      )}
-                    </View>
-                    <Text style={styles.tableValue}>
-                      {(r.revenueShare * 100).toFixed(1)}%
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-
-            <SectionHeader
-              title="Sell-Through Rate"
-              subtitle="Units sold ÷ total available"
-            />
-            {isLoading ? (
-              <SkeletonList />
-            ) : !data?.sellThrough?.length ? (
-              <EmptyState text="No inventory data for this period." />
-            ) : (
-              <View style={styles.table}>
-                {data.sellThrough.slice(0, 20).map((r, i) => {
-                  const pct = Math.min(r.sellThroughRate * 100, 100);
-                  const color =
-                    pct >= 70 ? "#16a34a" : pct >= 40 ? "#d97706" : "#dc2626";
-                  return (
-                    <View key={`${r.variantId}-${i}`} style={styles.tableRow}>
-                      <View style={styles.tableCell}>
-                        <Text style={styles.tableName} numberOfLines={1}>
-                          {r.productName ?? "—"}
-                        </Text>
-                        {r.sku && (
-                          <Text style={styles.tableSubtext}>{r.sku}</Text>
-                        )}
-                      </View>
-                      <View style={styles.barContainer}>
-                        <View style={styles.barTrack}>
-                          <View
-                            style={[
-                              styles.barFill,
-                              { width: `${pct}%`, backgroundColor: color },
-                            ]}
-                          />
-                        </View>
-                        <Text style={[styles.barLabel, { color }]}>
-                          {pct.toFixed(0)}%
-                        </Text>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-            </PlanGate>
-          </View>
-        )}
-
-        {/* Customers */}
-        {activeTab === "customers" && (
-          <View style={styles.tabContent}>
-            <SectionHeader
-              title="New vs Returning"
-              subtitle="Customer acquisition and retention"
-            />
-            <PlanGate feature="analyticsDeep">
-              <NewVsReturning
-                data={data?.newVsReturning}
+              <Text style={styles.sectionLabel}>Revenue</Text>
+              <SalesCards
+                data={data?.salesCards}
                 isLoading={isLoading}
+                metricKeys={["grossSales", "netSales", "avgOrder", "discounts"]}
               />
-            </PlanGate>
-          </View>
-        )}
+            </View>
+          )}
 
-        {/* Fulfillment */}
-        {activeTab === "fulfillment" && (
-          <View style={styles.tabContent}>
-            <SectionHeader
-              title="Fulfillment Performance"
-              subtitle="Based on time between order placed and fulfilled"
+          <View>
+            <Text style={styles.sectionLabel}>Website</Text>
+            <WebsiteOverviewCards
+              data={websiteOverview.data}
+              isLoading={websiteOverview.isLoading}
+              metricKeys={["pageViews", "visits"]}
             />
-            <PlanGate feature="analyticsDeep">
-            {isLoading ? (
-              <SkeletonList />
-            ) : !data?.fulfillment ? (
-              <EmptyState text="No fulfillment data for this period." />
-            ) : (
-              <View style={styles.statsGrid}>
-                {[
-                  {
-                    label: "Avg Fulfillment Time",
-                    value:
-                      data.fulfillment.avgFulfillmentHours.current < 24
-                        ? `${data.fulfillment.avgFulfillmentHours.current.toFixed(1)}h`
-                        : `${(data.fulfillment.avgFulfillmentHours.current / 24).toFixed(1)}d`,
-                  },
-                  {
-                    label: "On-Time Rate",
-                    value: `${(data.fulfillment.onTimeRate.current * 100).toFixed(1)}%`,
-                  },
-                  {
-                    label: "Orders Fulfilled",
-                    value: new Intl.NumberFormat().format(
-                      data.fulfillment.totalFulfilled.current,
-                    ),
-                  },
-                ].map((s) => (
-                  <View key={s.label} style={styles.statCard}>
-                    <Text style={styles.statLabel}>{s.label}</Text>
-                    <Text style={styles.statValue}>{s.value}</Text>
-                  </View>
-                ))}
-              </View>
-            )}
-            </PlanGate>
           </View>
-        )}
+
+          <UnlockInsightsBanner />
+
+          <QuickActions />
+
+          <ZuriIntroBanner />
+
+          <PendingDispatchesBanner />
+          <LowStockStrip />
+
+          <TipsCarousel />
+        </View>
 
         <View style={styles.bottomPad} />
       </ScrollView>
@@ -354,140 +162,26 @@ export default function HomeScreen() {
   );
 }
 
-function SectionHeader({
-  title,
-  subtitle,
-}: {
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <Text style={styles.sectionSubtitle}>{subtitle}</Text>
-    </View>
-  );
-}
-
-function EmptyState({ text }: { text: string }) {
-  return (
-    <View style={styles.empty}>
-      <Text style={styles.emptyText}>{text}</Text>
-    </View>
-  );
-}
-
-function SkeletonList() {
-  return (
-    <View style={{ gap: 8, paddingHorizontal: 16 }}>
-      {Array.from({ length: 4 }).map((_, i) => (
-        <View key={i} style={styles.skeletonRow} />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f9f9fb" },
+  container: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
-  content: { paddingTop: 8, gap: 16 },
+  storeLinkWrap: { paddingHorizontal: 6 },
+  content: { paddingTop: 0, gap: 14 },
+  topBanners: { gap: 12 },
   sectionLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    paddingHorizontal: 16,
-    marginBottom: 6,
-  },
-  tabContent: { gap: 16 },
-  sectionHeader: { paddingHorizontal: 16, gap: 2 },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1a1a2e" },
-  sectionSubtitle: { fontSize: 12, color: "#8888a0" },
-  table: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    overflow: "hidden",
-  },
-  tableRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f4f4f8",
-    gap: 10,
-  },
-  tableCell: { flex: 1, minWidth: 0 },
-  tableName: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
-  tableSubtext: { fontSize: 11, color: "#8888a0" },
-  tableValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
-  tierBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tierText: { fontSize: 11, fontWeight: "700" },
-  barContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    width: 100,
-  },
-  barTrack: {
-    flex: 1,
-    height: 6,
-    backgroundColor: "#f4f4f8",
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  barFill: { height: "100%", borderRadius: 3 },
-  barLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
-    width: 30,
-    textAlign: "right",
-  },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    color: Colors.foregroundMuted,
     paddingHorizontal: 16,
-    gap: 10,
+    marginBottom: 4,
   },
-  statCard: {
-    flex: 1,
-    minWidth: "45%",
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 14,
-    gap: 6,
-  },
-  statLabel: { fontSize: 11, color: "#8888a0", fontWeight: "500" },
-  statValue: { fontSize: 20, fontWeight: "700", color: "#1a1a2e" },
-  empty: { paddingHorizontal: 16, paddingVertical: 20 },
-  emptyText: { fontSize: 13, color: "#8888a0" },
-  skeletonRow: { height: 44, backgroundColor: "#f4f4f8", borderRadius: 10 },
+  tabContent: { gap: 20 },
   bottomPad: { height: 20 },
   rangeRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-end",
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 6,
-    backgroundColor: "#f9f9fb",
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "#f0f0f8",
-  },
-  rangeHint: {
-    fontSize: 10,
-    color: "#c0c0d8",
   },
 });

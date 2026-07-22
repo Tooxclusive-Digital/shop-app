@@ -20,15 +20,19 @@ import {
   actions,
 } from "react-native-pell-rich-editor";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { Button } from "@/shared/ui/button";
 import { useGetBlogPost, useUpdateBlogPost } from "../hooks/use-blog-posts";
 import { BlogCoverImage } from "./blog-cover-image";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = { postId: string };
 
 export function EditBlogPostScreen({ postId }: Props) {
+  const contentWidth = useContentWidth();
   const { data: post, isLoading } = useGetBlogPost(postId);
   const updateMutation = useUpdateBlogPost(postId);
   const richEditor = useRef<RichEditor>(null);
@@ -74,18 +78,23 @@ export function EditBlogPostScreen({ postId }: Props) {
       });
       router.back();
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? e?.message ?? "Failed to save");
+      setError(getApiErrorMessage(e) ?? "Could not save — please try again.");
     }
   };
 
   if (isLoading || !post) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Edit Post" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Edit Post" />
+
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <SkeletonDetailCard rows={4} />
           <SkeletonDetailCard rows={3} />
         </ScrollView>
+        </View>
       </SafeAreaView>
     );
   }
@@ -96,7 +105,8 @@ export function EditBlogPostScreen({ postId }: Props) {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader
+        <HeaderWash />
+        <WashHeader
           title="Edit Post"
           right={
             <Pressable
@@ -234,7 +244,7 @@ export function EditBlogPostScreen({ postId }: Props) {
 
           {/* SEO */}
           <View style={styles.seoSection}>
-            <Text style={styles.sectionHeading}>SEO</Text>
+            <Text style={styles.sectionHeading}>Search & sharing (SEO)</Text>
 
             <Text style={styles.label}>SEO Title</Text>
             <TextInput
@@ -289,6 +299,7 @@ export function EditBlogPostScreen({ postId }: Props) {
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },

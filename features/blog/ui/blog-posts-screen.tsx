@@ -1,24 +1,32 @@
 import {
   View,
   Text,
-  StyleSheet,
   Pressable,
+  TextInput,
+  StyleSheet,
   RefreshControl,
-  SectionList,
+  FlatList,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { FilterChips } from "@/shared/ui/filter-chips";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetBlogPosts } from "../hooks/use-blog-posts";
 import { BlogPostRow } from "./blog-post-row";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import type { BlogPostListRow } from "../types/blog-post.type";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useBlogPermissions } from "../hooks/use-blog-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
+import { EmptyState } from "@/shared/ui/empty-state";
+import ReadingIllustration from "@/assets/illustrations/reading.svg";
 
 type StatusFilter = "all" | "published" | "draft";
 
@@ -75,6 +83,9 @@ function groupIntoSections(posts: BlogPostListRow[]): Section[] {
 }
 
 export function BlogPostsScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canCreate: canCreatePost } = useBlogPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -88,7 +99,7 @@ export function BlogPostsScreen() {
       storeId: activeStoreId ?? undefined,
       search: debouncedSearch.trim() || undefined,
       status: statusFilter === "all" ? undefined : statusFilter,
-      limit: 50,
+      limit: 500,
       offset: 0,
     }),
     [activeStoreId, debouncedSearch, statusFilter],
@@ -107,23 +118,23 @@ export function BlogPostsScreen() {
     setRefreshing(false);
   }, [refetch]);
 
-  const renderItem = useCallback(
-    ({ item }: { item: BlogPostListRow }) => (
-      <BlogPostRow
-        post={item}
-        onPress={() => router.push(`/(screens)/blog/${item.id}` as any)}
-      />
-    ),
-    [],
-  );
-
-  const renderSectionHeader = useCallback(
-    ({ section }: { section: Section }) => (
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{section.title}</Text>
-        <Text style={styles.sectionCount}>
-          {section.data.length} post{section.data.length !== 1 ? "s" : ""}
-        </Text>
+  const renderSection = useCallback(
+    ({ item: section }: { item: Section }) => (
+      <View style={styles.listCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <Text style={styles.sectionCount}>
+            {section.data.length} post{section.data.length !== 1 ? "s" : ""}
+          </Text>
+        </View>
+        {section.data.map((post, index) => (
+          <BlogPostRow
+            key={post.id}
+            post={post}
+            onPress={() => router.push(`/(screens)/blog/${post.id}` as any)}
+            showDivider={index > 0}
+          />
+        ))}
       </View>
     ),
     [],
@@ -131,21 +142,50 @@ export function BlogPostsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="Blog Posts"
-          actionIcon="add-circle-outline"
-          onAction={() => router.push("/(screens)/blog/create" as any)}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search posts…"
+          right={
+            canCreatePost ? (
+              <Pressable
+                style={styles.headerAddBtn}
+                onPress={() => router.push("/(screens)/blog/create" as any)}
+              >
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+            ) : undefined
+          }
         />
+
         <View style={styles.tabsWrapper}>
-          <FilterChips
-            chips={chips}
+          <SegmentedTabs
+            tabs={chips}
             value={statusFilter}
             onChange={setStatusFilter}
           />
+        </View>
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search posts…"
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         {isLoading ? (
@@ -154,34 +194,26 @@ export function BlogPostsScreen() {
             RowComponent={() => <SkeletonListRow lines={3} />}
           />
         ) : posts.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Ionicons
-              name="newspaper-outline"
-              size={48}
-              color={Colors.border}
-            />
-            <Text style={styles.emptyTitle}>No posts found</Text>
-            <Text style={styles.emptySubtitle}>
-              {search
+          <EmptyState
+            illustration={ReadingIllustration}
+            title="No posts found"
+            description={
+              search
                 ? "Try a different search term"
-                : "Create your first blog post"}
-            </Text>
-            {!search && (
-              <Pressable
-                style={styles.createEmptyBtn}
-                onPress={() => setCreateOpen(true)}
-              >
-                <Text style={styles.createEmptyBtnText}>Create Post</Text>
-              </Pressable>
-            )}
-          </View>
+                : "Create your first blog post"
+            }
+            primaryAction={
+              !search && canCreatePost
+                ? { label: "Create Post", onPress: () => setCreateOpen(true) }
+                : undefined
+            }
+          />
         ) : (
-          <SectionList
-            sections={sections}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            renderSectionHeader={renderSectionHeader}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+          <FlatList
+            data={sections}
+            keyExtractor={(section) => section.title}
+            renderItem={renderSection}
+            ItemSeparatorComponent={() => <View style={styles.sectionGap} />}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -191,68 +223,65 @@ export function BlogPostsScreen() {
             }
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
-            stickySectionHeadersEnabled
           />
         )}
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  listContent: { paddingBottom: 40 },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
+  sectionGap: { height: 14 },
+  listCard: {
+    marginHorizontal: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+    overflow: "hidden",
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: Colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+    backgroundColor: Colors.card,
   },
   sectionTitle: {
     fontSize: 12,
     fontWeight: "700",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   sectionCount: {
     fontSize: 11,
     color: Colors.subtle,
   },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-  },
-  emptyBox: {
-    flex: 1,
-    paddingTop: 80,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
-  createEmptyBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-  },
-  createEmptyBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

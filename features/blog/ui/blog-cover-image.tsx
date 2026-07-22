@@ -1,15 +1,17 @@
 import {
   View,
   Text,
-  Image,
   Pressable,
   StyleSheet,
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { TopCropImage } from "@/shared/ui/top-crop-image";
 import { useUploadBlogImage } from "../hooks/use-upload-blog-image";
+import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
+import { useState } from "react";
 
 type Props = {
   postId: string;
@@ -17,7 +19,9 @@ type Props = {
 };
 
 export function BlogCoverImage({ postId, imageUrl }: Props) {
-  const { upload, remove, uploading, error } = useUploadBlogImage(postId);
+  const { remove, setFromLibrary, uploading, error } =
+    useUploadBlogImage(postId);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const handleRemove = () => {
     Alert.alert("Remove cover image", "Are you sure?", [
@@ -32,23 +36,23 @@ export function BlogCoverImage({ postId, imageUrl }: Props) {
 
       {imageUrl ? (
         <View style={styles.imageContainer}>
-          <Image
+          <TopCropImage
             source={{ uri: imageUrl }}
-            style={styles.image}
-            resizeMode="cover"
+            height={160}
+            borderRadius={12}
           />
           <View style={styles.actions}>
             <Pressable
               style={styles.actionBtn}
-              onPress={upload}
+              onPress={() => setLibraryOpen(true)}
               disabled={uploading}
             >
               {uploading ? (
                 <ActivityIndicator size="small" color={Colors.primary} />
               ) : (
                 <>
-                  <Ionicons
-                    name="camera-outline"
+                  <Feather
+                    name="camera"
                     size={16}
                     color={Colors.primary}
                   />
@@ -61,7 +65,7 @@ export function BlogCoverImage({ postId, imageUrl }: Props) {
               onPress={handleRemove}
               disabled={uploading}
             >
-              <Ionicons name="trash-outline" size={16} color={Colors.error} />
+              <Feather name="trash-2" size={16} color={Colors.error} />
               <Text style={[styles.actionBtnText, { color: Colors.error }]}>
                 Remove
               </Text>
@@ -71,7 +75,7 @@ export function BlogCoverImage({ postId, imageUrl }: Props) {
       ) : (
         <Pressable
           style={[styles.uploadBox, uploading && styles.uploadBoxDisabled]}
-          onPress={upload}
+          onPress={() => setLibraryOpen(true)}
           disabled={uploading}
         >
           {uploading ? (
@@ -82,8 +86,8 @@ export function BlogCoverImage({ postId, imageUrl }: Props) {
           ) : (
             <>
               <View style={styles.uploadIcon}>
-                <Ionicons
-                  name="image-outline"
+                <Feather
+                  name="image"
                   size={24}
                   color={Colors.primary}
                 />
@@ -97,10 +101,17 @@ export function BlogCoverImage({ postId, imageUrl }: Props) {
         </Pressable>
       )}
 
+      <MediaPickerSheet
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={(items) => items[0] && setFromLibrary(items[0].url)}
+        title="Cover image"
+      />
+
       {error ? (
         <View style={styles.errorBox}>
-          <Ionicons
-            name="alert-circle-outline"
+          <Feather
+            name="alert-circle"
             size={14}
             color={Colors.error}
           />
@@ -122,12 +133,6 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   imageContainer: { gap: 10 },
-  image: {
-    width: "100%",
-    height: 160,
-    borderRadius: 12,
-    backgroundColor: Colors.muted,
-  },
   actions: { flexDirection: "row", gap: 10 },
   actionBtn: {
     flex: 1,

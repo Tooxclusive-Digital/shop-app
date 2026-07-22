@@ -4,16 +4,16 @@ export const QUOTE_STATUS_CONFIG: Record<
   string,
   { label: string; bg: string; color: string }
 > = {
-  new: { label: "New", bg: Colors.paidBg, color: Colors.paidText },
+  new: { label: "New", bg: "transparent", color: Colors.paidText },
   in_progress: {
     label: "In Progress",
-    bg: Colors.warningLight,
+    bg: "transparent",
     color: Colors.warning,
   },
-  converted: { label: "Converted", bg: Colors.infoLight, color: Colors.info },
+  converted: { label: "Converted", bg: "transparent", color: Colors.info },
   archived: {
     label: "Archived",
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   },
 };

@@ -11,13 +11,14 @@ import {
   Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import {
   useCreateCollection,
   useGetCollections,
 } from "../hooks/use-collections";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -60,7 +61,7 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to create collection");
+      setError(getApiErrorMessage(e) ?? "Could not create collection — please try again.");
     }
   };
 
@@ -96,8 +97,8 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
                 hitSlop={8}
                 style={styles.backBtn}
               >
-                <Ionicons
-                  name="arrow-back"
+                <Feather
+                  name="arrow-left"
                   size={20}
                   color={Colors.foreground}
                 />
@@ -133,8 +134,8 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
                     No parent
                   </Text>
                   {!parentId && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather
+                      name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -161,8 +162,8 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
                     {item.name}
                   </Text>
                   {parentId === item.id && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather
+                      name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -178,7 +179,7 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
             <View style={styles.header}>
               <Text style={styles.title}>New Collection</Text>
               <Pressable onPress={onClose} hitSlop={8}>
-                <Ionicons name="close" size={22} color={Colors.placeholder} />
+                <Feather name="x" size={22} color={Colors.placeholder} />
               </Pressable>
             </View>
 
@@ -217,8 +218,8 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
                 >
                   {selectedParent ? selectedParent.name : "No parent"}
                 </Text>
-                <Ionicons
-                  name="chevron-forward"
+                <Feather
+                  name="chevron-right"
                   size={16}
                   color={Colors.placeholder}
                 />

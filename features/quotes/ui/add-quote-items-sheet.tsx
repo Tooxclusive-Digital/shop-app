@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   ScrollView,
@@ -9,16 +8,16 @@ import {
   ActivityIndicator,
   Image,
   useWindowDimensions,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 import { useAddQuoteItems } from "../hooks/use-quotes";
 import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Line = { variantId: string; quantity: string };
 
@@ -68,7 +67,7 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
       await addItems.mutateAsync({ quoteId, items: cleaned });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to add items");
+      setError(getApiErrorMessage(e) ?? "Could not add items — please try again.");
     }
   };
 
@@ -83,31 +82,25 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
     (width - GRID_PADDING * 2 - GRID_GAP * (NUM_COLS - 1)) / NUM_COLS;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.flex}
-      >
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <View style={[styles.sheet, isTablet && styles.sheetTablet]}>
-          <View style={styles.handle} />
+        <View style={styles.inner}>
           <View style={styles.header}>
             <Text style={styles.title}>Add Items to Quote</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={22} color={Colors.placeholder} />
+              <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
           </View>
 
           {/* Search — fixed above scroll */}
           <View style={styles.searchWrap}>
             <View style={styles.searchBox}>
-              <Ionicons
-                name="search-outline"
+              <Feather name="search"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -171,8 +164,7 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
                           />
                         ) : (
                           <View style={styles.gridImagePlaceholder}>
-                            <Ionicons
-                              name="cube-outline"
+                            <Feather name="box"
                               size={32}
                               color={Colors.border}
                             />
@@ -180,8 +172,7 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
                         )}
                         {isSelected && (
                           <View style={styles.gridSelectedOverlay}>
-                            <Ionicons
-                              name="checkmark-circle"
+                            <Feather name="check-circle"
                               size={28}
                               color="#fff"
                             />
@@ -253,8 +244,7 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
                             resizeMode="cover"
                           />
                         ) : (
-                          <Ionicons
-                            name="cube-outline"
+                          <Feather name="box"
                             size={20}
                             color={Colors.border}
                           />
@@ -279,8 +269,7 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
                         </Text>
                       </View>
                       {isSelected && (
-                        <Ionicons
-                          name="checkmark-circle"
+                        <Feather name="check-circle"
                           size={20}
                           color={Colors.primary}
                         />
@@ -355,29 +344,12 @@ export function AddQuoteItemsSheet({ open, onClose, quoteId }: Props) {
             </Button>
           </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: Colors.black40 },
-  sheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "90%",
-  },
-  sheetTablet: { maxHeight: "92%" },
-  handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: Colors.border,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 12,
-  },
+  inner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",
     alignItems: "center",

@@ -35,7 +35,11 @@ export function CustomerRow({ customer, onPress }: Props) {
     >
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>
-          {(customer.firstName?.[0] ?? customer.email[0]).toUpperCase()}
+          {(
+            customer.firstName?.[0] ??
+            customer.email?.[0] ??
+            "?"
+          ).toUpperCase()}
         </Text>
       </View>
 
@@ -66,8 +70,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 12,
   },
@@ -85,9 +88,9 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 15, fontWeight: "700", color: Colors.primary },
   info: { flex: 1, gap: 2 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { fontSize: 14, fontWeight: "600", color: Colors.foreground, flex: 1 },
-  email: { fontSize: 12, color: Colors.placeholder },
-  meta: { fontSize: 11, color: Colors.subtle },
+  name: { fontSize: 14, fontWeight: "700", color: Colors.foreground, flex: 1 },
+  email: { fontSize: 13, color: Colors.foregroundMuted },
+  meta: { fontSize: 12, color: Colors.foregroundMuted },
   subscriberBadge: {
     paddingHorizontal: 6,
     paddingVertical: 2,

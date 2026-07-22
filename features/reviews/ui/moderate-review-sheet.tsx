@@ -1,20 +1,19 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useUpdateReview } from "../hooks/use-reviews";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { Review } from "../types/review.type";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -33,8 +32,8 @@ function StarPicker({
     <View style={styles.starPicker}>
       {Array.from({ length: 5 }).map((_, i) => (
         <Pressable key={i} onPress={() => onChange(i + 1)} hitSlop={8}>
-          <Ionicons
-            name={i < value ? "star" : "star-outline"}
+          <Feather
+            name="star"
             size={28}
             color={i < value ? "#f59e0b" : Colors.border}
           />
@@ -74,26 +73,22 @@ export function ModerateReviewSheet({ open, onClose, review }: Props) {
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to update review");
+      setError(getApiErrorMessage(e) ?? "Could not update review — please try again.");
     }
   };
 
   if (!review) return null;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "90%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <View>
             <Text style={styles.title}>Moderate Review</Text>
             <Text style={styles.subtitle} numberOfLines={1}>
@@ -101,7 +96,7 @@ export function ModerateReviewSheet({ open, onClose, review }: Props) {
             </Text>
           </View>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -177,8 +172,7 @@ export function ModerateReviewSheet({ open, onClose, review }: Props) {
 
           <View style={{ height: 40 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

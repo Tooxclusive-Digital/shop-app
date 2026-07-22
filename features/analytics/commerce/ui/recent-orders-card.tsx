@@ -5,19 +5,19 @@ import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  paid: { bg: "#dcfce7", color: "#16a34a" },
-  completed: { bg: "#dcfce7", color: "#16a34a" },
-  fulfilled: { bg: "#fef9c3", color: "#ca8a04" },
-  cancelled: { bg: "#fee2e2", color: "#dc2626" },
-  canceled: { bg: "#fee2e2", color: "#dc2626" },
-  pending: { bg: "#f3f4f6", color: "#6b7280" },
-  pending_payment: { bg: "#f3f4f6", color: "#6b7280" },
-  awaiting_dispatch: { bg: "#fef9c3", color: "#ca8a04" },
+  paid: { bg: "transparent", color: "#16a34a" },
+  completed: { bg: "transparent", color: "#16a34a" },
+  fulfilled: { bg: "transparent", color: "#ca8a04" },
+  cancelled: { bg: "transparent", color: "#dc2626" },
+  canceled: { bg: "transparent", color: "#dc2626" },
+  pending: { bg: "transparent", color: "#6b7280" },
+  pending_payment: { bg: "transparent", color: "#6b7280" },
+  awaiting_dispatch: { bg: "transparent", color: "#ca8a04" },
 };
 
 function StatusBadge({ status }: { status: string }) {
   const s = status?.toLowerCase() ?? "";
-  const style = STATUS_STYLES[s] ?? { bg: "#f3f4f6", color: "#6b7280" };
+  const style = STATUS_STYLES[s] ?? { bg: "transparent", color: "#6b7280" };
   return (
     <View style={[styles.badge, { backgroundColor: style.bg }]}>
       <Text style={[styles.badgeText, { color: style.color }]}>

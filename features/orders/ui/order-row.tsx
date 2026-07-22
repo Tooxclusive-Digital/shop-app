@@ -1,6 +1,5 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { Order } from "../types/order.type";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
@@ -9,7 +8,7 @@ import { FormattedDate } from "@/shared/utils/format-date";
 function StatusBadge({ status }: { status: string }) {
   const cfg = ORDER_STATUS_CONFIG[status] ?? {
     label: status,
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   };
   return (
@@ -22,9 +21,10 @@ function StatusBadge({ status }: { status: string }) {
 type Props = {
   order: Order;
   onPress: () => void;
+  showDivider?: boolean;
 };
 
-export function OrderRow({ order, onPress }: Props) {
+export function OrderRow({ order, onPress, showDivider }: Props) {
   const date = order.createdAt ? (
     <FormattedDate date={new Date(order.createdAt)} />
   ) : (
@@ -45,7 +45,11 @@ export function OrderRow({ order, onPress }: Props) {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        showDivider && styles.rowDivider,
+        pressed && styles.pressed,
+      ]}
       onPress={onPress}
     >
       {/* Product image or placeholder */}
@@ -57,7 +61,7 @@ export function OrderRow({ order, onPress }: Props) {
         />
       ) : (
         <View style={styles.imagePlaceholder}>
-          <Ionicons name="cube-outline" size={20} color={Colors.subtle} />
+          <Feather name="box" size={18} color={Colors.subtle} />
         </View>
       )}
 
@@ -70,28 +74,19 @@ export function OrderRow({ order, onPress }: Props) {
           </Text>
         )}
 
-        {/* Channel + date */}
+        {/* Item count + date */}
         <Text style={styles.meta}>
-          {order.channel ?? "—"} · {date}
+          {itemCount > 0
+            ? `${itemCount} item${itemCount !== 1 ? "s" : ""}`
+            : "—"}{" "}
+          · {date}
         </Text>
-
-        {/* Order number + item count */}
-        <View style={styles.bottomRow}>
-          <Text style={styles.orderNumber}>#{order.orderNumber}</Text>
-          {itemCount > 0 && (
-            <Text style={styles.itemCount}>
-              {itemCount} item{itemCount !== 1 ? "s" : ""}
-            </Text>
-          )}
-        </View>
       </View>
 
-      {/* Right: amount + status */}
+      {/* Right: status + order number */}
       <View style={styles.right}>
-        <Text style={styles.total}>
-          {formatMoneyNGN(Number(order.total ?? 0))}
-        </Text>
         <StatusBadge status={order.status} />
+        <Text style={styles.orderNumber}>#{order.orderNumber}</Text>
       </View>
     </Pressable>
   );
@@ -101,23 +96,26 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 12,
   },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
   pressed: { backgroundColor: Colors.muted },
   image: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     backgroundColor: Colors.muted,
     flexShrink: 0,
   },
   imagePlaceholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     backgroundColor: Colors.muted,
     alignItems: "center",
     justifyContent: "center",
@@ -127,38 +125,23 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, gap: 3 },
   itemName: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     color: Colors.foreground,
   },
   meta: {
-    fontSize: 11,
-    color: Colors.placeholder,
+    fontSize: 12,
+    color: Colors.foregroundMuted,
   },
-  bottomRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginTop: 2,
+  right: {
+    alignItems: "flex-end",
+    gap: 4,
+    flexShrink: 0,
   },
   orderNumber: {
     fontSize: 11,
     fontWeight: "600",
     color: Colors.subtle,
-  },
-  itemCount: {
-    fontSize: 11,
-    color: Colors.subtle,
-  },
-  right: {
-    alignItems: "flex-end",
-    gap: 6,
-    flexShrink: 0,
-  },
-  total: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: Colors.foreground,
   },
   badge: {
     paddingHorizontal: 8,
@@ -167,6 +150,6 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "700",
   },
 });

@@ -1,15 +1,17 @@
 import {
   View,
   Text,
-  Image,
   Pressable,
   StyleSheet,
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useUploadCollectionImage } from "../hooks/use-upload-collection-image";
+import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
+import { useState } from "react";
 import { Colors } from "@/shared/constants/colors";
+import { TopCropImage } from "@/shared/ui/top-crop-image";
 
 type Props = {
   collectionId: string;
@@ -17,8 +19,9 @@ type Props = {
 };
 
 export function CollectionImageUpload({ collectionId, imageUrl }: Props) {
-  const { upload, remove, uploading, error } =
+  const { upload, remove, setFromLibrary, uploading, error } =
     useUploadCollectionImage(collectionId);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   return (
     <View style={styles.wrapper}>
@@ -26,23 +29,23 @@ export function CollectionImageUpload({ collectionId, imageUrl }: Props) {
 
       {imageUrl ? (
         <View style={styles.imageContainer}>
-          <Image
+          <TopCropImage
             source={{ uri: imageUrl }}
-            style={styles.image}
-            resizeMode="cover"
+            height={160}
+            borderRadius={12}
           />
           <View style={styles.imageActions}>
             <Pressable
               style={styles.imageBtn}
-              onPress={upload}
+              onPress={() => setLibraryOpen(true)}
               disabled={uploading}
             >
               {uploading ? (
                 <ActivityIndicator size="small" color={Colors.primary} />
               ) : (
                 <>
-                  <Ionicons
-                    name="camera-outline"
+                  <Feather
+                    name="camera"
                     size={16}
                     color={Colors.primary}
                   />
@@ -69,7 +72,7 @@ export function CollectionImageUpload({ collectionId, imageUrl }: Props) {
               }}
               disabled={uploading}
             >
-              <Ionicons name="trash-outline" size={16} color={Colors.error} />
+              <Feather name="trash-2" size={16} color={Colors.error} />
               <Text style={[styles.imageBtnText, { color: Colors.error }]}>
                 Remove
               </Text>
@@ -79,7 +82,7 @@ export function CollectionImageUpload({ collectionId, imageUrl }: Props) {
       ) : (
         <Pressable
           style={[styles.uploadBox, uploading && styles.uploadBoxDisabled]}
-          onPress={upload}
+          onPress={() => setLibraryOpen(true)}
           disabled={uploading}
         >
           {uploading ? (
@@ -90,25 +93,32 @@ export function CollectionImageUpload({ collectionId, imageUrl }: Props) {
           ) : (
             <>
               <View style={styles.uploadIcon}>
-                <Ionicons
-                  name="camera-outline"
+                <Feather
+                  name="camera"
                   size={24}
                   color={Colors.primary}
                 />
               </View>
               <Text style={styles.uploadTitle}>Add Image</Text>
               <Text style={styles.uploadHint}>
-                Tap to choose from your photo library
+                Choose from your media library or phone
               </Text>
             </>
           )}
         </Pressable>
       )}
 
+      <MediaPickerSheet
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={(items) => items[0] && setFromLibrary(items[0])}
+        title="Collection image"
+      />
+
       {error && (
         <View style={styles.errorBox}>
-          <Ionicons
-            name="alert-circle-outline"
+          <Feather
+            name="alert-circle"
             size={14}
             color={Colors.error}
           />
@@ -130,12 +140,6 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   imageContainer: { gap: 10 },
-  image: {
-    width: "100%",
-    height: 160,
-    borderRadius: 12,
-    backgroundColor: Colors.muted,
-  },
   imageActions: { flexDirection: "row", gap: 10 },
   imageBtn: {
     flex: 1,

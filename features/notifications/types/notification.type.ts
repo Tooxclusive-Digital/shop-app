@@ -26,13 +26,13 @@ export type NotificationUnreadCount = {
 };
 
 export const NOTIFICATION_ICONS: Record<NotificationType, string> = {
-  new_order: "bag-outline",
-  new_quote: "document-text-outline",
-  dispatch_requested: "cube-outline",
-  payment_received: "card-outline",
-  order_cancelled: "close-circle-outline",
-  low_stock: "warning-outline",
-  order_fulfilled: "checkmark-circle-outline",
+  new_order: "shopping-bag",
+  new_quote: "file-text",
+  dispatch_requested: "box",
+  payment_received: "credit-card",
+  order_cancelled: "x-circle",
+  low_stock: "alert-triangle",
+  order_fulfilled: "check-circle",
 };
 
 export const NOTIFICATION_COLORS: Record<NotificationType, string> = {

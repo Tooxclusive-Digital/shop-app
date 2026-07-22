@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { formatDistanceToNow, parseISO, isValid } from "date-fns";
@@ -26,7 +26,7 @@ function Avatar({ name, email }: { name: string; email: string | null }) {
       {initials ? (
         <Text style={styles.avatarText}>{initials}</Text>
       ) : (
-        <Ionicons name="person-outline" size={18} color={Colors.primary} />
+        <Feather name="user" size={18} color={Colors.primary} />
       )}
     </View>
   );
@@ -36,8 +36,8 @@ function RecoveryBadge({ sentAt }: { sentAt: string | null }) {
   const sent = !!sentAt;
   return (
     <View style={[styles.recoveryBadge, sent ? styles.recoveryBadgeSent : styles.recoveryBadgePending]}>
-      <Ionicons
-        name={sent ? "mail" : "mail-outline"}
+      <Feather
+        name="mail"
         size={11}
         color={sent ? Colors.success : Colors.warning}
         style={{ marginRight: 3 }}
@@ -95,8 +95,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 13,
     gap: 12,
   },

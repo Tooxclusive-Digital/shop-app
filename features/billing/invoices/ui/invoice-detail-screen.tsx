@@ -5,12 +5,10 @@ import {
   StyleSheet,
   Pressable,
   Alert,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { useState, useCallback } from "react";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useGetInvoiceWithLines,
@@ -22,6 +20,11 @@ import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { minorToMajor } from "../utils/invoice.utils";
 import { INVOICE_STATUS_CONFIG } from "../constants/invoice-status";
 import { Colors } from "@/shared/constants/colors";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { InvoiceLinesCard } from "./invoice-lines-card";
 import { RecordPaymentSheet } from "./record-payment-sheet";
 import * as Linking from "expo-linking";
@@ -33,11 +36,12 @@ import {
   SkeletonList,
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = INVOICE_STATUS_CONFIG[status] ?? {
     label: status,
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   };
   return (
@@ -67,6 +71,9 @@ function SummaryRow({
 }
 
 export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
+  const { permissions } = useAuthPermissions();
+  const { canIssue, canWritePayments } = useBillingPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const { data, isLoading, refetch } = useGetInvoiceWithLines(invoiceId);
   const issueMut = useIssueInvoice();
@@ -82,74 +89,11 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
     refetch();
   }, [refetch]);
 
-  if (isLoading) {
-    return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: Colors.background }}
-        edges={["top"]}
-      >
-        <View style={styles.header}>
-          <View style={styles.backBtn} />
-          <View style={styles.headerCenter}>
-            <SkeletonBox height={18} width={140} borderRadius={6} />
-            <SkeletonBox height={22} width={64} borderRadius={6} />
-          </View>
-        </View>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Invoice details card */}
-          <SkeletonDetailCard rows={4} />
-
-          {/* Lines card */}
-          <View style={styles.card}>
-            <SkeletonBox height={15} width="35%" style={{ marginBottom: 8 }} />
-            <SkeletonList
-              count={4}
-              RowComponent={() => <SkeletonListRow lines={2} />}
-            />
-            <View
-              style={{
-                height: 1,
-                backgroundColor: Colors.borderFaint,
-                marginVertical: 8,
-              }}
-            />
-            <SkeletonBox
-              height={13}
-              width="50%"
-              style={{ alignSelf: "flex-end" }}
-            />
-            <SkeletonBox
-              height={13}
-              width="40%"
-              style={{ alignSelf: "flex-end", marginTop: 6 }}
-            />
-            <SkeletonBox
-              height={16}
-              width="45%"
-              style={{ alignSelf: "flex-end", marginTop: 6 }}
-            />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (!data) {
-    return (
-      <View style={styles.loadingBox}>
-        <Text style={styles.errorText}>Invoice not found.</Text>
-      </View>
-    );
-  }
-
-  const inv = data.invoice;
-  const lines = data.lines ?? [];
-  const isDraft = inv.status === "draft";
-  const isVoid = inv.status === "void";
-  const hasBalance = inv.balanceMinor > 0;
+  const inv = data?.invoice;
+  const lines = data?.lines ?? [];
+  const isDraft = inv?.status === "draft";
+  const isVoid = inv?.status === "void";
+  const hasBalance = (inv?.balanceMinor ?? 0) > 0;
 
   const handleIssue = () => {
     Alert.alert(
@@ -181,197 +125,223 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         await Linking.openURL(result.pdfUrl);
       }
     } catch (e: any) {
-      Alert.alert("Error", e.message ?? "Failed to generate PDF");
+      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not generate PDF — please try again.");
     }
   };
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: Colors.background }}
-      edges={["top"]}
-    >
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={22} color={Colors.foreground} />
-          </Pressable>
-
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>
-              {inv.number ? `Invoice ${inv.number}` : "Draft Invoice"}
-            </Text>
-            <StatusBadge status={inv.status} />
-          </View>
-
-          {/* Actions in ⋯ */}
-          {!isVoid && (
-            <Pressable
-              hitSlop={8}
-              style={styles.moreBtn}
-              onPress={() => {
-                const opts: string[] = [];
-                if (isDraft) opts.push("Issue Invoice");
-                if (!isDraft && hasBalance) opts.push("Record Payment");
-                if (!isDraft) opts.push("Download PDF");
-
-                if (!opts.length) return;
-
-                Alert.alert(
-                  inv.number ? `Invoice ${inv.number}` : "Invoice",
-                  "Choose an action",
-                  [
-                    ...opts.map((label) => ({
-                      text: label,
-                      onPress: () => {
-                        if (label === "Issue Invoice") handleIssue();
-                        if (label === "Record Payment") setPaymentOpen(true);
-                        if (label === "Download PDF") handleDownloadPdf();
-                      },
-                    })),
-                    { text: "Cancel", style: "cancel" },
-                  ],
-                );
-              }}
-            >
-              <Ionicons
-                name="ellipsis-horizontal"
-                size={20}
-                color={Colors.foreground}
-              />
-            </Pressable>
-          )}
-        </View>
-
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={false}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={
+            inv ? (inv.number ? `Invoice ${inv.number}` : "Draft Invoice") : ""
           }
-        >
-          {/* Invoice meta */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Invoice Details</Text>
+          right={
+            inv && !isVoid ? (
+              <Pressable
+                hitSlop={8}
+                style={styles.roundBackBtn}
+                onPress={() => {
+                  const opts: string[] = [];
+                  if (isDraft && canIssue) opts.push("Issue Invoice");
+                  if (!isDraft && hasBalance && canWritePayments)
+                    opts.push("Record Payment");
+                  if (!isDraft) opts.push("Download PDF");
 
-            <View style={styles.metaGrid}>
-              {[
-                {
-                  label: "Order",
-                  value: inv.meta?.orderNumber
-                    ? `#${inv.meta.orderNumber}`
-                    : "—",
-                },
-                { label: "Currency", value: inv.currency },
-                {
-                  label: "Issued",
-                  value: inv.issuedAt ? (
-                    <FormattedDate date={inv.issuedAt} />
-                  ) : (
-                    "—"
-                  ),
-                },
-                {
-                  label: "Due",
-                  value: inv.dueAt ? <FormattedDate date={inv.dueAt} /> : "—",
-                },
-              ].map((m) => (
-                <View key={m.label} style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>{m.label}</Text>
-                  <Text style={styles.metaValue}>{m.value}</Text>
-                </View>
-              ))}
+                  if (!opts.length) return;
+
+                  Alert.alert(
+                    inv.number ? `Invoice ${inv.number}` : "Invoice",
+                    "Choose an action",
+                    [
+                      ...opts.map((label) => ({
+                        text: label,
+                        onPress: () => {
+                          if (label === "Issue Invoice") handleIssue();
+                          if (label === "Record Payment")
+                            setPaymentOpen(true);
+                          if (label === "Download PDF") handleDownloadPdf();
+                        },
+                      })),
+                      { text: "Cancel", style: "cancel" },
+                    ],
+                  );
+                }}
+              >
+                <Feather
+                  name="more-horizontal"
+                  size={20}
+                  color={Colors.foreground}
+                />
+              </Pressable>
+            ) : undefined
+          }
+        />
+
+        {isLoading ? (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <SkeletonDetailCard rows={4} />
+
+            <View style={styles.card}>
+              <SkeletonBox height={15} width="35%" style={{ marginBottom: 8 }} />
+              <SkeletonList
+                count={4}
+                RowComponent={() => <SkeletonListRow lines={2} />}
+              />
+              <View
+                style={{
+                  height: 1,
+                  backgroundColor: Colors.borderFaint,
+                  marginVertical: 8,
+                }}
+              />
+              <SkeletonBox
+                height={13}
+                width="50%"
+                style={{ alignSelf: "flex-end" }}
+              />
+              <SkeletonBox
+                height={13}
+                width="40%"
+                style={{ alignSelf: "flex-end", marginTop: 6 }}
+              />
+              <SkeletonBox
+                height={16}
+                width="45%"
+                style={{ alignSelf: "flex-end", marginTop: 6 }}
+              />
+            </View>
+          </ScrollView>
+        ) : !inv ? (
+          <View style={styles.loadingBox}>
+            <Text style={styles.errorText}>Invoice not found.</Text>
+          </View>
+        ) : (
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={false}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+          >
+            {/* Invoice meta */}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Invoice Details</Text>
+
+              <View style={styles.metaGrid}>
+                {[
+                  {
+                    label: "Order",
+                    value: inv.meta?.orderNumber
+                      ? `#${inv.meta.orderNumber}`
+                      : "—",
+                  },
+                  { label: "Currency", value: inv.currency },
+                  {
+                    label: "Issued",
+                    value: inv.issuedAt ? (
+                      <FormattedDate date={inv.issuedAt} />
+                    ) : (
+                      "—"
+                    ),
+                  },
+                  {
+                    label: "Due",
+                    value: inv.dueAt ? <FormattedDate date={inv.dueAt} /> : "—",
+                  },
+                ].map((m) => (
+                  <View key={m.label} style={styles.metaItem}>
+                    <Text style={styles.metaLabel}>{m.label}</Text>
+                    <Text style={styles.metaValue}>{m.value}</Text>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.divider} />
+
+              <SummaryRow
+                label="Subtotal"
+                value={formatMoneyNGN(minorToMajor(inv.subtotalMinor))}
+              />
+              <SummaryRow
+                label="Tax"
+                value={formatMoneyNGN(minorToMajor(inv.taxMinor))}
+              />
+              <SummaryRow
+                label="Total"
+                value={formatMoneyNGN(minorToMajor(inv.totalMinor))}
+                bold
+              />
+
+              {inv.paidMinor > 0 && (
+                <>
+                  <View style={styles.divider} />
+                  <SummaryRow
+                    label="Paid"
+                    value={formatMoneyNGN(minorToMajor(inv.paidMinor))}
+                  />
+                  <SummaryRow
+                    label="Balance Due"
+                    value={formatMoneyNGN(minorToMajor(inv.balanceMinor))}
+                    bold
+                  />
+                </>
+              )}
             </View>
 
-            <View style={styles.divider} />
-
-            <SummaryRow
-              label="Subtotal"
-              value={formatMoneyNGN(minorToMajor(inv.subtotalMinor))}
-            />
-            <SummaryRow
-              label="Tax"
-              value={formatMoneyNGN(minorToMajor(inv.taxMinor))}
-            />
-            <SummaryRow
-              label="Total"
-              value={formatMoneyNGN(minorToMajor(inv.totalMinor))}
-              bold
+            {/* Line items */}
+            <InvoiceLinesCard
+              lines={lines}
+              inv={inv}
+              taxes={taxes}
+              isDraft={isDraft}
+              invoiceId={invoiceId}
             />
 
-            {inv.paidMinor > 0 && (
-              <>
-                <View style={styles.divider} />
-                <SummaryRow
-                  label="Paid"
-                  value={formatMoneyNGN(minorToMajor(inv.paidMinor))}
-                />
-                <SummaryRow
-                  label="Balance Due"
-                  value={formatMoneyNGN(minorToMajor(inv.balanceMinor))}
-                  bold
-                />
-              </>
-            )}
-          </View>
+            <View style={{ height: 40 }} />
+          </ScrollView>
+        )}
 
-          {/* Line items */}
-          <InvoiceLinesCard
-            lines={lines}
-            inv={inv}
-            taxes={taxes}
-            isDraft={isDraft} // ← must be true for draft invoices
-            invoiceId={invoiceId} // ← must be passed
+        {inv && (
+          <RecordPaymentSheet
+            open={paymentOpen}
+            onClose={() => setPaymentOpen(false)}
+            invoiceId={invoiceId}
+            currency={inv.currency}
+            defaultAmountMinor={inv.balanceMinor}
           />
-
-          <View style={{ height: 40 }} />
-        </ScrollView>
-
-        <RecordPaymentSheet
-          open={paymentOpen}
-          onClose={() => setPaymentOpen(false)}
-          invoiceId={invoiceId}
-          currency={inv.currency}
-          defaultAmountMinor={inv.balanceMinor}
-        />
+        )}
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { fontSize: 14, color: Colors.placeholder },
-  header: {
-    flexDirection: "row",
+  roundBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#ffffff",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: Colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    gap: 12,
+    justifyContent: "center",
   },
-  backBtn: { padding: 4 },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
-  moreBtn: { padding: 4 },
   scroll: { flex: 1 },
   scrollContent: { padding: 12, gap: 12 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },

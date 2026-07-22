@@ -1,13 +1,18 @@
 import { View, Text, StyleSheet, RefreshControl, FlatList } from "react-native";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useListDispatches } from "../hooks/use-dispatches";
 import { DispatchRow } from "./dispatch-row";
-import { FilterChips } from "@/shared/ui/filter-chips";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import SprintingIllustration from "@/assets/illustrations/sprinting.svg";
 import type { DispatchListItem, DispatchStatus } from "../types/dispatch.type";
 
 type StatusFilter = DispatchStatus | "all";
@@ -20,6 +25,7 @@ const TABS: { label: string; value: StatusFilter }[] = [
 ];
 
 export function DispatchesScreen() {
+  const contentWidth = useContentWidth();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -36,7 +42,11 @@ export function DispatchesScreen() {
   }, [refetch]);
 
   const renderItem = useCallback(
-    ({ item }: { item: DispatchListItem }) => <DispatchRow dispatch={item} />,
+    ({ item }: { item: DispatchListItem }) => (
+      <RowCard>
+        <DispatchRow dispatch={item} />
+      </RowCard>
+    ),
     [],
   );
 
@@ -44,12 +54,16 @@ export function DispatchesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Dispatches" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Dispatches" />
+
 
       {/* Tabs */}
       <View style={styles.tabsWrapper}>
-        <FilterChips
-          chips={TABS}
+        <SegmentedTabs
+          tabs={TABS}
           value={statusFilter}
           onChange={setStatusFilter}
         />
@@ -58,7 +72,7 @@ export function DispatchesScreen() {
       {/* Pending alert */}
       {!isLoading && statusFilter === "all" && pendingCount > 0 && (
         <View style={styles.pendingBar}>
-          <Ionicons name="time-outline" size={14} color={Colors.warning} />
+          <Feather name="clock" size={14} color={Colors.warning} />
           <Text style={styles.pendingText}>
             {pendingCount} order{pendingCount !== 1 ? "s" : ""} awaiting
             dispatch confirmation
@@ -76,7 +90,6 @@ export function DispatchesScreen() {
           data={dispatches}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -99,45 +112,44 @@ export function DispatchesScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Ionicons name="cube-outline" size={48} color={Colors.border} />
-              <Text style={styles.emptyTitle}>
-                {statusFilter === "pending"
+            <EmptyState
+              illustration={SprintingIllustration}
+              title={
+                statusFilter === "pending"
                   ? "No pending dispatches"
-                  : "No dispatches found"}
-              </Text>
-              <Text style={styles.emptySubtitle}>
-                {statusFilter === "pending"
+                  : "No dispatches found"
+              }
+              description={
+                statusFilter === "pending"
                   ? "When orders are ready to ship, they will appear here"
-                  : "No dispatches match the selected filter"}
-              </Text>
-            </View>
+                  : "No dispatches match the selected filter"
+              }
+            />
           }
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
-  },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   pendingBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingHorizontal: 16,
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 14,
     paddingVertical: 10,
     backgroundColor: Colors.warningLight,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+    borderRadius: 12,
   },
   pendingText: { fontSize: 12, fontWeight: "600", color: Colors.warning },
-  listContent: { paddingBottom: 40 },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {
     paddingHorizontal: 16,
@@ -146,17 +158,4 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
-  separator: { height: 1, backgroundColor: Colors.borderFaint },
-  emptyBox: {
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
 });

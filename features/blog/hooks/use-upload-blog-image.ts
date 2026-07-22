@@ -85,6 +85,23 @@ export function useUploadBlogImage(postId: string) {
     }
   };
 
+  /** Use an existing library image as the cover — it's just a URL. */
+  const setFromLibrary = async (url: string): Promise<string | null> => {
+    setError(null);
+    setUploading(true);
+    try {
+      await axios.patch(`/api/blog-posts/${postId}`, { coverImageUrl: url });
+      qc.invalidateQueries({ queryKey: ["blog-post", postId] });
+      qc.invalidateQueries({ queryKey: ["blog-posts"] });
+      return url;
+    } catch (e: any) {
+      setError(e.message ?? "Could not use that image");
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const remove = async (): Promise<void> => {
     setError(null);
     setUploading(true);
@@ -99,5 +116,5 @@ export function useUploadBlogImage(postId: string) {
     }
   };
 
-  return { upload, remove, uploading, error };
+  return { upload, remove, setFromLibrary, uploading, error };
 }

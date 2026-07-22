@@ -1,20 +1,19 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useCreateCustomer } from "../hooks/use-customers";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -64,27 +63,23 @@ export function CreateCustomerSheet({ open, onClose }: Props) {
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to create customer");
+      setError(getApiErrorMessage(e) ?? "Could not create customer — please try again.");
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "85%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Add Customer</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -140,10 +135,12 @@ export function CreateCustomerSheet({ open, onClose }: Props) {
               style={[styles.checkbox, marketingOptIn && styles.checkboxActive]}
             >
               {marketingOptIn && (
-                <Ionicons name="checkmark" size={12} color="#fff" />
+                <Feather name="check" size={12} color="#fff" />
               )}
             </View>
-            <Text style={styles.checkLabel}>Marketing opt-in</Text>
+            <Text style={styles.checkLabel}>
+              They agree to receive promotional emails
+            </Text>
           </Pressable>
 
           {error && (
@@ -162,8 +159,7 @@ export function CreateCustomerSheet({ open, onClose }: Props) {
 
           <View style={{ height: 20 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

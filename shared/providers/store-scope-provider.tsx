@@ -51,7 +51,15 @@ export function StoreScopeProvider({
     lastUserKeyRef.current = userKey;
     const storageKey = buildStorageKey(userKey);
 
+    // Guard against overlapping invocations (e.g. this effect re-running
+    // right after setup creates the first store): without this, an older
+    // AsyncStorage.getItem() call that resolves after a newer one can
+    // overwrite activeStoreId back to a stale/null value.
+    let cancelled = false;
+
     AsyncStorage.getItem(storageKey).then((stored) => {
+      if (cancelled) return;
+
       const storeIds = new Set(stores.map((s) => s.id));
       const storedIsValid = stored && storeIds.has(stored);
       const nextId = storedIsValid
@@ -62,6 +70,10 @@ export function StoreScopeProvider({
 
       setActiveStoreIdRaw((prev) => (prev === nextId ? prev : nextId));
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [session, status, stores]);
 
   // Persist active store

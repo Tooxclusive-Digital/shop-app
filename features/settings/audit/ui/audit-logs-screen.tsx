@@ -1,7 +1,10 @@
 import { View, Text, FlatList, StyleSheet, RefreshControl } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { Colors } from "@/shared/constants/colors";
@@ -41,6 +44,7 @@ function LogRow({ row }: { row: AuditLogRow }) {
 }
 
 export function AuditLogsScreen() {
+  const contentWidth = useContentWidth();
   const { data, isLoading, refetch } = useAuditLogs();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -52,11 +56,13 @@ export function AuditLogsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScreenHeader title="Activity Log" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Activity Log" />
+
       {isLoading ? (
-        <View style={styles.pad}>
-          <SkeletonList RowComponent={() => <SkeletonListRow lines={3} />} />
-        </View>
+        <SkeletonList RowComponent={() => <SkeletonListRow lines={3} />} />
       ) : !data?.length ? (
         <EmptyState
           title="No activity yet"
@@ -66,18 +72,24 @@ export function AuditLogsScreen() {
         <FlatList
           data={data}
           keyExtractor={(r) => r.id}
-          renderItem={({ item }) => <LogRow row={item} />}
+          renderItem={({ item }) => (
+            <RowCard>
+              <LogRow row={item} />
+            </RowCard>
+          )}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   container: {
     flex: 1,
     backgroundColor: Colors.background ?? "#f7f7fa",
@@ -86,15 +98,11 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   listContent: {
-    padding: 12,
-    gap: 8,
+    paddingTop: 4,
+    paddingBottom: 40,
   },
   row: {
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 12,
+    padding: 14,
     gap: 4,
   },
   rowTop: {

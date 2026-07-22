@@ -8,16 +8,21 @@ import {
   Pressable,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useGetLedger } from "../hooks/use-ledger";
-import { FilterChips } from "@/shared/ui/filter-chips";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import type { InventoryLedgerRow, LedgerTab } from "../types/ledger.type";
 import { FormattedDateTime } from "@/shared/utils/format-date";
 import { SkeletonLedgerRow, SkeletonList } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import RollerSkatingIllustration from "@/assets/illustrations/roller-skating.svg";
 
 const TABS: { label: string; value: LedgerTab }[] = [
   { label: "All", value: "all" },
@@ -32,27 +37,27 @@ const TYPE_CONFIG: Record<
   string,
   { label: string; bg: string; color: string }
 > = {
-  fulfill: { label: "Deducted", bg: Colors.errorLight, color: Colors.error },
-  pos_deduct: { label: "Deducted", bg: Colors.errorLight, color: Colors.error },
+  fulfill: { label: "Deducted", bg: "transparent", color: Colors.error },
+  pos_deduct: { label: "Deducted", bg: "transparent", color: Colors.error },
   reserve: {
     label: "Reserved",
-    bg: Colors.warningLight,
+    bg: "transparent",
     color: Colors.warning,
   },
-  release: { label: "Released", bg: Colors.muted, color: Colors.placeholder },
+  release: { label: "Released", bg: "transparent", color: Colors.placeholder },
   transfer_in: {
     label: "Transfer In",
-    bg: Colors.infoLight,
+    bg: "transparent",
     color: Colors.info,
   },
   transfer_out: {
     label: "Transfer Out",
-    bg: Colors.muted,
+    bg: "transparent",
     color: Colors.placeholder,
   },
   adjustment: {
     label: "Adjustment",
-    bg: Colors.primaryLight,
+    bg: "transparent",
     color: Colors.primary,
   },
 };
@@ -60,7 +65,7 @@ const TYPE_CONFIG: Record<
 function TypeBadge({ type }: { type: string }) {
   const cfg = TYPE_CONFIG[type] ?? {
     label: type,
-    bg: Colors.muted,
+    bg: "transparent",
     color: Colors.placeholder,
   };
   return (
@@ -129,6 +134,7 @@ function LedgerRow({ item }: { item: InventoryLedgerRow }) {
 }
 
 export function StockMovementsScreen() {
+  const contentWidth = useContentWidth();
   const [tab, setTab] = useState<LedgerTab>("all");
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -155,22 +161,29 @@ export function StockMovementsScreen() {
   }, [refetch]);
 
   const renderItem = useCallback(
-    ({ item }: { item: InventoryLedgerRow }) => <LedgerRow item={item} />,
+    ({ item }: { item: InventoryLedgerRow }) => (
+      <RowCard>
+        <LedgerRow item={item} />
+      </RowCard>
+    ),
     [],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Stock Movements" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Stock Movements" />
 
       <View style={styles.tabsWrapper}>
-        <FilterChips chips={TABS} value={tab} onChange={setTab} />
+        <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} scrollable />
       </View>
 
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons
-            name="search-outline"
+          <Feather
+            name="search"
             size={16}
             color={Colors.placeholder}
           />
@@ -185,8 +198,8 @@ export function StockMovementsScreen() {
           />
           {search.length > 0 && (
             <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Ionicons
-                name="close-circle"
+              <Feather
+                name="x-circle"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -202,7 +215,6 @@ export function StockMovementsScreen() {
           data={rows}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -236,46 +248,34 @@ export function StockMovementsScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Ionicons
-                name="swap-vertical-outline"
-                size={48}
-                color={Colors.border}
-              />
-              <Text style={styles.emptyTitle}>No movements found</Text>
-              <Text style={styles.emptySubtitle}>
-                {search
+            <EmptyState
+              illustration={RollerSkatingIllustration}
+              title="No movements found"
+              description={
+                search
                   ? "Try a different search"
                   : tab === "all"
                     ? "Stock movements will appear here"
-                    : `No ${tab} movements yet`}
-              </Text>
-            </View>
+                    : `No ${tab} movements yet`
+              }
+            />
           }
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
-  },
-  searchRow: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
-  },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.muted,
+    backgroundColor: Colors.card,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
-  listContent: { paddingBottom: 40 },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {
     paddingHorizontal: 16,
@@ -296,9 +296,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: Colors.card,
     gap: 12,
   },
   rowLeft: { flex: 1, gap: 3 },
@@ -331,7 +330,6 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   delta: { fontSize: 14, fontWeight: "700" },
-  separator: { height: 1, backgroundColor: Colors.borderFaint },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: "600" },
   endRow: {
@@ -343,16 +341,4 @@ const styles = StyleSheet.create({
   },
   endLine: { flex: 1, height: 1, backgroundColor: Colors.borderFaint },
   endText: { fontSize: 11, color: Colors.subtle },
-  emptyBox: {
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
 });

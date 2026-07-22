@@ -11,7 +11,7 @@ import DraggableFlatList, {
   RenderItemParams,
   ScaleDecorator,
 } from "react-native-draggable-flatlist";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useReorderCollectionProducts } from "../hooks/use-reorder-collection-products";
 import { Colors } from "@/shared/constants/colors";
 
@@ -32,12 +32,6 @@ function normalizePositions(items: CollectionProductRow[]) {
 
 function StatusBadge({ status }: { status: string }) {
   const s = (status ?? "").toLowerCase();
-  const bg =
-    s === "active"
-      ? Colors.paidBg
-      : s === "draft"
-        ? Colors.muted
-        : Colors.cancelledBg;
   const color =
     s === "active"
       ? Colors.paidText
@@ -46,7 +40,7 @@ function StatusBadge({ status }: { status: string }) {
         : Colors.cancelledText;
 
   return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
+    <View style={styles.badge}>
       <Text style={[styles.badgeText, { color }]}>
         {s.charAt(0).toUpperCase() + s.slice(1)}
       </Text>
@@ -121,7 +115,7 @@ export function CollectionProductsList({
             />
           ) : (
             <View style={styles.productImagePlaceholder}>
-              <Ionicons name="cube-outline" size={16} color={Colors.subtle} />
+              <Feather name="box" size={16} color={Colors.subtle} />
             </View>
           )}
 
@@ -139,8 +133,8 @@ export function CollectionProductsList({
 
           {canReorder && (
             <View style={styles.dragHandle} onTouchStart={drag}>
-              <Ionicons
-                name="reorder-three-outline"
+              <Feather
+                name="menu"
                 size={20}
                 color={Colors.placeholder}
               />
@@ -170,7 +164,7 @@ export function CollectionProductsList({
 
       {localItems.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Ionicons name="cube-outline" size={32} color={Colors.border} />
+          <Feather name="box" size={32} color={Colors.border} />
           <Text style={styles.emptyText}>No products in this collection</Text>
         </View>
       ) : (
@@ -201,7 +195,7 @@ export function CollectionProductsList({
                   ? "Show less"
                   : `Show ${hiddenCount} more product${hiddenCount !== 1 ? "s" : ""}`}
               </Text>
-              <Ionicons
+              <Feather
                 name={showAll ? "chevron-up" : "chevron-down"}
                 size={14}
                 color={Colors.primary}

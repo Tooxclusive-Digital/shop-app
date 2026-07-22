@@ -1,9 +1,9 @@
 import { View, Text, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type InfoRowProps = {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: React.ComponentProps<typeof Feather>["name"];
   label: string;
   value: string;
 };
@@ -12,7 +12,7 @@ function InfoRow({ icon, label, value }: InfoRowProps) {
   return (
     <View style={styles.row}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={16} color={Colors.placeholder} />
+        <Feather name={icon} size={16} color={Colors.placeholder} />
       </View>
       <View style={styles.content}>
         <Text style={styles.label}>{label}</Text>
@@ -31,17 +31,17 @@ type Props = {
 
 export function ProfileInfoList({ fullName, email, role, lastLogin }: Props) {
   const rows: InfoRowProps[] = [
-    { icon: "person-outline", label: "Full name", value: fullName },
-    { icon: "mail-outline", label: "Email", value: email || "—" },
+    { icon: "user", label: "Full name", value: fullName },
+    { icon: "mail", label: "Email", value: email || "—" },
     {
-      icon: "shield-checkmark-outline",
+      icon: "shield",
       label: "Role",
       value: role || "Member",
     },
     ...(lastLogin
       ? [
           {
-            icon: "time-outline" as const,
+            icon: "clock" as const,
             label: "Last login",
             value: new Date(lastLogin).toLocaleDateString("en-GB", {
               day: "2-digit",

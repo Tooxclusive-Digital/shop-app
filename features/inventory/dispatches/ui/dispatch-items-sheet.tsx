@@ -1,16 +1,16 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   FlatList,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useGetDispatch } from "../hooks/use-dispatches";
 import { Colors } from "@/shared/constants/colors";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 
 type Props = {
   open: boolean;
@@ -30,17 +30,14 @@ export function DispatchItemsSheet({
   const { data: dispatch, isLoading } = useGetDispatch(open ? orderId : null);
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "80%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-
-        <View style={styles.header}>
+<View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.title}>
               {orderNumber ? `#${orderNumber}` : "Order Items"}
@@ -87,7 +84,7 @@ export function DispatchItemsSheet({
             )}
           </View>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -142,8 +139,7 @@ export function DispatchItemsSheet({
             }
           />
         )}
-      </View>
-    </Modal>
+      </SheetModal>
   );
 }
 

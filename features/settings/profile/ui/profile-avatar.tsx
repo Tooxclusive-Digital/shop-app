@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -43,7 +43,7 @@ export function ProfileAvatar({
           {uploading ? (
             <ActivityIndicator size="small" color="#fff" />
           ) : (
-            <Ionicons name="camera" size={18} color="#fff" />
+            <Feather name="camera" size={18} color="#fff" />
           )}
         </View>
       )}

@@ -1,26 +1,29 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   FlatList,
   StyleSheet,
   TextInput,
   ScrollView,
   Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   RefreshControl,
 } from "react-native";
 import { useState, useEffect, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { Feather } from "@expo/vector-icons";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useShippingPermissions } from "@/features/shipping/hooks/use-shipping-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
 import { NIGERIA_STATES } from "@/shared/constants/nigeria-states";
+import StrollingIllustration from "@/assets/illustrations/strolling.svg";
 import {
   useGetShippingOptions,
   useCreateShippingOption,
@@ -29,6 +32,8 @@ import {
   useToggleShippingOption,
   type ShippingOption,
 } from "../hooks/use-shipping-options";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 // ── States picker modal ───────────────────────────────────────────────────────
 
@@ -70,21 +75,23 @@ function StatesPickerModal({
   };
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { maxHeight: "75%" }]}>
-        <View style={styles.handle} />
+    <SheetModal
+      visible={open}
+      onClose={onClose}
+      padded={false}
+      sheetStyle={{ maxHeight: "75%" }}
+    >
         <View style={styles.header}>
           <Text style={styles.title}>
             {singleSelect ? "Select State" : "Select States"}
           </Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
         <View style={styles.searchRow}>
-          <Ionicons name="search-outline" size={16} color={Colors.placeholder} />
+          <Feather name="search" size={16} color={Colors.placeholder} />
           <TextInput
             style={styles.searchInput}
             placeholder="Search states..."
@@ -112,7 +119,7 @@ function StatesPickerModal({
                   singleSelect ? styles.radio : styles.checkbox,
                   checked && styles.checkboxChecked,
                 ]}>
-                  {checked && <Ionicons name="checkmark" size={12} color="#fff" />}
+                  {checked && <Feather name="check" size={12} color="#fff" />}
                 </View>
               </Pressable>
             );
@@ -133,8 +140,7 @@ function StatesPickerModal({
             <Text style={styles.confirmBtnText}>Confirm</Text>
           </Pressable>
         </View>
-      </View>
-    </Modal>
+      </SheetModal>
   );
 }
 
@@ -199,30 +205,24 @@ function OptionSheet({
       await onSubmit({ name: name.trim(), price, states, area: area.trim() });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to save");
+      setError(getApiErrorMessage(e) ?? "Could not save — please try again.");
     }
   };
 
   return (
     <>
-      <Modal
+      <SheetModal
         visible={open && !pickerOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={onClose}
+        onClose={onClose}
+        keyboardAvoiding
+        padded={false}
       >
-        <Pressable style={styles.backdrop} onPress={onClose} />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.sheet}
-        >
-          <View style={styles.handle} />
           <View style={styles.header}>
             <Text style={styles.title}>
               {mode === "edit" ? "Edit Shipping Option" : "Add Shipping Option"}
             </Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={22} color={Colors.placeholder} />
+              <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
           </View>
 
@@ -263,7 +263,7 @@ function OptionSheet({
               >
                 {statesLabel}
               </Text>
-              <Ionicons name="chevron-down" size={16} color={Colors.placeholder} />
+              <Feather name="chevron-down" size={16} color={Colors.placeholder} />
             </Pressable>
             {!hasArea && (
               <Text style={styles.hint}>
@@ -298,8 +298,7 @@ function OptionSheet({
             </Button>
             <View style={{ height: 40 }} />
           </ScrollView>
-        </KeyboardAvoidingView>
-      </Modal>
+        </SheetModal>
 
       <StatesPickerModal
         open={pickerOpen}
@@ -322,7 +321,7 @@ function OptionRow({
 }: {
   option: ShippingOption;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   onToggle: () => void;
 }) {
   const coverageText =
@@ -350,9 +349,11 @@ function OptionRow({
         <Text style={styles.rowFee}>
           ₦{option.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
         </Text>
-        <Pressable onPress={onDelete} hitSlop={8}>
-          <Ionicons name="trash-outline" size={16} color={Colors.error} />
-        </Pressable>
+        {onDelete && (
+          <Pressable onPress={onDelete} hitSlop={8}>
+            <Feather name="trash-2" size={16} color={Colors.error} />
+          </Pressable>
+        )}
       </View>
     </Pressable>
   );
@@ -361,6 +362,10 @@ function OptionRow({
 // ── Screen ────────────────────────────────────────────────────────────────────
 
 export function ShippingOptionsScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canCreate: canCreateShipping, canDelete: canDeleteShipping } =
+    useShippingPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { data: options = [], isLoading, refetch } = useGetShippingOptions();
   const { mutateAsync: create, isPending: creating } = useCreateShippingOption();
   const { mutateAsync: update, isPending: updating } = useUpdateShippingOption();
@@ -420,7 +425,20 @@ export function ShippingOptionsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Shipping Options" onAction={openCreate} actionIcon="add" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
+        title="Shipping Options"
+        right={
+          canCreateShipping ? (
+            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
+              <Feather name="plus" size={20} color="#fff" />
+            </Pressable>
+          ) : undefined
+        }
+      />
+
 
       {isLoading ? (
         <SkeletonList count={4} RowComponent={() => <SkeletonListRow lines={2} />} />
@@ -429,27 +447,26 @@ export function ShippingOptionsScreen() {
           data={options}
           keyExtractor={(o) => o.id}
           renderItem={({ item }) => (
-            <OptionRow
-              option={item}
-              onEdit={() => openEdit(item)}
-              onDelete={() => handleDelete(item)}
-              onToggle={() => handleToggle(item)}
-            />
+            <RowCard>
+              <OptionRow
+                option={item}
+                onEdit={() => openEdit(item)}
+                onDelete={canDeleteShipping ? () => handleDelete(item) : undefined}
+                onToggle={() => handleToggle(item)}
+              />
+            </RowCard>
           )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
           }
           contentContainerStyle={options.length === 0 ? styles.emptyContainer : styles.listContent}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <FontAwesome5 name="truck" size={40} color={Colors.border} />
-              <Text style={styles.emptyTitle}>No shipping options</Text>
-              <Text style={styles.emptySubtitle}>
-                Tap + to add your first shipping option.
-              </Text>
-            </View>
+            <EmptyState
+              illustration={StrollingIllustration}
+              title="No shipping options"
+              description="Tap + to add your first shipping option."
+            />
           }
         />
       )}
@@ -462,6 +479,7 @@ export function ShippingOptionsScreen() {
         onSubmit={handleSubmit}
         isSubmitting={creating || updating}
       />
+      </View>
     </SafeAreaView>
   );
 }
@@ -469,17 +487,24 @@ export function ShippingOptionsScreen() {
 // ── Styles ────────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  listContent: { paddingBottom: 40 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 16 },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: Colors.card,
     gap: 12,
   },
   rowPressed: { backgroundColor: Colors.muted },
@@ -492,12 +517,6 @@ const styles = StyleSheet.create({
   rowMeta: { fontSize: 12, color: Colors.placeholder },
   rowRight: { flexDirection: "row", alignItems: "center", gap: 12 },
   rowFee: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
-
-  emptyBox: {
-    flex: 1, paddingTop: 80, alignItems: "center", gap: 10, paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: { fontSize: 13, color: Colors.placeholder, textAlign: "center" },
 
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {

@@ -4,16 +4,22 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
-  Modal,
   Pressable,
   ScrollView,
   Alert,
+  TextInput,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { format, parseISO, isValid } from "date-fns";
@@ -22,6 +28,8 @@ import { SkeletonAbandonedCartRow, SkeletonList } from "@/shared/ui/skeleton";
 import { useGetAbandonedCarts, useSendCartRecovery } from "../hooks/use-abandoned-carts";
 import { AbandonedCartRow } from "./abandoned-cart-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
+import { EmptyState } from "@/shared/ui/empty-state";
+import RollingIllustration from "@/assets/illustrations/rolling.svg";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -48,15 +56,12 @@ function CartDetailModal({
     .join(" ");
 
   return (
-    <Modal
+    <SheetModal
       visible={!!cart}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      padded={false}
+      sheetStyle={{ maxHeight: "65%", paddingBottom: insets.bottom + 16 }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-        <View style={styles.handle} />
         <View style={styles.sheetHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.sheetTitle} numberOfLines={1}>
@@ -69,7 +74,7 @@ function CartDetailModal({
             ) : null}
           </View>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -122,12 +127,12 @@ function CartDetailModal({
             </Text>
           )}
         </ScrollView>
-      </View>
-    </Modal>
+    </SheetModal>
   );
 }
 
-export function AbandonedCartsScreen() {
+function AbandonedCartsScreenInner() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const tabBarHeight = useTabBarHeight();
   const [refreshing, setRefreshing] = useState(false);
@@ -184,13 +189,31 @@ export function AbandonedCartsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
-          title="Abandoned Carts"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search by name or email..."
-        />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Abandoned Carts" />
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name or email..."
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
+        </View>
 
         {isLoading ? (
           <SkeletonList count={8} RowComponent={SkeletonAbandonedCartRow} />
@@ -198,26 +221,27 @@ export function AbandonedCartsScreen() {
           <FlatList
             data={carts}
             keyExtractor={(c) => c.id}
-            renderItem={({ item, index }) => (
-              <View>
+            renderItem={({ item }) => (
+              <RowCard>
                 <AbandonedCartRow
                   cart={item}
                   onPress={() => setSelected(item)}
                 />
-                {index < carts.length - 1 && <View style={styles.separator} />}
-              </View>
+              </RowCard>
             )}
             refreshControl={
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
             }
-            contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingBottom: tabBarHeight + 16 },
+            ]}
             ListEmptyComponent={
-              <View style={styles.empty}>
-                <Text style={styles.emptyText}>No abandoned carts</Text>
-                <Text style={styles.emptySub}>
-                  Carts idle for over 1 hour will appear here.
-                </Text>
-              </View>
+              <EmptyState
+                illustration={RollingIllustration}
+                title="No abandoned carts"
+                description="Carts idle for over 1 hour will appear here."
+              />
             }
           />
         )}
@@ -229,14 +253,29 @@ export function AbandonedCartsScreen() {
           isSending={isSending}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 16 },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  listContent: { paddingTop: 4 },
 
   // Modal
   backdrop: {
@@ -291,8 +330,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 12,
   },
-
-  empty: { flex: 1, alignItems: "center", paddingTop: 60, gap: 6 },
-  emptyText: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySub: { fontSize: 13, color: Colors.placeholder, textAlign: "center", paddingHorizontal: 32 },
 });
+
+export function AbandonedCartsScreen() {
+  return (
+    <PermissionScreenGate anyOf={["orders.read"]} name="Abandoned Carts">
+      <PlanScreenGate feature="abandonedCarts" featureName="Abandoned Carts">
+        <AbandonedCartsScreenInner />
+      </PlanScreenGate>
+    </PermissionScreenGate>
+  );
+}

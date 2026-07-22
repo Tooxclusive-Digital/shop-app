@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 
@@ -23,7 +23,7 @@ export function CollectionRow({ collection, onPress }: Props) {
         />
       ) : (
         <View style={styles.imagePlaceholder}>
-          <Ionicons name="pricetag-outline" size={18} color={Colors.subtle} />
+          <Feather name="tag" size={16} color={Colors.subtle} />
         </View>
       )}
 
@@ -54,23 +54,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
   },
   pressed: { backgroundColor: Colors.muted },
   image: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     backgroundColor: Colors.muted,
     flexShrink: 0,
   },
   imagePlaceholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
     backgroundColor: Colors.muted,
     alignItems: "center",
     justifyContent: "center",
@@ -85,9 +84,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  name: { flex: 1, fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  desc: { fontSize: 12, color: Colors.placeholder },
-  meta: { fontSize: 11, color: Colors.subtle },
+  name: { flex: 1, fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  desc: { fontSize: 12, color: Colors.foregroundMuted },
+  meta: { fontSize: 12, color: Colors.foregroundMuted },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
 });

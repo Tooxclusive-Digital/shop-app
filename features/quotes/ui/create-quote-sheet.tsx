@@ -1,21 +1,20 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCreateQuote } from "../hooks/use-quotes";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -63,27 +62,23 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
       onClose();
       router.push(`/quotes/${created.id}` as any);
     } catch (e: any) {
-      setError(e.message ?? "Failed to create quote");
+      setError(getApiErrorMessage(e) ?? "Could not create quote — please try again.");
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "85%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Create Quote</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -137,8 +132,7 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
 
           <View style={{ height: 20 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

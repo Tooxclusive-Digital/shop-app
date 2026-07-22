@@ -53,6 +53,7 @@ export default function TransferDetailPage() {
             <SkeletonBox height={15} width="30%" style={{ marginBottom: 12 }} />
             <SkeletonList
               count={3}
+              bare
               RowComponent={() => <SkeletonListRow lines={2} />}
             />
           </View>

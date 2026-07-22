@@ -9,10 +9,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCallback, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import {
   useGetNotifications,
   useMarkAsRead,
@@ -24,6 +27,8 @@ import {
   type Notification,
 } from "../types/notification.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import LayingIllustration from "@/assets/illustrations/laying.svg";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -49,48 +54,47 @@ function NotificationRow({
   onPress: () => void;
 }) {
   const isUnread = !notification.readAt;
-  const icon = NOTIFICATION_ICONS[notification.type] ?? "notifications-outline";
+  const icon = NOTIFICATION_ICONS[notification.type] ?? "bell";
   const color = NOTIFICATION_COLORS[notification.type] ?? Colors.primary;
 
   return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        isUnread && styles.rowUnread,
-        pressed && styles.rowPressed,
-      ]}
-      onPress={onPress}
-    >
-      {/* Icon */}
-      <View style={[styles.iconWrap, { backgroundColor: `${color}18` }]}>
-        <Ionicons name={icon as any} size={22} color={color} />
-      </View>
-
-      {/* Content */}
-      <View style={styles.content}>
-        <View style={styles.titleRow}>
-          <Text
-            style={[styles.title, isUnread && styles.titleUnread]}
-            numberOfLines={1}
-          >
-            {notification.title}
-          </Text>
-          <Text style={styles.time}>{timeAgo(notification.createdAt)}</Text>
+    <RowCard style={isUnread ? styles.cardUnread : undefined}>
+      <Pressable
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        onPress={onPress}
+      >
+        {/* Icon */}
+        <View style={[styles.iconWrap, { backgroundColor: `${color}18` }]}>
+          <Feather name={icon as any} size={22} color={color} />
         </View>
-        {notification.body ? (
-          <Text style={styles.body} numberOfLines={2}>
-            {notification.body}
-          </Text>
-        ) : null}
-      </View>
 
-      {/* Unread dot */}
-      {isUnread && <View style={styles.unreadDot} />}
-    </Pressable>
+        {/* Content */}
+        <View style={styles.content}>
+          <View style={styles.titleRow}>
+            <Text
+              style={[styles.title, isUnread && styles.titleUnread]}
+              numberOfLines={1}
+            >
+              {notification.title}
+            </Text>
+            <Text style={styles.time}>{timeAgo(notification.createdAt)}</Text>
+          </View>
+          {notification.body ? (
+            <Text style={styles.body} numberOfLines={2}>
+              {notification.body}
+            </Text>
+          ) : null}
+        </View>
+
+        {/* Unread dot */}
+        {isUnread && <View style={styles.unreadDot} />}
+      </Pressable>
+    </RowCard>
   );
 }
 
 export function NotificationsScreen() {
+  const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
   const {
     data: notifications = [],
@@ -148,14 +152,12 @@ export function NotificationsScreen() {
     [markAsRead],
   );
 
-  const renderSeparator = useCallback(
-    () => <View style={styles.separator} />,
-    [],
-  );
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Notifications"
         right={
           unreadCount > 0 ? (
@@ -177,29 +179,23 @@ export function NotificationsScreen() {
         }
       />
 
+
       {isLoading ? (
         <SkeletonList
           count={8}
           RowComponent={() => <SkeletonListRow lines={2} hasAvatar />}
         />
       ) : notifications.length === 0 ? (
-        <View style={styles.empty}>
-          <Ionicons
-            name="notifications-off-outline"
-            size={56}
-            color={Colors.border}
-          />
-          <Text style={styles.emptyTitle}>No notifications yet</Text>
-          <Text style={styles.emptySub}>
-            You'll see order updates, payments and dispatch alerts here.
-          </Text>
-        </View>
+        <EmptyState
+          illustration={LayingIllustration}
+          title="No notifications yet"
+          description="You'll see order updates, payments and dispatch alerts here."
+        />
       ) : (
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={renderSeparator}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -211,22 +207,23 @@ export function NotificationsScreen() {
           contentContainerStyle={styles.listContent}
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  listContent: { paddingBottom: 40 },
+  listContent: { paddingTop: 10, paddingBottom: 40 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: Colors.card,
     gap: 12,
   },
-  rowUnread: { backgroundColor: Colors.primaryLight },
+  cardUnread: { backgroundColor: Colors.primaryLight, borderColor: Colors.primaryLight },
   rowPressed: { opacity: 0.8 },
   iconWrap: {
     width: 44,
@@ -262,28 +259,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: Colors.primary,
     flexShrink: 0,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-  },
-  empty: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 32,
-    gap: 10,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: Colors.foreground,
-  },
-  emptySub: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-    lineHeight: 19,
   },
   markAllBtn: {
     paddingHorizontal: 12,

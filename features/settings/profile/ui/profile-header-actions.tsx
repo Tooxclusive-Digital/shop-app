@@ -5,7 +5,7 @@ import {
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type ViewProps = { isEditing: false; onEdit: () => void };
@@ -24,7 +24,7 @@ export function ProfileHeaderActions(props: Props) {
         onPress={props.onEdit}
         style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons name="create-outline" size={16} color={Colors.primary} />
+        <Feather name="edit-2" size={16} color={Colors.primary} />
         <Text style={styles.editBtnText}>Edit</Text>
       </Pressable>
     );

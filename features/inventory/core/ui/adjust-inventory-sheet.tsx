@@ -1,20 +1,20 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useAdjustInventory } from "../hooks/use-inventory";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { InventoryOverviewRow } from "../types/inventory.type";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -30,22 +30,28 @@ export function AdjustInventorySheet({
   locationId,
 }: Props) {
   const adjust = useAdjustInventory();
-  const [delta, setDelta] = useState("1");
+  // Merchants think "add 5" or "remove 3", not signed numbers — the
+  // direction toggle applies the sign; the API still receives one delta.
+  const [direction, setDirection] = useState<"add" | "remove">("add");
+  const [amount, setAmount] = useState("1");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open) {
-      setDelta("1");
+      setDirection("add");
+      setAmount("1");
       setNotes("");
       setError(null);
     }
   }, [open]);
 
+  const signedDelta =
+    (direction === "remove" ? -1 : 1) * Math.abs(Number(amount) || 0);
+
   const handleSave = async () => {
-    const d = Number(delta);
-    if (isNaN(d) || d === 0) {
-      setError("Enter a valid delta (positive or negative)");
+    if (!Number.isFinite(signedDelta) || signedDelta === 0) {
+      setError("Enter how many items to add or remove");
       return;
     }
     setError(null);
@@ -53,33 +59,29 @@ export function AdjustInventorySheet({
       await adjust.mutateAsync({
         productVariantId: row.variantId,
         locationId,
-        delta: d,
+        delta: signedDelta,
         notes: notes.trim() || undefined,
       });
       onClose();
-    } catch (e: any) {
-      setError(e.message ?? "Failed to adjust inventory");
+    } catch (e) {
+      setError(getApiErrorMessage(e) ?? "Could not update stock — try again.");
     }
   };
 
-  const newOnHand = row.onHand + (Number(delta) || 0);
+  const newOnHand = row.onHand + signedDelta;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "85%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title}>Adjust Inventory</Text>
+            <Text style={styles.title}>Adjust Stock</Text>
             <Text style={styles.subtitle} numberOfLines={1}>
               {row.productName}
               {row.variantTitle ? ` · ${row.variantTitle}` : ""}
@@ -87,7 +89,7 @@ export function AdjustInventorySheet({
             </Text>
           </View>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -105,15 +107,15 @@ export function AdjustInventorySheet({
             </View>
             <View style={styles.stockDivider} />
             <View style={styles.stockItem}>
-              <Text style={styles.stockLabel}>Committed</Text>
+              <Text style={styles.stockLabel}>Reserved</Text>
               <Text style={styles.stockValue}>{row.committed}</Text>
             </View>
           </View>
 
           {row.lowStock && (
             <View style={styles.lowStockWarning}>
-              <Ionicons
-                name="warning-outline"
+              <Feather
+                name="alert-triangle"
                 size={14}
                 color={Colors.warning}
               />
@@ -121,24 +123,30 @@ export function AdjustInventorySheet({
             </View>
           )}
 
-          {/* Delta input */}
-          <Text style={styles.label}>Delta</Text>
+          {/* Add / Remove + amount */}
+          <Text style={styles.label}>What happened?</Text>
+          <SegmentedTabs
+            tabs={[
+              { label: "Add stock", value: "add" as const },
+              { label: "Remove stock", value: "remove" as const },
+            ]}
+            value={direction}
+            onChange={setDirection}
+          />
+          <Text style={[styles.label, { marginTop: 14 }]}>How many?</Text>
           <TextInput
             style={styles.input}
-            value={delta}
-            onChangeText={setDelta}
-            keyboardType="numbers-and-punctuation"
-            placeholder="e.g. 5 or -2"
+            value={amount}
+            onChangeText={setAmount}
+            keyboardType="number-pad"
+            placeholder="e.g. 5"
             placeholderTextColor={Colors.placeholder}
           />
-          <Text style={styles.hint}>
-            Use positive to add stock, negative to reduce.
-          </Text>
 
           {/* Preview */}
-          {delta !== "" && !isNaN(Number(delta)) && Number(delta) !== 0 && (
+          {signedDelta !== 0 && (
             <View style={styles.previewRow}>
-              <Text style={styles.previewLabel}>New on hand</Text>
+              <Text style={styles.previewLabel}>New quantity on hand</Text>
               <Text
                 style={[
                   styles.previewValue,
@@ -151,12 +159,12 @@ export function AdjustInventorySheet({
           )}
 
           {/* Notes */}
-          <Text style={styles.label}>Notes (optional)</Text>
+          <Text style={styles.label}>Reason (optional)</Text>
           <TextInput
             style={styles.input}
             value={notes}
             onChangeText={setNotes}
-            placeholder="Reason for adjustment..."
+            placeholder="e.g. New delivery, damaged items, stock count..."
             placeholderTextColor={Colors.placeholder}
             autoCapitalize="sentences"
           />
@@ -172,13 +180,12 @@ export function AdjustInventorySheet({
             loading={adjust.isPending}
             style={styles.submitBtn}
           >
-            Apply Adjustment
+            Update Stock
           </Button>
 
           <View style={{ height: 40 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

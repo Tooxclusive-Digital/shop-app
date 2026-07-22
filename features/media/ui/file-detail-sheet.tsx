@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   Image,
@@ -10,9 +9,10 @@ import {
   ActivityIndicator,
 } from "react-native";
 import * as Clipboard from "expo-clipboard";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { MediaFile } from "../types/media.type";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 
 function isImage(mimeType: string) {
   return mimeType.startsWith("image/");
@@ -84,22 +84,19 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
   ];
 
   return (
-    <Modal
+    <SheetModal
       visible={Boolean(file)}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "88%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {file.fileName}
           </Text>
           <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={20} color={Colors.foreground} />
+            <Feather name="x" size={20} color={Colors.foreground} />
           </Pressable>
         </View>
 
@@ -116,8 +113,8 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
             />
           ) : (
             <View style={styles.previewPlaceholder}>
-              <Ionicons
-                name="document-outline"
+              <Feather
+                name="file"
                 size={48}
                 color={Colors.placeholder}
               />
@@ -155,7 +152,7 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
               ]}
               onPress={handleCopy}
             >
-              <Ionicons name="copy-outline" size={18} color={Colors.primary} />
+              <Feather name="copy" size={18} color={Colors.primary} />
               <Text style={styles.actionBtnText}>Copy URL</Text>
             </Pressable>
 
@@ -171,7 +168,7 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
               {deleting ? (
                 <ActivityIndicator size="small" color={Colors.error} />
               ) : (
-                <Ionicons name="trash-outline" size={18} color={Colors.error} />
+                <Feather name="trash-2" size={18} color={Colors.error} />
               )}
               <Text
                 style={[styles.actionBtnText, styles.actionBtnTextDestructive]}
@@ -183,8 +180,7 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
 
           <View style={{ height: 24 }} />
         </ScrollView>
-      </View>
-    </Modal>
+      </SheetModal>
   );
 }
 

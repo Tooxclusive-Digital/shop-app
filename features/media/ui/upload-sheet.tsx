@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   ActivityIndicator,
@@ -11,8 +10,10 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type PickedFile = {
   uri: string;
@@ -72,7 +73,7 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
       await onUpload(picked);
       handleClose();
     } catch (e: any) {
-      Alert.alert("Upload failed", e?.message ?? "Something went wrong.");
+      Alert.alert("Upload failed", getApiErrorMessage(e) ?? "Something went wrong.");
       setUploading(false);
     }
   };
@@ -80,20 +81,16 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
   const isImg = picked?.type.startsWith("image/");
 
   return (
-    <Modal
+    <SheetModal
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
+      onClose={handleClose}
+      padded={false}
+      showHandle={true}
     >
-      <Pressable style={styles.backdrop} onPress={handleClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Upload file</Text>
           <Pressable onPress={handleClose} hitSlop={8}>
-            <Ionicons name="close" size={20} color={Colors.foreground} />
+            <Feather name="x" size={20} color={Colors.foreground} />
           </Pressable>
         </View>
 
@@ -108,8 +105,8 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
                 />
               ) : (
                 <View style={styles.docPreview}>
-                  <Ionicons
-                    name="document-outline"
+                  <Feather
+                    name="file"
                     size={48}
                     color={Colors.placeholder}
                   />
@@ -136,8 +133,8 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
                 onPress={pickImage}
               >
                 <View style={styles.pickIcon}>
-                  <Ionicons
-                    name="image-outline"
+                  <Feather
+                    name="image"
                     size={28}
                     color={Colors.primary}
                   />
@@ -154,8 +151,8 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
                 onPress={pickDocument}
               >
                 <View style={styles.pickIcon}>
-                  <Ionicons
-                    name="document-attach-outline"
+                  <Feather
+                    name="paperclip"
                     size={28}
                     color={Colors.primary}
                   />
@@ -181,7 +178,7 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
               {uploading ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
+                <Feather name="upload-cloud" size={18} color="#fff" />
               )}
               <Text style={styles.uploadBtnText}>
                 {uploading ? "Uploading…" : "Upload"}
@@ -191,8 +188,7 @@ export function UploadSheet({ visible, onClose, onUpload }: Props) {
         )}
 
         <View style={{ height: 34 }} />
-      </View>
-    </Modal>
+      </SheetModal>
   );
 }
 

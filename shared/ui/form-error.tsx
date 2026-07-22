@@ -1,11 +1,11 @@
 import { View, Text, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
 
 export function FormError({ message }: { message: string }) {
   return (
     <View style={styles.box}>
-      <Ionicons name="alert-circle-outline" size={16} color={Colors.error} />
+      <Feather name="alert-circle" size={16} color={Colors.error} />
       <Text style={styles.text}>{message}</Text>
     </View>
   );

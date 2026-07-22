@@ -1,5 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import type { ConversionFunnel, FunnelStep } from "../hooks/use-web-insights";
+import { Card } from "@/shared/ui/card";
+import { Colors } from "@/shared/constants/colors";
 
 const STEP_LABELS: Record<FunnelStep["step"], string> = {
   visits: "Visits",
@@ -27,7 +29,7 @@ export function ConversionFunnelCard({
   isLoading?: boolean;
 }) {
   if (isLoading) {
-    return <View style={[styles.card, styles.skeleton]} />;
+    return <Card style={[styles.marginH, styles.skeleton]} />;
   }
 
   const steps = data?.steps ?? [];
@@ -35,12 +37,12 @@ export function ConversionFunnelCard({
 
   if (!visits) {
     return (
-      <View style={styles.card}>
+      <Card style={styles.marginH}>
         <Text style={styles.title}>Conversion funnel</Text>
         <Text style={styles.empty}>
           No funnel data yet — fills in once your storefront receives visits.
         </Text>
-      </View>
+      </Card>
     );
   }
 
@@ -48,7 +50,7 @@ export function ConversionFunnelCard({
     Math.max((sessions / visits) * PLOT_HEIGHT, MIN_BAR);
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.marginH}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>Conversion funnel</Text>
         <Text style={styles.headerValue}>
@@ -84,39 +86,34 @@ export function ConversionFunnelCard({
           </View>
         ))}
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  marginH: {
     marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 4,
   },
   skeleton: {
     height: 220,
-    backgroundColor: "#f4f4f8",
-    borderColor: "#f4f4f8",
+    backgroundColor: Colors.muted,
+    shadowOpacity: 0,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
-    marginBottom: 12,
+    marginBottom: 14,
   },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#1a1a2e",
+    color: Colors.foreground,
+    letterSpacing: -0.2,
   },
   headerValue: {
     fontSize: 12,
-    color: "#8888a0",
+    color: Colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
   },
   plotRow: {
@@ -130,7 +127,7 @@ const styles = StyleSheet.create({
   },
   rateLabel: {
     fontSize: 10,
-    color: "#8888a0",
+    color: Colors.placeholder,
     marginBottom: 2,
     fontVariant: ["tabular-nums"],
   },
@@ -142,7 +139,7 @@ const styles = StyleSheet.create({
   countLabel: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1a1a2e",
+    color: Colors.foreground,
     marginBottom: 4,
     fontVariant: ["tabular-nums"],
   },
@@ -153,17 +150,17 @@ const styles = StyleSheet.create({
   },
   stepLabel: {
     fontSize: 11,
-    color: "#8888a0",
+    color: Colors.foregroundMuted,
     marginTop: 6,
     borderTopWidth: 1,
-    borderTopColor: "#f0f0f5",
+    borderTopColor: Colors.borderFaint,
     paddingTop: 6,
     width: "100%",
     textAlign: "center",
   },
   empty: {
     fontSize: 13,
-    color: "#8888a0",
+    color: Colors.placeholder,
     paddingVertical: 16,
   },
 });

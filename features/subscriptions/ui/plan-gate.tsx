@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useRouter } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { usePlanFeature } from "../hooks/use-plan-feature";
@@ -45,7 +45,11 @@ export function PlanGate({
       {/* Lock overlay */}
       <View style={styles.overlay}>
         <View style={styles.iconWrap}>
-          <Ionicons name="lock-closed" size={20} color={Colors.foregroundMuted} />
+          <Feather
+            name="lock"
+            size={20}
+            color={Colors.foregroundMuted}
+          />
         </View>
         <Text style={styles.title}>Not available on your plan</Text>
         <Text style={styles.subtitle}>
@@ -73,9 +77,12 @@ interface PlanScreenGateProps {
  * Full-screen gate for route-level gating. Renders children if access is
  * granted; otherwise shows a centered upgrade prompt that fills the screen.
  */
-export function PlanScreenGate({ feature, children, featureName }: PlanScreenGateProps) {
-  const { hasAccess, isLoading, requiredPlan } =
-    usePlanFeature(feature);
+export function PlanScreenGate({
+  feature,
+  children,
+  featureName,
+}: PlanScreenGateProps) {
+  const { hasAccess, isLoading, requiredPlan } = usePlanFeature(feature);
   const router = useRouter();
 
   if (isLoading) return null;
@@ -92,17 +99,27 @@ export function PlanScreenGate({ feature, children, featureName }: PlanScreenGat
     <SafeAreaView style={screenStyles.safeArea}>
       <TouchableOpacity
         style={screenStyles.backBtn}
-        onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)" as any)}
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace("/(tabs)" as any)
+        }
         hitSlop={8}
         activeOpacity={0.7}
       >
-        <Ionicons name="chevron-back" size={20} color={Colors.foregroundMuted} />
+        <Feather
+          name="chevron-left"
+          size={20}
+          color={Colors.foregroundMuted}
+        />
         <Text style={screenStyles.backText}>Back</Text>
       </TouchableOpacity>
 
       <View style={screenStyles.center}>
         <View style={styles.iconWrap}>
-          <Ionicons name="lock-closed" size={24} color={Colors.foregroundMuted} />
+          <Feather
+            name="lock"
+            size={24}
+            color={Colors.foregroundMuted}
+          />
         </View>
         <Text style={screenStyles.title}>{title}</Text>
         <Text style={screenStyles.subtitle}>{subtitle}</Text>
@@ -167,7 +184,7 @@ const styles = StyleSheet.create({
     opacity: 0.3,
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,

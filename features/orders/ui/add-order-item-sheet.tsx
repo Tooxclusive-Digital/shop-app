@@ -13,7 +13,7 @@ import {
   Platform,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useAddOrderItem } from "../hooks/use-orders";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
@@ -21,6 +21,7 @@ import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { Colors } from "@/shared/constants/colors";
 import { useBarcodeLookup } from "@/features/products/hooks/use-barcode-lookup";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -96,7 +97,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
       setQuantity("1");
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to add item");
+      setError(getApiErrorMessage(e) ?? "Could not add item — please try again.");
     }
   };
 
@@ -127,14 +128,14 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
           <View style={styles.header}>
             <Text style={styles.title}>Add Item</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={22} color={Colors.placeholder} />
+              <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
           </View>
           {/* Search */}
           <View style={styles.searchWrap}>
             <View style={styles.searchBox}>
-              <Ionicons
-                name="search-outline"
+              <Feather
+                name="search"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -166,7 +167,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
               onPress={() => setScannerOpen(true)}
             >
               <Ionicons
-                name="barcode-outline"
+                name="scan"
                 size={22}
                 color={Colors.primary}
               />
@@ -208,8 +209,8 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
                           />
                         ) : (
                           <View style={styles.gridImagePlaceholder}>
-                            <Ionicons
-                              name="cube-outline"
+                            <Feather
+                              name="box"
                               size={32}
                               color={Colors.border}
                             />
@@ -218,8 +219,8 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
                         {/* Selected overlay */}
                         {isSelected && (
                           <View style={styles.gridSelectedOverlay}>
-                            <Ionicons
-                              name="checkmark-circle"
+                            <Feather
+                              name="check-circle"
                               size={28}
                               color="#fff"
                             />
@@ -282,8 +283,8 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
                           resizeMode="cover"
                         />
                       ) : (
-                        <Ionicons
-                          name="cube-outline"
+                        <Feather
+                          name="box"
                           size={20}
                           color={Colors.border}
                         />
@@ -310,8 +311,8 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
                     </View>
 
                     {selectedVariantId === v.id && (
-                      <Ionicons
-                        name="checkmark-circle"
+                      <Feather
+                        name="check-circle"
                         size={20}
                         color={Colors.primary}
                       />

@@ -1,14 +1,13 @@
 import {
   View,
   Text,
+  Pressable,
+  TextInput,
   FlatList,
   StyleSheet,
-  Pressable,
-  ActivityIndicator,
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import { useState, useMemo } from "react";
 import { Colors } from "@/shared/constants/colors";
 import {
@@ -21,8 +20,15 @@ import { FileDetailSheet } from "./file-detail-sheet";
 import { UploadSheet } from "./upload-sheet";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { MediaFile } from "../types/media.type";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useMediaPermissions } from "../hooks/use-media-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { Feather } from "@expo/vector-icons";
 import { SkeletonFileGrid } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import DoggieIllustration from "@/assets/illustrations/doggie.svg";
 
 const NUM_COLUMNS = 3;
 
@@ -39,6 +45,9 @@ function formatBytes(bytes?: number | null) {
 }
 
 export function FilesScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canUpload } = useMediaPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<MediaFile | null>(null);
@@ -95,15 +104,43 @@ export function FilesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="Files"
-          actionIcon="cloud-upload-outline"
-          onAction={() => setUploadOpen(true)}
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search files…"
+          right={
+            canUpload ? (
+              <Pressable
+                style={styles.headerAddBtn}
+                onPress={() => setUploadOpen(true)}
+              >
+                <Feather name="upload-cloud" size={18} color="#fff" />
+              </Pressable>
+            ) : undefined
+          }
         />
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search files…"
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
+        </View>
 
         {!isLoading && files.length > 0 && (
           <View style={styles.statsBar}>
@@ -118,33 +155,20 @@ export function FilesScreen() {
         {isLoading ? (
           <SkeletonFileGrid columns={3} rows={5} />
         ) : filtered.length === 0 ? (
-          <View style={styles.centered}>
-            <Ionicons
-              name="folder-open-outline"
-              size={48}
-              color={Colors.placeholder}
-            />
-            <Text style={styles.emptyTitle}>
-              {search ? "No files found" : "No files yet"}
-            </Text>
-            <Text style={styles.emptySubtitle}>
-              {search
+          <EmptyState
+            illustration={DoggieIllustration}
+            title={search ? "No files found" : "No files yet"}
+            description={
+              search
                 ? "Try a different search term"
-                : "Upload your first file using the button above"}
-            </Text>
-            {!search && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.uploadPromptBtn,
-                  pressed && { opacity: 0.75 },
-                ]}
-                onPress={() => setUploadOpen(true)}
-              >
-                <Ionicons name="cloud-upload-outline" size={16} color="#fff" />
-                <Text style={styles.uploadPromptText}>Upload file</Text>
-              </Pressable>
-            )}
-          </View>
+                : "Upload your first file using the button above"
+            }
+            primaryAction={
+              !search && canUpload
+                ? { label: "Upload file", onPress: () => setUploadOpen(true) }
+                : undefined
+            }
+          />
         ) : (
           <FlatList
             data={gridData}
@@ -181,53 +205,43 @@ export function FilesScreen() {
           onUpload={handleUpload}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   statsBar: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
   },
   statsText: { fontSize: 12, color: Colors.placeholder },
   grid: { padding: 4 },
   padCell: { flex: 1, margin: 2, aspectRatio: 1 },
-  centered: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 10,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: Colors.foreground,
-    textAlign: "center",
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-    lineHeight: 19,
-  },
-  uploadPromptBtn: {
-    marginTop: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 10,
-  },
-  uploadPromptText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 
 type ElsewhereLocation = {
   locationId: string;
@@ -37,7 +37,7 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
       {/* Header */}
       <Pressable style={styles.header} onPress={() => setExpanded((v) => !v)}>
         <View style={styles.iconCircle}>
-          <Ionicons name="warning-outline" size={14} color="#d97706" />
+          <Feather name="alert-triangle" size={14} color="#d97706" />
         </View>
         <View style={styles.headerTextGroup}>
           <Text style={styles.headerTitle}>
@@ -46,13 +46,12 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
           </Text>
           {anyTransferable && (
             <Text style={styles.headerSubtitle}>
-              <Ionicons name="swap-horizontal-outline" size={11} color="#d97706" />
+              <Feather name="repeat" size={11} color="#d97706" />
               {" "}Stock available at other locations — transfer to fulfil
             </Text>
           )}
         </View>
-        <Ionicons
-          name={expanded ? "chevron-up" : "chevron-down"}
+        <Feather name={expanded ? "chevron-up" : "chevron-down"}
           size={16}
           color="#d97706"
         />
@@ -88,13 +87,13 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
               {(item.availableElsewhere?.length ?? 0) > 0 && (
                 <View style={styles.transferBox}>
                   <Text style={styles.transferTitle}>
-                    <Ionicons name="swap-horizontal-outline" size={11} color="#047857" />
+                    <Feather name="repeat" size={11} color="#047857" />
                     {"  "}Can transfer from:
                   </Text>
                   {item.availableElsewhere!.map((loc) => (
                     <View key={loc.locationId} style={styles.transferRow}>
                       <Text style={styles.transferLocation}>
-                        <Ionicons name="location-outline" size={11} color="#059669" />
+                        <Feather name="map-pin" size={11} color="#059669" />
                         {"  "}{loc.locationName}
                       </Text>
                       <Text style={styles.transferQty}>{loc.sellable} units</Text>

@@ -1,0 +1,44 @@
+{
+  "cli": {
+    "version": ">= 13.1.1",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_BACKEND_URL": "http://192.168.1.207:8000",
+        "EXPO_PUBLIC_ADMIN_URL": "http://192.168.1.207:3000"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.salescenta.com",
+        "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_BACKEND_URL": "https://api.salescenta.com",
+        "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
+      }
+    },
+    "development-simulator": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_BACKEND_URL": "http://192.168.1.207:8000",
+        "EXPO_PUBLIC_ADMIN_URL": "http://192.168.1.207:3000"
+      },
+      "ios": {
+        "simulator": true
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

@@ -346,16 +346,31 @@ export function SkeletonAbandonedCartRow() {
 export function SkeletonList({
   count = 8,
   RowComponent,
+  bare = false,
 }: {
   count?: number;
   RowComponent: () => JSX.Element;
+  /** Render flush rows with dividers instead of floating cards — for lists nested inside another card (e.g. a detail-screen section). */
+  bare?: boolean;
 }) {
+  if (bare) {
+    return (
+      <View style={styles.skeletonListBare}>
+        {Array.from({ length: count }).map((_, i) => (
+          <View key={i}>
+            <RowComponent />
+            {i < count - 1 && <View style={styles.separator} />}
+          </View>
+        ))}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.skeletonList}>
       {Array.from({ length: count }).map((_, i) => (
-        <View key={i}>
+        <View key={i} style={styles.skeletonCard}>
           <RowComponent />
-          {i < count - 1 && <View style={styles.separator} />}
         </View>
       ))}
     </View>
@@ -426,10 +441,9 @@ const styles = StyleSheet.create({
   listRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
     gap: 12,
-    backgroundColor: Colors.card,
   },
   listRowInfo: { flex: 1, gap: 0 },
   listRowRight: { alignItems: "flex-end", gap: 0 },
@@ -501,9 +515,8 @@ const styles = StyleSheet.create({
   inventoryRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: Colors.card,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
     gap: 10,
   },
   inventoryLeft: {
@@ -519,7 +532,17 @@ const styles = StyleSheet.create({
   ledgerRight: { flexDirection: "row", gap: 12, alignItems: "center" },
 
   // List wrapper
-  skeletonList: { backgroundColor: Colors.card },
+  skeletonList: { paddingTop: 4, paddingBottom: 40 },
+  skeletonCard: {
+    marginHorizontal: 16,
+    marginBottom: 10,
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+    overflow: "hidden",
+  },
+  skeletonListBare: {},
   separator: { height: 1, backgroundColor: Colors.borderFaint },
 
   // Spacing helpers

@@ -15,11 +15,18 @@ import {
 } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useLoyaltyPermissions } from "../hooks/use-loyalty-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { EmptyState } from "@/shared/ui/empty-state";
+import MeditatingIllustration from "@/assets/illustrations/meditating.svg";
 import {
   useGetLoyaltySettings,
   useGetTopCustomers,
@@ -117,7 +124,7 @@ function EditRatesModal({
         <View style={styles.modalHeader}>
           <Text style={styles.modalTitle}>Edit rates</Text>
           <TouchableOpacity onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.foregroundMuted} />
+            <Feather name="x" size={22} color={Colors.foregroundMuted} />
           </TouchableOpacity>
         </View>
 
@@ -198,6 +205,8 @@ function EditRatesModal({
 }
 
 function SettingsCard() {
+  const { permissions } = useAuthPermissions();
+  const { canManage } = useLoyaltyPermissions(permissions);
   const { data: settings } = useGetLoyaltySettings();
   const { mutate: save, isPending } = useUpsertLoyaltySettings();
   const [editOpen, setEditOpen] = useState(false);
@@ -225,7 +234,7 @@ function SettingsCard() {
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <View style={styles.cardIcon}>
-            <Ionicons name="gift" size={18} color={Colors.primary} />
+            <Feather name="gift" size={18} color={Colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.cardTitle}>Loyalty Programme</Text>
@@ -236,7 +245,7 @@ function SettingsCard() {
           <Switch
             value={settings?.enabled ?? false}
             onValueChange={toggle}
-            disabled={isPending}
+            disabled={isPending || !canManage}
             trackColor={{ true: Colors.primary, false: Colors.border }}
             thumbColor="#fff"
           />
@@ -259,14 +268,16 @@ function SettingsCard() {
           </View>
         </View>
 
-        <TouchableOpacity
-          style={styles.editRatesBtn}
-          onPress={() => setEditOpen(true)}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="pencil-outline" size={13} color={Colors.primary} />
-          <Text style={styles.editRatesBtnText}>Edit rates</Text>
-        </TouchableOpacity>
+        {canManage && (
+          <TouchableOpacity
+            style={styles.editRatesBtn}
+            onPress={() => setEditOpen(true)}
+            activeOpacity={0.7}
+          >
+            <Feather name="edit-2" size={13} color={Colors.primary} />
+            <Text style={styles.editRatesBtnText}>Edit rates</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <EditRatesModal
@@ -279,6 +290,7 @@ function SettingsCard() {
 }
 
 export function LoyaltyScreen() {
+  const contentWidth = useContentWidth();
   const tabBarHeight = useTabBarHeight();
   const [refreshing, setRefreshing] = useState(false);
   const { data: topCustomers = [], isLoading, refetch } = useGetTopCustomers();
@@ -291,7 +303,11 @@ export function LoyaltyScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Loyalty Program" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Loyalty Program" />
+
       <FlatList
         data={topCustomers}
         keyExtractor={(item) => item.customerId}
@@ -305,13 +321,10 @@ export function LoyaltyScreen() {
             ) : null}
           </View>
         }
-        renderItem={({ item, index }) => (
-          <View>
+        renderItem={({ item }) => (
+          <RowCard>
             <CustomerRow item={item} />
-            {index < topCustomers.length - 1 ? (
-              <View style={styles.separator} />
-            ) : null}
-          </View>
+          </RowCard>
         )}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -319,21 +332,21 @@ export function LoyaltyScreen() {
         contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}
         ListEmptyComponent={
           !isLoading ? (
-            <View style={styles.empty}>
-              <Ionicons name="gift-outline" size={40} color={Colors.placeholder} />
-              <Text style={styles.emptyText}>No loyalty data yet</Text>
-              <Text style={styles.emptySub}>
-                Points are awarded automatically when orders are paid.
-              </Text>
-            </View>
+            <EmptyState
+              illustration={MeditatingIllustration}
+              title="No loyalty data yet"
+              description="Points are awarded automatically when orders are paid."
+            />
           ) : null
         }
       />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
 
   card: {
@@ -381,12 +394,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 12,
   },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 16 },
   avatar: {
     width: 40,
     height: 40,
@@ -405,10 +416,6 @@ const styles = StyleSheet.create({
   rowRight: { alignItems: "flex-end", gap: 2 },
   rowPoints: { fontSize: 14, fontWeight: "700", color: Colors.primary },
   rowLifetime: { fontSize: 11, color: Colors.placeholder },
-
-  empty: { alignItems: "center", paddingTop: 60, gap: 8, paddingHorizontal: 32 },
-  emptyText: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySub: { fontSize: 13, color: Colors.placeholder, textAlign: "center", lineHeight: 19 },
 
   editRatesBtn: {
     flexDirection: "row",

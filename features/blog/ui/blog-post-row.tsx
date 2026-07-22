@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { BlogPostListRow } from "../types/blog-post.type";
 
@@ -15,14 +15,19 @@ function fmtDate(raw: string | Date | null) {
 type Props = {
   post: BlogPostListRow;
   onPress: () => void;
+  showDivider?: boolean;
 };
 
-export function BlogPostRow({ post, onPress }: Props) {
+export function BlogPostRow({ post, onPress, showDivider }: Props) {
   const isPublished = post.status === "published";
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        showDivider && styles.rowDivider,
+        pressed && styles.rowPressed,
+      ]}
       onPress={onPress}
     >
       {/* Thumb */}
@@ -30,8 +35,8 @@ export function BlogPostRow({ post, onPress }: Props) {
         {post.coverImageUrl ? (
           <Image source={{ uri: post.coverImageUrl }} style={styles.thumbImg} />
         ) : (
-          <Ionicons
-            name="newspaper-outline"
+          <Feather
+            name="book-open"
             size={22}
             color={Colors.placeholder}
           />
@@ -64,7 +69,7 @@ export function BlogPostRow({ post, onPress }: Props) {
           </View>
           {post.isFeatured && (
             <View style={styles.featuredBadge}>
-              <Ionicons name="star" size={10} color="#b45309" />
+              <Feather name="star" size={10} color="#b45309" />
               <Text style={styles.featuredText}>Featured</Text>
             </View>
           )}
@@ -79,10 +84,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 12,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
   },
   rowPressed: { backgroundColor: Colors.muted },
   thumb: {

@@ -1,6 +1,6 @@
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -22,7 +22,7 @@ export function ScreenHeader({
   onSearchChange,
   searchPlaceholder = "Search...",
   onAction,
-  actionIcon = "add",
+  actionIcon = "plus",
   right,
 }: Props) {
   const hasSearch = onSearchChange !== undefined;
@@ -36,7 +36,7 @@ export function ScreenHeader({
           hitSlop={8}
           style={styles.backBtn}
         >
-          <Ionicons name="arrow-back" size={22} color={Colors.foreground} />
+          <Feather name="arrow-left" size={22} color={Colors.foreground} />
         </Pressable>
 
         <Text style={styles.title} numberOfLines={1}>
@@ -46,7 +46,7 @@ export function ScreenHeader({
         {right ??
           (onAction ? (
             <Pressable style={styles.actionBtn} onPress={onAction} hitSlop={8}>
-              <Ionicons name={actionIcon as any} size={20} color="#fff" />
+              <Feather name={actionIcon as any} size={20} color="#fff" />
             </Pressable>
           ) : (
             <View style={styles.placeholder} />
@@ -56,8 +56,7 @@ export function ScreenHeader({
       {hasSearch && (
         <View style={styles.searchRow}>
           <View style={styles.searchBox}>
-            <Ionicons
-              name="search-outline"
+            <Feather name="search"
               size={16}
               color={Colors.placeholder}
             />
@@ -72,8 +71,7 @@ export function ScreenHeader({
             />
             {search && search.length > 0 && (
               <Pressable onPress={() => onSearchChange("")} hitSlop={8}>
-                <Ionicons
-                  name="close-circle"
+                <Feather name="x-circle"
                   size={16}
                   color={Colors.placeholder}
                 />

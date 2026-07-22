@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { PAYMENT_METHOD_LABEL } from "../constants/payment-status";
 import { Colors } from "@/shared/constants/colors";
@@ -10,9 +10,10 @@ import { useMemo } from "react";
 type Props = {
   payment: Payment;
   onPress: () => void;
+  showDivider?: boolean;
 };
 
-export function PaymentRow({ payment, onPress }: Props) {
+export function PaymentRow({ payment, onPress, showDivider }: Props) {
   const date = payment.createdAt ? (
     <FormattedDate date={payment.createdAt} />
   ) : (
@@ -55,7 +56,11 @@ export function PaymentRow({ payment, onPress }: Props) {
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.row,
+        showDivider && styles.rowDivider,
+        pressed && styles.pressed,
+      ]}
       onPress={onPress}
     >
       <View style={styles.info}>
@@ -77,8 +82,8 @@ export function PaymentRow({ payment, onPress }: Props) {
           <View style={styles.refRow}>
             {invoiceNumber && (
               <View style={styles.refChip}>
-                <Ionicons
-                  name="document-text-outline"
+                <Feather
+                  name="file-text"
                   size={10}
                   color={Colors.placeholder}
                 />
@@ -87,8 +92,8 @@ export function PaymentRow({ payment, onPress }: Props) {
             )}
             {orderNumber && (
               <View style={styles.refChip}>
-                <Ionicons
-                  name="receipt-outline"
+                <Feather
+                  name="file-text"
                   size={10}
                   color={Colors.placeholder}
                 />
@@ -113,10 +118,13 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 10,
+  },
+  rowDivider: {
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
   },
   pressed: { backgroundColor: Colors.muted },
   info: { flex: 1, gap: 4 },

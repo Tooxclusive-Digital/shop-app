@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
@@ -9,19 +8,19 @@ import {
   Image,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import * as ImagePicker from "expo-image-picker";
+import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 import * as FileSystem from "expo-file-system/legacy";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import { useUpdateVariant } from "../hooks/use-product-variants";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ProductVariant } from "../types/product.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -97,6 +96,43 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
   const [localImageUri, setLocalImageUri] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  // Library pick, already copied into a product-owned key server-side.
+  const [libraryImage, setLibraryImage] = useState<{
+    key: string;
+    url: string;
+    fileName: string;
+    mimeType: string;
+  } | null>(null);
+
+  const pickFromLibrary = async (
+    items: {
+      id: string;
+      url: string;
+      fileName: string;
+      mimeType: string;
+      source?: "media" | "product-image";
+    }[],
+  ) => {
+    const item = items[0];
+    if (!item) return;
+    try {
+      const res = await axios.post("/api/media/copy-to-product", {
+        id: item.id,
+        source: item.source ?? "media",
+      });
+      const copied = res.data?.data ?? res.data;
+      setLibraryImage({
+        key: copied.key,
+        url: copied.url,
+        fileName: copied.fileName ?? item.fileName,
+        mimeType: copied.mimeType ?? item.mimeType,
+      });
+      setLocalImageUri(null);
+    } catch {
+      setError("Could not use that library image — please try again.");
+    }
+  };
   const [uploadingImage, setUploadingImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,33 +140,24 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     if (open && variant) {
       setSku(variant.sku ?? "");
       setBarcode(variant.barcode ?? "");
-      setRegularPrice(variant.regularPrice ?? "0");
-      setSalePrice(variant.salePrice ?? "");
+      // The API returns prices/dimensions as numbers; TextInput state and
+      // the update DTO (@IsNumberString) both need strings.
+      setRegularPrice(
+        variant.regularPrice != null ? String(variant.regularPrice) : "0",
+      );
+      setSalePrice(variant.salePrice != null ? String(variant.salePrice) : "");
       setStockQuantity(String(variant.inventory?.stockQuantity ?? ""));
       setLowStockThreshold(String(variant.inventory?.lowStockThreshold ?? ""));
-      setWeight(variant.weight ?? "");
-      setLength(variant.length ?? "");
-      setWidth(variant.width ?? "");
-      setHeight(variant.height ?? "");
+      setWeight(variant.weight != null ? String(variant.weight) : "");
+      setLength(variant.length != null ? String(variant.length) : "");
+      setWidth(variant.width != null ? String(variant.width) : "");
+      setHeight(variant.height != null ? String(variant.height) : "");
       setLocalImageUri(null);
       setError(null);
     }
   }, [open, variant]);
 
-  const handlePickImage = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") return;
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.85,
-    });
-
-    if (result.canceled || !result.assets?.[0]) return;
-    setLocalImageUri(result.assets[0].uri);
-  };
+  const handlePickImage = () => setLibraryOpen(true);
 
   const handleSave = async () => {
     if (!variant) return;
@@ -138,7 +165,14 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
 
     let imagePayload: any = {};
 
-    if (localImageUri) {
+    if (libraryImage) {
+      imagePayload = {
+        imageKey: libraryImage.key,
+        imageUrl: libraryImage.url,
+        imageFileName: libraryImage.fileName,
+        imageMimeType: libraryImage.mimeType,
+      };
+    } else if (localImageUri) {
       setUploadingImage(true);
       try {
         const fileName =
@@ -186,7 +220,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
           imageAltText: variant.title ?? null,
         };
       } catch (e: any) {
-        setError(e?.message ?? "Image upload failed");
+        setError(getApiErrorMessage(e) ?? "Image upload failed");
         setUploadingImage(false);
         return;
       }
@@ -214,7 +248,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
       });
       onClose();
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? e?.message ?? "Failed to save");
+      setError(getApiErrorMessage(e) ?? "Could not save — please try again.");
     }
   };
 
@@ -227,27 +261,23 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     variant.title ||
     "Variant";
 
-  const imageUri = localImageUri ?? variant.image?.url ?? null;
+  const imageUri =
+    libraryImage?.url ?? localImageUri ?? variant.image?.url ?? null;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
         <View style={styles.header}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {variantLabel}
           </Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -266,8 +296,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
               {imageUri ? (
                 <Image source={{ uri: imageUri }} style={styles.image} />
               ) : (
-                <Ionicons
-                  name="image-outline"
+                <Feather name="image"
                   size={28}
                   color={Colors.placeholder}
                 />
@@ -408,8 +437,14 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
 
           <View style={{ height: 32 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+
+      <MediaPickerSheet
+        open={libraryOpen}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={pickFromLibrary}
+        title="Variant image"
+      />
+    </SheetModal>
   );
 }
 

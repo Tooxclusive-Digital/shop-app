@@ -1,24 +1,30 @@
 import {
   View,
   Text,
+  Pressable,
+  TextInput,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
   FlatList,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetInvoices } from "../hooks/use-invoices";
 import { useInvoiceCountsForTabs } from "../hooks/use-invoice-counts";
-import { FilterChips } from "@/shared/ui/filter-chips";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { InvoiceRow } from "./invoice-row";
 import { Colors } from "@/shared/constants/colors";
 import type { Invoice } from "../types/invoice.type";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonInvoiceRow, SkeletonList } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import SleekIllustration from "@/assets/illustrations/sleek.svg";
 
 type Tab = "all" | "draft" | "issued" | "paid";
 
@@ -42,7 +48,7 @@ export function InvoicesScreen() {
       storeId: activeStoreId,
       status: tab === "all" ? undefined : tab,
       q: search.trim() || undefined,
-      limit: 50,
+      limit: 500,
       offset: 0,
     }),
     [tab, activeStoreId, search],
@@ -73,33 +79,55 @@ export function InvoicesScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Invoice }) => (
-      <InvoiceRow
-        invoice={item}
-        onPress={() => router.push(`/(screens)/invoices/${item.id}` as any)}
-      />
+      <RowCard>
+        <InvoiceRow
+          invoice={item}
+          onPress={() => router.push(`/(screens)/invoices/${item.id}` as any)}
+        />
+      </RowCard>
     ),
     [],
   );
 
+  const contentWidth = useContentWidth();
+
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
-          title="Invoices"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search invoices..."
-        />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Invoices" />
 
         <View style={styles.tabsWrapper}>
-          <FilterChips chips={chips} value={tab} onChange={setTab} />
+          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
+        </View>
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search invoices..."
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <FlatList
           data={isLoading ? [] : invoices}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -117,60 +145,51 @@ export function InvoicesScreen() {
             isLoading ? (
               <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
             ) : (
-              <View style={styles.emptyBox}>
-                <Ionicons
-                  name="document-text-outline"
-                  size={48}
-                  color={Colors.border}
-                />
-                <Text style={styles.emptyTitle}>No invoices found</Text>
-                <Text style={styles.emptySubtitle}>
-                  {search
+              <EmptyState
+                illustration={SleekIllustration}
+                title="No invoices found"
+                description={
+                  search
                     ? "Try a different search"
-                    : "Invoices will appear here"}
-                </Text>
-              </View>
+                    : "Invoices will appear here"
+                }
+              />
             )
           }
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
   },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: {
+    paddingTop: 4,
     paddingBottom: 40,
   },
   emptyContainer: {
     flex: 1,
   },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-    marginLeft: 16,
-  },
   loadingBox: {
     paddingTop: 80,
     alignItems: "center",
-  },
-  emptyBox: {
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
   },
 });

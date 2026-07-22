@@ -12,9 +12,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import {
   useGetProductOptions,
   useCreateOption,
@@ -23,10 +26,16 @@ import {
   useDeleteOptionValue,
   useGenerateVariants,
 } from "../hooks/use-product-options";
-import { useGetProductVariants, useDeleteVariant } from "../hooks/use-product-variants";
+import {
+  useGetProductVariants,
+  useDeleteVariant,
+} from "../hooks/use-product-variants";
 import { VariantSheet } from "./variant-sheet";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductVariant, ProductOption } from "../types/product.type";
+import SwingingIllustration from "@/assets/illustrations/swinging.svg";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
@@ -38,7 +47,13 @@ type OptionCardProps = {
   isLoading: boolean;
 };
 
-function OptionCard({ option, onDeleteOption, onDeleteValue, onAddValue, isLoading }: OptionCardProps) {
+function OptionCard({
+  option,
+  onDeleteOption,
+  onDeleteValue,
+  onAddValue,
+  isLoading,
+}: OptionCardProps) {
   const [expanded, setExpanded] = useState(true);
   const [newValue, setNewValue] = useState("");
 
@@ -51,20 +66,28 @@ function OptionCard({ option, onDeleteOption, onDeleteValue, onAddValue, isLoadi
 
   return (
     <View style={optStyles.card}>
-      <Pressable style={optStyles.header} onPress={() => setExpanded((p) => !p)}>
+      <Pressable
+        style={optStyles.header}
+        onPress={() => setExpanded((p) => !p)}
+      >
         <View style={optStyles.headerLeft}>
           <Text style={optStyles.optionName}>{option.name}</Text>
-          <Text style={optStyles.valueCount}>{option.values?.length ?? 0} values</Text>
+          <Text style={optStyles.valueCount}>
+            {option.values?.length ?? 0} values
+          </Text>
         </View>
         <View style={optStyles.headerRight}>
           <Pressable
             onPress={onDeleteOption}
             hitSlop={8}
-            style={({ pressed }) => [optStyles.deleteBtn, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [
+              optStyles.deleteBtn,
+              pressed && { opacity: 0.6 },
+            ]}
           >
-            <Ionicons name="trash-outline" size={16} color={Colors.error} />
+            <Feather name="trash-2" size={16} color={Colors.error} />
           </Pressable>
-          <Ionicons
+          <Feather
             name={expanded ? "chevron-up" : "chevron-down"}
             size={16}
             color={Colors.placeholder}
@@ -84,7 +107,7 @@ function OptionCard({ option, onDeleteOption, onDeleteValue, onAddValue, isLoadi
                   <View key={v.id} style={optStyles.chip}>
                     <Text style={optStyles.chipText}>{v.value}</Text>
                     <Pressable onPress={() => onDeleteValue(v.id)} hitSlop={6}>
-                      <Ionicons name="close" size={12} color={Colors.placeholder} />
+                      <Feather name="x" size={12} color={Colors.placeholder} />
                     </Pressable>
                   </View>
                 ))}
@@ -104,11 +127,14 @@ function OptionCard({ option, onDeleteOption, onDeleteValue, onAddValue, isLoadi
               returnKeyType="done"
             />
             <Pressable
-              style={({ pressed }) => [optStyles.addBtn, pressed && { opacity: 0.7 }]}
+              style={({ pressed }) => [
+                optStyles.addBtn,
+                pressed && { opacity: 0.7 },
+              ]}
               onPress={handleAdd}
               disabled={isLoading || !newValue.trim()}
             >
-              <Ionicons name="add" size={18} color={Colors.primary} />
+              <Feather name="plus" size={18} color={Colors.primary} />
             </Pressable>
           </View>
         </View>
@@ -179,14 +205,23 @@ const optStyles = StyleSheet.create({
 
 function variantLabel(v: ProductVariant) {
   const parts = [v.option1, v.option2, v.option3].filter(Boolean);
-  return parts.length ? parts.join(" · ") : v.title ?? "Default";
+  return parts.length ? parts.join(" · ") : (v.title ?? "Default");
 }
 
 type Props = { productId: string };
 
 export function ProductVariantsScreen({ productId }: Props) {
-  const { data: options = [], isLoading: optionsLoading, refetch: refetchOptions } = useGetProductOptions(productId);
-  const { data: variants = [], isLoading: variantsLoading, refetch: refetchVariants } = useGetProductVariants(productId);
+  const contentWidth = useContentWidth();
+  const {
+    data: options = [],
+    isLoading: optionsLoading,
+    refetch: refetchOptions,
+  } = useGetProductOptions(productId);
+  const {
+    data: variants = [],
+    isLoading: variantsLoading,
+    refetch: refetchVariants,
+  } = useGetProductVariants(productId);
 
   const createOption = useCreateOption(productId);
   const createOptionValue = useCreateOptionValue(productId);
@@ -196,7 +231,9 @@ export function ProductVariantsScreen({ productId }: Props) {
   const deleteVariant = useDeleteVariant(productId);
 
   const [selectedPreset, setSelectedPreset] = useState("Size");
-  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(null);
+  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(
+    null,
+  );
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
@@ -206,7 +243,10 @@ export function ProductVariantsScreen({ productId }: Props) {
       (o) => o.name.toLowerCase() === selectedPreset.toLowerCase(),
     );
     if (alreadyExists) {
-      Alert.alert("Already added", `Option "${selectedPreset}" already exists.`);
+      Alert.alert(
+        "Already added",
+        `Option "${selectedPreset}" already exists.`,
+      );
       return;
     }
     await createOption.mutateAsync({ name: selectedPreset });
@@ -250,7 +290,7 @@ export function ProductVariantsScreen({ productId }: Props) {
       await generateVariants.mutateAsync();
       setActiveTab("variants");
     } catch (e: any) {
-      setGenerateError(e?.message ?? "Failed to generate variants");
+      setGenerateError(getApiErrorMessage(e) ?? "Could not generate variants — please try again.");
     } finally {
       setGenerating(false);
     }
@@ -273,21 +313,22 @@ export function ProductVariantsScreen({ productId }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Options & Variants" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Options & Variants" />
+
 
       {/* Tab bar */}
-      <View style={styles.tabBar}>
-        {(["options", "variants"] as const).map((tab) => (
-          <Pressable
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {tab === "options" ? `Options (${options.length})` : `Variants (${variants.length})`}
-            </Text>
-          </Pressable>
-        ))}
+      <View style={styles.chipsWrap}>
+        <SegmentedTabs
+          tabs={[
+            { label: "Options", value: "options", count: options.length },
+            { label: "Variants", value: "variants", count: variants.length },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
       </View>
 
       <ScrollView
@@ -295,13 +336,20 @@ export function ProductVariantsScreen({ productId }: Props) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={false} onRefresh={onRefresh} tintColor={Colors.primary} />
+          <RefreshControl
+            refreshing={false}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+          />
         }
       >
         {activeTab === "options" ? (
           <>
             {optionsLoading ? (
-              <SkeletonList count={2} RowComponent={() => <SkeletonListRow lines={2} />} />
+              <SkeletonList
+                count={2}
+                RowComponent={() => <SkeletonListRow lines={2} />}
+              />
             ) : (
               <>
                 {options.map((opt) => (
@@ -323,10 +371,18 @@ export function ProductVariantsScreen({ productId }: Props) {
                       {OPTION_PRESETS.map((p) => (
                         <Pressable
                           key={p}
-                          style={[styles.presetChip, selectedPreset === p && styles.presetChipActive]}
+                          style={[
+                            styles.presetChip,
+                            selectedPreset === p && styles.presetChipActive,
+                          ]}
                           onPress={() => setSelectedPreset(p)}
                         >
-                          <Text style={[styles.presetText, selectedPreset === p && styles.presetTextActive]}>
+                          <Text
+                            style={[
+                              styles.presetText,
+                              selectedPreset === p && styles.presetTextActive,
+                            ]}
+                          >
                             {p}
                           </Text>
                         </Pressable>
@@ -334,30 +390,42 @@ export function ProductVariantsScreen({ productId }: Props) {
                     </View>
                   </ScrollView>
                   <Pressable
-                    style={({ pressed }) => [styles.addOptionBtn, pressed && { opacity: 0.8 }]}
+                    style={({ pressed }) => [
+                      styles.addOptionBtn,
+                      pressed && { opacity: 0.8 },
+                    ]}
                     onPress={handleAddOption}
                     disabled={createOption.isPending}
                   >
                     {createOption.isPending ? (
                       <ActivityIndicator size="small" color={Colors.primary} />
                     ) : (
-                      <Ionicons name="add-circle-outline" size={18} color={Colors.primary} />
+                      <Feather
+                        name="plus-circle"
+                        size={18}
+                        color={Colors.primary}
+                      />
                     )}
-                    <Text style={styles.addOptionBtnText}>Add {selectedPreset}</Text>
+                    <Text style={styles.addOptionBtnText}>
+                      Add {selectedPreset}
+                    </Text>
                   </Pressable>
                 </View>
 
                 {/* Generate variants */}
                 {options.length > 0 && (
                   <Pressable
-                    style={({ pressed }) => [styles.generateBtn, pressed && { opacity: 0.85 }]}
+                    style={({ pressed }) => [
+                      styles.generateBtn,
+                      pressed && { opacity: 0.85 },
+                    ]}
                     onPress={handleGenerate}
                     disabled={generating}
                   >
                     {generating ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
-                      <Ionicons name="git-branch-outline" size={18} color="#fff" />
+                      <Feather name="git-branch" size={18} color="#fff" />
                     )}
                     <Text style={styles.generateBtnText}>
                       {generating ? "Generating…" : "Generate Variants"}
@@ -376,41 +444,58 @@ export function ProductVariantsScreen({ productId }: Props) {
         ) : (
           <>
             {variantsLoading ? (
-              <SkeletonList count={4} RowComponent={() => <SkeletonListRow lines={2} />} />
+              <SkeletonList
+                count={4}
+                RowComponent={() => <SkeletonListRow lines={2} />}
+              />
             ) : variants.length === 0 ? (
-              <View style={styles.emptyVariants}>
-                <Ionicons name="git-branch-outline" size={48} color={Colors.border} />
-                <Text style={styles.emptyTitle}>No variants yet</Text>
-                <Text style={styles.emptySub}>
-                  Add options and tap "Generate Variants" to create them.
-                </Text>
-                <Pressable style={styles.switchTab} onPress={() => setActiveTab("options")}>
-                  <Text style={styles.switchTabText}>Go to Options</Text>
-                </Pressable>
-              </View>
+              <EmptyState
+                illustration={SwingingIllustration}
+                title="No variants yet"
+                description='Add options and tap "Generate Variants" to create them.'
+                primaryAction={{
+                  label: "Go to Options",
+                  onPress: () => setActiveTab("options"),
+                }}
+              />
             ) : (
               <View style={styles.variantsList}>
-                {variants.map((v) => (
-                  <View key={v.id} style={styles.variantRow}>
+                {variants.map((v, index) => (
+                  <View key={`${v.id}-${index}`} style={styles.variantRow}>
                     <View style={styles.variantInfo}>
                       <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
                       <Text style={styles.variantMeta}>
-                        ₦{Number(v.regularPrice ?? 0).toLocaleString()} · Stock: {v.inventory?.stockQuantity ?? 0}
+                        ₦{Number(v.regularPrice ?? 0).toLocaleString()} · Stock:{" "}
+                        {v.inventory?.stockQuantity ?? 0}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
                     </View>
                     <View style={styles.variantActions}>
                       <Pressable
                         onPress={() => setEditingVariant(v)}
-                        style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.7 }]}
+                        style={({ pressed }) => [
+                          styles.editBtn,
+                          pressed && { opacity: 0.7 },
+                        ]}
                       >
-                        <Ionicons name="create-outline" size={16} color={Colors.primary} />
+                        <Feather
+                          name="edit-2"
+                          size={16}
+                          color={Colors.primary}
+                        />
                       </Pressable>
                       <Pressable
                         onPress={() => handleDeleteVariant(v)}
-                        style={({ pressed }) => [styles.deleteVarBtn, pressed && { opacity: 0.7 }]}
+                        style={({ pressed }) => [
+                          styles.deleteVarBtn,
+                          pressed && { opacity: 0.7 },
+                        ]}
                       >
-                        <Ionicons name="trash-outline" size={16} color={Colors.error} />
+                        <Feather
+                          name="trash-2"
+                          size={16}
+                          color={Colors.error}
+                        />
                       </Pressable>
                     </View>
                   </View>
@@ -429,28 +514,15 @@ export function ProductVariantsScreen({ productId }: Props) {
         variant={editingVariant}
         productId={productId}
       />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  tabBar: {
-    flexDirection: "row",
-    backgroundColor: Colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: 12,
-    alignItems: "center",
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
-  tabActive: { borderBottomColor: Colors.primary },
-  tabText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
-  tabTextActive: { color: Colors.primary },
+  chipsWrap: { marginTop: 12, paddingHorizontal: 16 },
   scroll: { flex: 1 },
   content: { padding: 16 },
   addOptionCard: {
@@ -472,7 +544,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  presetChipActive: { backgroundColor: Colors.primaryLight, borderColor: Colors.primary },
+  presetChipActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
   presetText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
   presetTextActive: { color: Colors.primary },
   addOptionBtn: {
@@ -546,20 +621,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.error,
   },
-  emptyVariants: {
-    paddingTop: 60,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySub: { fontSize: 13, color: Colors.placeholder, textAlign: "center", lineHeight: 19 },
-  switchTab: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-  },
-  switchTabText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

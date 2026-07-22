@@ -1,26 +1,34 @@
 import {
   View,
   Text,
-  StyleSheet,
   Pressable,
+  TextInput,
+  StyleSheet,
   RefreshControl,
-  ActivityIndicator,
   FlatList,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetQuotes } from "../hooks/use-quotes";
 import { useQuoteCountsForTabs } from "../hooks/use-quote-counts";
-import { FilterChips } from "@/shared/ui/filter-chips";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { QuoteRow } from "./quote-row";
 import { CreateQuoteSheet } from "./create-quote-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { Quote, QuoteStatus } from "../types/quote.type";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { useQuotePermissions } from "../hooks/use-quote-permissions";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonInvoiceRow, SkeletonList } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import SittingReadingIllustration from "@/assets/illustrations/sitting-reading.svg";
 
 type Tab = "new" | "in_progress" | "converted" | "archived" | "all";
 
@@ -40,7 +48,10 @@ const TAB_TO_STATUS: Record<Tab, QuoteStatus | undefined> = {
   archived: "archived",
 };
 
-export function QuotesScreen() {
+function QuotesScreenInner() {
+  const { permissions } = useAuthPermissions();
+  const { canCreate: canCreateQuote } = useQuotePermissions(permissions);
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [tab, setTab] = useState<Tab>("new");
   const [search, setSearch] = useState("");
@@ -54,7 +65,7 @@ export function QuotesScreen() {
       storeId: activeStoreId ?? "",
       status: TAB_TO_STATUS[tab],
       search: search.trim() || undefined,
-      limit: 50,
+      limit: 500,
       offset: 0,
       includeArchived: tab === "archived" || tab === "all",
     }),
@@ -88,34 +99,64 @@ export function QuotesScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Quote }) => (
-      <QuoteRow
-        quote={item}
-        onPress={() => router.push(`/(screens)/quotes/${item.id}` as any)}
-      />
+      <RowCard>
+        <QuoteRow
+          quote={item}
+          onPress={() => router.push(`/(screens)/quotes/${item.id}` as any)}
+        />
+      </RowCard>
     ),
     [],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="Quotes"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search by name or email..."
-          onAction={() => setCreateOpen(true)}
+          right={
+            canCreateQuote ? (
+              <Pressable
+                style={styles.headerAddBtn}
+                onPress={() => setCreateOpen(true)}
+              >
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+            ) : undefined
+          }
         />
 
         <View style={styles.tabsWrapper}>
-          <FilterChips chips={chips} value={tab} onChange={setTab} />
+          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} scrollable />
+        </View>
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name or email..."
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <FlatList
           data={isLoading ? [] : quotes}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -133,25 +174,23 @@ export function QuotesScreen() {
             isLoading ? (
               <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
             ) : (
-              <View style={styles.emptyBox}>
-                <Ionicons
-                  name="chatbubble-ellipses-outline"
-                  size={48}
-                  color={Colors.border}
-                />
-                <Text style={styles.emptyTitle}>No quotes found</Text>
-                <Text style={styles.emptySubtitle}>
-                  {search
+              <EmptyState
+                illustration={SittingReadingIllustration}
+                title="No quotes found"
+                description={
+                  search
                     ? "Try a different search"
-                    : "Quote requests will appear here"}
-                </Text>
-                <Pressable
-                  style={styles.createEmptyBtn}
-                  onPress={() => setCreateOpen(true)}
-                >
-                  <Text style={styles.createEmptyBtnText}>Create Quote</Text>
-                </Pressable>
-              </View>
+                    : "Quote requests will appear here"
+                }
+                primaryAction={
+                  canCreateQuote
+                    ? {
+                        label: "Create Quote",
+                        onPress: () => setCreateOpen(true),
+                      }
+                    : undefined
+                }
+              />
             )
           }
         />
@@ -161,51 +200,54 @@ export function QuotesScreen() {
           onClose={() => setCreateOpen(false)}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
   },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: {
+    paddingTop: 4,
     paddingBottom: 40,
   },
   emptyContainer: {
     flex: 1,
   },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-    marginLeft: 16,
-  },
   loadingBox: {
     paddingTop: 80,
     alignItems: "center",
   },
-  emptyBox: {
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
-  createEmptyBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-  },
-  createEmptyBtnText: { fontSize: 14, fontWeight: "600", color: Colors.card },
 });
+
+export function QuotesScreen() {
+  return (
+    <PermissionScreenGate anyOf={["quotes.read"]} name="Quotes">
+      <QuotesScreenInner />
+    </PermissionScreenGate>
+  );
+}

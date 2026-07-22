@@ -1,23 +1,23 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
   FlatList,
   Switch,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect, useMemo } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { PickupLocation } from "../types/pickup-location.type";
+import { useIsTablet } from "@/shared/hooks/use-is-tablet";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const NG_STATES = [
   "ABIA",
@@ -76,6 +76,7 @@ export function PickupLocationSheet({
   onSubmit,
   isSubmitting,
 }: Props) {
+  const isTablet = useIsTablet();
   const { activeStoreId } = useStoreScope();
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
@@ -155,45 +156,35 @@ export function PickupLocationSheet({
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to save pickup location");
+      setError(getApiErrorMessage(e) ?? "Could not save pickup location — please try again.");
     }
   };
 
   const isSubSheetOpen = statePickerOpen || locationPickerOpen;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={() => {
+      onClose={() => {
         if (isSubSheetOpen) {
           setStatePickerOpen(false);
           setLocationPickerOpen(false);
         } else onClose();
       }}
+      keyboardAvoiding
+      padded={false}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <Pressable
-        style={styles.backdrop}
-        onPress={() => {
-          if (isSubSheetOpen) {
-            setStatePickerOpen(false);
-            setLocationPickerOpen(false);
-          } else onClose();
-        }}
-      />
-
       {/* State picker */}
       {statePickerOpen && (
-        <View style={styles.pickerSheet}>
-          <View style={styles.handle} />
+        <View style={styles.branchInner}>
           <View style={styles.header}>
             <Pressable
               onPress={() => setStatePickerOpen(false)}
               hitSlop={8}
               style={styles.backBtn}
             >
-              <Ionicons name="arrow-back" size={20} color={Colors.foreground} />
+              <Feather name="arrow-left" size={20} color={Colors.foreground} />
             </Pressable>
             <Text style={styles.title}>Select State</Text>
             <View style={{ width: 28 }} />
@@ -226,7 +217,7 @@ export function PickupLocationSheet({
                   {s.replace(/_/g, " ")}
                 </Text>
                 {state === s && (
-                  <Ionicons name="checkmark" size={18} color={Colors.primary} />
+                  <Feather name="check" size={18} color={Colors.primary} />
                 )}
               </Pressable>
             )}
@@ -237,15 +228,14 @@ export function PickupLocationSheet({
 
       {/* Location picker */}
       {locationPickerOpen && (
-        <View style={styles.pickerSheet}>
-          <View style={styles.handle} />
+        <View style={styles.branchInner}>
           <View style={styles.header}>
             <Pressable
               onPress={() => setLocationPickerOpen(false)}
               hitSlop={8}
               style={styles.backBtn}
             >
-              <Ionicons name="arrow-back" size={20} color={Colors.foreground} />
+              <Feather name="arrow-left" size={20} color={Colors.foreground} />
             </Pressable>
             <Text style={styles.title}>Select Origin</Text>
             <View style={{ width: 28 }} />
@@ -278,7 +268,7 @@ export function PickupLocationSheet({
                   <Text style={styles.pickerRowSub}>{l.type}</Text>
                 </View>
                 {inventoryLocationId === l.locationId && (
-                  <Ionicons name="checkmark" size={18} color={Colors.primary} />
+                  <Feather name="check" size={18} color={Colors.primary} />
                 )}
               </Pressable>
             )}
@@ -289,17 +279,13 @@ export function PickupLocationSheet({
 
       {/* Main form */}
       {!statePickerOpen && !locationPickerOpen && (
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.sheet}
-        >
-          <View style={styles.handle} />
+        <View style={styles.branchInner}>
           <View style={styles.header}>
             <Text style={styles.title}>
               {mode === "edit" ? "Edit Pickup Location" : "Add Pickup Location"}
             </Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={22} color={Colors.placeholder} />
+              <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
           </View>
 
@@ -327,8 +313,7 @@ export function PickupLocationSheet({
               >
                 {selectedLocation?.name ?? "Select location"}
               </Text>
-              <Ionicons
-                name="chevron-forward"
+              <Feather name="chevron-right"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -369,8 +354,7 @@ export function PickupLocationSheet({
               >
                 {state ? state.replace(/_/g, " ") : "Select state"}
               </Text>
-              <Ionicons
-                name="chevron-forward"
+              <Feather name="chevron-right"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -420,34 +404,14 @@ export function PickupLocationSheet({
 
             <View style={{ height: 40 }} />
           </ScrollView>
-        </KeyboardAvoidingView>
+        </View>
       )}
-    </Modal>
+    </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: Colors.black40 },
-  sheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "92%",
-  },
-  pickerSheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "70%",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: Colors.border,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 12,
-  },
+  branchInner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",
     alignItems: "center",

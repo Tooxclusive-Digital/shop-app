@@ -1,22 +1,23 @@
 import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { useConfirmDispatch } from "../hooks/use-dispatches";
 import { DispatchItemsSheet } from "./dispatch-items-sheet";
 import type { DispatchListItem } from "../types/dispatch.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const STATUS_CONFIG = {
-  pending: { label: "Pending", bg: Colors.warningLight, color: Colors.warning },
+  pending: { label: "Pending", bg: "transparent", color: Colors.warning },
   dispatched: {
     label: "Dispatched",
-    bg: Colors.paidBg,
+    bg: "transparent",
     color: Colors.paidText,
   },
   cancelled: {
     label: "Cancelled",
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   },
 };
@@ -24,7 +25,7 @@ const STATUS_CONFIG = {
 function StatusBadge({ status }: { status: string }) {
   const cfg = STATUS_CONFIG[status as keyof typeof STATUS_CONFIG] ?? {
     label: status,
-    bg: Colors.muted,
+    bg: "transparent",
     color: Colors.placeholder,
   };
   return (
@@ -65,9 +66,7 @@ export function DispatchRow({ dispatch: d }: Props) {
             } catch (e: any) {
               Alert.alert(
                 "Error",
-                e?.response?.data?.error?.message ??
-                  e?.message ??
-                  "Failed to confirm dispatch",
+                getApiErrorMessage(e) ?? "Could not confirm dispatch — please try again.",
               );
             }
           },
@@ -105,7 +104,7 @@ export function DispatchRow({ dispatch: d }: Props) {
               style={styles.itemsBtn}
               onPress={() => setItemsOpen(true)}
             >
-              <Ionicons name="cube-outline" size={13} color={Colors.primary} />
+              <Feather name="box" size={13} color={Colors.primary} />
               <Text style={styles.itemsBtnText}>
                 {d.itemCount ?? 0} item{(d.itemCount ?? 0) !== 1 ? "s" : ""}
               </Text>
@@ -162,9 +161,8 @@ export function DispatchRow({ dispatch: d }: Props) {
 
 const styles = StyleSheet.create({
   row: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: Colors.card,
   },
   info: { gap: 4 },
   topRow: {

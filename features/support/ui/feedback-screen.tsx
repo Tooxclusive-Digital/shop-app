@@ -12,30 +12,34 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const CATEGORIES = [
-  { value: "bug", label: "Bug report", icon: "bug-outline" as const },
-  { value: "feature", label: "Feature request", icon: "bulb-outline" as const },
-  { value: "ux", label: "Design / UX", icon: "color-palette-outline" as const },
+  { value: "bug", label: "Bug report", icon: "alert-triangle" as const },
+  { value: "feature", label: "Feature request", icon: "star" as const },
+  { value: "ux", label: "Design / UX", icon: "layout" as const },
   {
     value: "performance",
     label: "Performance",
-    icon: "speedometer-outline" as const,
+    icon: "activity" as const,
   },
   {
     value: "other",
     label: "Other",
-    icon: "chatbubble-ellipses-outline" as const,
+    icon: "message-circle" as const,
   },
 ];
 
 export function FeedbackScreen() {
+  const contentWidth = useContentWidth();
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
   const { activeStoreId } = useStoreScope();
@@ -65,7 +69,7 @@ export function FeedbackScreen() {
       setSubmitted(true);
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ?? e?.message ?? "Failed to send feedback",
+        getApiErrorMessage(e) ?? "Could not send feedback — please try again.",
       );
     } finally {
       setSubmitting(false);
@@ -75,14 +79,13 @@ export function FeedbackScreen() {
   if (submitted) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Send Feedback" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Send Feedback" />
         <View style={styles.successContainer}>
           <View style={styles.successIcon}>
-            <Ionicons
-              name="checkmark-circle"
-              size={56}
-              color={Colors.primary}
-            />
+            <Feather name="check-circle" size={56} color={Colors.primary} />
           </View>
           <Text style={styles.successTitle}>Feedback sent!</Text>
           <Text style={styles.successSub}>
@@ -103,6 +106,7 @@ export function FeedbackScreen() {
             <Text style={styles.anotherBtnText}>Send another</Text>
           </Pressable>
         </View>
+        </View>
       </SafeAreaView>
     );
   }
@@ -113,7 +117,10 @@ export function FeedbackScreen() {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Send Feedback" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Send Feedback" />
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
@@ -137,7 +144,7 @@ export function FeedbackScreen() {
                 ]}
                 onPress={() => setCategory(c.value)}
               >
-                <Ionicons
+                <Feather
                   name={c.icon}
                   size={20}
                   color={
@@ -157,7 +164,7 @@ export function FeedbackScreen() {
           </View>
 
           {/* Message */}
-          <Text style={styles.label}>Your feedback *</Text>
+          <Text style={styles.label}>Your Feedback *</Text>
           <TextInput
             style={styles.textArea}
             value={message}
@@ -192,7 +199,7 @@ export function FeedbackScreen() {
             {submitting ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Ionicons name="send-outline" size={18} color="#fff" />
+              <Feather name="send" size={18} color="#fff" />
             )}
             <Text style={styles.submitBtnText}>
               {submitting ? "Sending…" : "Send Feedback"}
@@ -201,28 +208,29 @@ export function FeedbackScreen() {
 
           <View style={{ height: 40 }} />
         </ScrollView>
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 8 },
   intro: {
-    fontSize: 14,
-    color: Colors.placeholder,
+    fontSize: 15,
+    color: Colors.foreground,
+    fontWeight: "500",
     lineHeight: 21,
     marginBottom: 8,
   },
   label: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "700",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: Colors.foreground,
     marginTop: 12,
     marginBottom: 8,
   },

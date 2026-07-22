@@ -9,11 +9,12 @@ import {
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useTwoFa } from "../hooks/use-two-fa";
 import { Button } from "@/shared/ui/button";
 import { FormError } from "@/shared/ui/form-error";
 import { Colors } from "@/shared/constants/colors";
+import { HeaderWash } from "@/shared/ui/header-wash";
 
 export default function TwoFaForm() {
   const { token, email } = useLocalSearchParams<{
@@ -44,10 +45,12 @@ export default function TwoFaForm() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.keyboardView}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-    >
+    <View style={styles.root}>
+      <HeaderWash />
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -57,8 +60,8 @@ export default function TwoFaForm() {
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.iconBox}>
-                <Ionicons
-                  name="shield-checkmark"
+                <Feather
+                  name="shield"
                   size={28}
                   color={Colors.primary}
                 />
@@ -88,8 +91,8 @@ export default function TwoFaForm() {
                       !!errors.code && styles.inputError,
                     ]}
                   >
-                    <Ionicons
-                      name="key-outline"
+                    <Feather
+                      name="key"
                       size={18}
                       color={Colors.foregroundMuted}
                     />
@@ -128,8 +131,8 @@ export default function TwoFaForm() {
 
               {resendVisible ? (
                 <View style={styles.successBox}>
-                  <Ionicons
-                    name="checkmark-circle"
+                  <Feather
+                    name="check-circle"
                     size={16}
                     color={Colors.success}
                   />
@@ -153,16 +156,17 @@ export default function TwoFaForm() {
           </View>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: Colors.background },
   keyboardView: { flex: 1 },
   scrollContent: { flexGrow: 1 },
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,

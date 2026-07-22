@@ -8,7 +8,7 @@ import {
   TextInput,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
@@ -16,15 +16,23 @@ import {
   useGetStoreLocations,
 } from "../hooks/use-inventory";
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
-import { FilterChips } from "@/shared/ui/filter-chips";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { SkeletonInventoryRow, SkeletonList } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
 import type {
   InventoryGroupRow,
   InventoryOverviewRow,
 } from "../types/inventory.type";
+import StrollingIllustration from "@/assets/illustrations/strolling.svg";
+import GroovyIllustration from "@/assets/illustrations/groovy.svg";
 
 function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
   const map = new Map<string, InventoryGroupRow>();
@@ -57,12 +65,15 @@ function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
 }
 
 export function InventoryOverviewScreen() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [locationId, setLocationId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [adjustRow, setAdjustRow] = useState<InventoryOverviewRow | null>(null);
+  const { permissions } = useAuthPermissions();
+  const { canAdjust } = useInventoryPermissions(permissions);
 
   const debouncedSearch = useDebounceValue(search, 400);
 
@@ -132,7 +143,7 @@ export function InventoryOverviewScreen() {
     ({ item }: { item: InventoryGroupRow }) => {
       const expanded = expandedIds.has(item.productId);
       return (
-        <View>
+        <RowCard>
           <Pressable
             style={({ pressed }) => [
               styles.groupRow,
@@ -141,8 +152,8 @@ export function InventoryOverviewScreen() {
             onPress={() => toggleExpand(item.productId)}
           >
             <View style={styles.groupLeft}>
-              <Ionicons
-                name={expanded ? "chevron-down" : "chevron-forward"}
+              <Feather
+                name={expanded ? "chevron-down" : "chevron-right"}
                 size={16}
                 color={Colors.placeholder}
               />
@@ -179,6 +190,7 @@ export function InventoryOverviewScreen() {
           {expanded &&
             item.children.map((v, i) => (
               <View key={v.variantId}>
+                <View style={styles.variantSeparator} />
                 <View style={styles.variantRow}>
                   <View style={styles.variantLeft}>
                     <View style={styles.variantIndent} />
@@ -206,22 +218,19 @@ export function InventoryOverviewScreen() {
                         <Text style={styles.stockColValue}>{v.onHand}</Text>
                       </View>
                     </View>
-                    <Pressable
-                      style={styles.adjustBtn}
-                      onPress={() => setAdjustRow(v)}
-                    >
-                      <Text style={styles.adjustBtnText}>Adjust</Text>
-                    </Pressable>
+                    {canAdjust && (
+                      <Pressable
+                        style={styles.adjustBtn}
+                        onPress={() => setAdjustRow(v)}
+                      >
+                        <Text style={styles.adjustBtnText}>Adjust</Text>
+                      </Pressable>
+                    )}
                   </View>
                 </View>
-                {i < item.children.length - 1 && (
-                  <View style={styles.variantSeparator} />
-                )}
               </View>
             ))}
-
-          <View style={styles.separator} />
-        </View>
+        </RowCard>
       );
     },
     [expandedIds, toggleExpand],
@@ -230,8 +239,13 @@ export function InventoryOverviewScreen() {
   if (locationsLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Stock Overview" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Stock Overview" />
+
         <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
+        </View>
       </SafeAreaView>
     );
   }
@@ -239,13 +253,14 @@ export function InventoryOverviewScreen() {
   if (activeLocations.length === 0) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Stock Overview" />
-        <View style={styles.emptyBox}>
-          <Ionicons name="location-outline" size={48} color={Colors.border} />
-          <Text style={styles.emptyTitle}>No active locations</Text>
-          <Text style={styles.emptySubtitle}>
-            Create a warehouse or store location to track inventory
-          </Text>
+        <HeaderWash />
+        <View style={[styles.contentColumn, contentWidth]}>
+          <WashHeader title="Stock Overview" />
+          <EmptyState
+            illustration={StrollingIllustration}
+            title="No active locations"
+            description="Create a warehouse or store location to track inventory"
+          />
         </View>
       </SafeAreaView>
     );
@@ -253,22 +268,26 @@ export function InventoryOverviewScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Stock Overview" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Stock Overview" />
 
       {locationChips.length > 1 && (
         <View style={styles.locationChips}>
-          <FilterChips
-            chips={locationChips}
+          <SegmentedTabs
+            tabs={locationChips}
             value={effectiveLocationId ?? ""}
             onChange={(v) => setLocationId(v)}
+            scrollable
           />
         </View>
       )}
 
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons
-            name="search-outline"
+          <Feather
+            name="search"
             size={16}
             color={Colors.placeholder}
           />
@@ -283,8 +302,8 @@ export function InventoryOverviewScreen() {
           />
           {search.length > 0 && (
             <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Ionicons
-                name="close-circle"
+              <Feather
+                name="x-circle"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -300,8 +319,8 @@ export function InventoryOverviewScreen() {
           </Text>
           {lowStockCount > 0 && (
             <View style={styles.lowStockSummary}>
-              <Ionicons
-                name="warning-outline"
+              <Feather
+                name="alert-triangle"
                 size={12}
                 color={Colors.warning}
               />
@@ -316,15 +335,15 @@ export function InventoryOverviewScreen() {
       {isLoading ? (
         <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
       ) : groupedRows.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Ionicons name="layers-outline" size={48} color={Colors.border} />
-          <Text style={styles.emptyTitle}>No inventory found</Text>
-          <Text style={styles.emptySubtitle}>
-            {search
+        <EmptyState
+          illustration={GroovyIllustration}
+          title="No inventory found"
+          description={
+            search
               ? "Try a different search"
-              : "Products will appear here once stocked"}
-          </Text>
-        </View>
+              : "Products will appear here once stocked"
+          }
+        />
       ) : (
         <SectionList
           sections={[{ title: "", data: groupedRows }]}
@@ -352,28 +371,24 @@ export function InventoryOverviewScreen() {
           locationId={effectiveLocationId}
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  locationChips: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
-  },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  locationChips: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   searchRow: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.muted,
+    backgroundColor: Colors.card,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -407,13 +422,12 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.warning,
   },
-  listContent: { paddingBottom: 40 },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   groupRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: Colors.card,
     gap: 10,
   },
   groupRowPressed: { backgroundColor: Colors.muted },
@@ -448,13 +462,12 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     marginTop: 2,
   },
-  separator: { height: 1, backgroundColor: Colors.borderFaint },
   variantRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.muted,
   },
   variantLeft: { flex: 1, flexDirection: "row", alignItems: "center" },
   variantIndent: { width: 24 },
@@ -476,18 +489,5 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: Colors.borderFaint,
     marginLeft: 40,
-  },
-  emptyBox: {
-    flex: 1,
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
   },
 });

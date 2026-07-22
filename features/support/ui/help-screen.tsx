@@ -11,9 +11,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 
 if (Platform.OS === "android") {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -57,14 +59,14 @@ const FAQS = [
 const CONTACT = [
   {
     label: "Email support",
-    icon: "mail-outline" as const,
+    icon: "mail" as const,
     color: Colors.primary,
     bg: Colors.primaryLight,
-    onPress: () => Linking.openURL("mailto:support@mycenta.com"),
+    onPress: () => Linking.openURL("mailto:support@salescenta.com"),
   },
   {
     label: "WhatsApp",
-    icon: "logo-whatsapp" as const,
+    icon: "message-circle" as const,
     color: "#25D366",
     bg: "#f0fdf4",
     onPress: () => Linking.openURL("https://wa.me/2348000000000"),
@@ -89,7 +91,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
         onPress={toggle}
       >
         <Text style={faqStyles.questionText}>{q}</Text>
-        <Ionicons
+        <Feather
           name={open ? "chevron-up" : "chevron-down"}
           size={18}
           color={Colors.placeholder}
@@ -105,12 +107,16 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 }
 
 export function HelpScreen() {
+  const contentWidth = useContentWidth();
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Help & Support" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Help & Support" />
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
       >
         {/* Contact options */}
@@ -126,11 +132,11 @@ export function HelpScreen() {
                 onPress={c.onPress}
               >
                 <View style={[styles.contactIcon, { backgroundColor: c.bg }]}>
-                  <Ionicons name={c.icon} size={20} color={c.color} />
+                  <Feather name={c.icon} size={20} color={c.color} />
                 </View>
                 <Text style={styles.contactLabel}>{c.label}</Text>
-                <Ionicons
-                  name="chevron-forward"
+                <Feather
+                  name="chevron-right"
                   size={16}
                   color={Colors.subtle}
                 />
@@ -153,20 +159,20 @@ export function HelpScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 10 },
   sectionTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "700",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
+    color: Colors.foreground,
     paddingHorizontal: 4,
     marginTop: 8,
   },

@@ -8,7 +8,7 @@ import {
   Alert,
 } from "react-native";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useGetPickupLocations,
@@ -17,10 +17,18 @@ import {
   useDeletePickupLocation,
 } from "../hooks/use-pickup-locations";
 import { PickupLocationSheet } from "./pickup-location-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useShippingPermissions } from "@/features/shipping/hooks/use-shipping-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
 import type { PickupLocation } from "../types/pickup-location.type";
+import SelfieIllustration from "@/assets/illustrations/selfie.svg";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function PickupRow({
   item,
@@ -29,7 +37,7 @@ function PickupRow({
 }: {
   item: PickupLocation;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 }) {
   return (
     <Pressable
@@ -41,12 +49,7 @@ function PickupRow({
           <Text style={styles.rowName} numberOfLines={1}>
             {item.name}
           </Text>
-          <View
-            style={[
-              styles.statusBadge,
-              { backgroundColor: item.isActive ? Colors.paidBg : Colors.muted },
-            ]}
-          >
+          <View style={styles.statusBadge}>
             <Text
               style={[
                 styles.statusText,
@@ -73,17 +76,23 @@ function PickupRow({
 
       <View style={styles.rowActions}>
         <Pressable style={styles.editBtn} onPress={onEdit} hitSlop={8}>
-          <Ionicons name="create-outline" size={16} color={Colors.primary} />
+          <Feather name="edit-2" size={16} color={Colors.primary} />
         </Pressable>
-        <Pressable style={styles.deleteBtn} onPress={onDelete} hitSlop={8}>
-          <Ionicons name="trash-outline" size={16} color={Colors.error} />
-        </Pressable>
+        {onDelete && (
+          <Pressable style={styles.deleteBtn} onPress={onDelete} hitSlop={8}>
+            <Feather name="trash-2" size={16} color={Colors.error} />
+          </Pressable>
+        )}
       </View>
     </Pressable>
   );
 }
 
 export function PickupLocationsScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canCreate: canCreateShipping, canDelete: canDeleteShipping } =
+    useShippingPermissions(permissions);
+  const contentWidth = useContentWidth();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [mode, setMode] = useState<"create" | "edit">("create");
   const [selected, setSelected] = useState<PickupLocation | null>(null);
@@ -121,7 +130,7 @@ export function PickupLocationsScreen() {
             try {
               await deleteMut.mutateAsync(item.id);
             } catch (e: any) {
-              Alert.alert("Error", e.message ?? "Failed to delete");
+              Alert.alert("Error", getApiErrorMessage(e) ?? "Could not delete — please try again.");
             }
           },
         },
@@ -145,22 +154,33 @@ export function PickupLocationsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: PickupLocation }) => (
-      <PickupRow
-        item={item}
-        onEdit={() => openEdit(item)}
-        onDelete={() => handleDelete(item)}
-      />
+      <RowCard>
+        <PickupRow
+          item={item}
+          onEdit={() => openEdit(item)}
+          onDelete={canDeleteShipping ? () => handleDelete(item) : undefined}
+        />
+      </RowCard>
     ),
-    [],
+    [canDeleteShipping],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Pickup Locations"
-        onAction={openCreate}
-        actionIcon="add"
+        right={
+          canCreateShipping ? (
+            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
+              <Feather name="plus" size={20} color="#fff" />
+            </Pressable>
+          ) : undefined
+        }
       />
+
 
       {isLoading ? (
         <SkeletonList
@@ -172,7 +192,6 @@ export function PickupLocationsScreen() {
           data={locations}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -194,20 +213,16 @@ export function PickupLocationsScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <Ionicons
-                name="location-outline"
-                size={48}
-                color={Colors.border}
-              />
-              <Text style={styles.emptyTitle}>No pickup locations</Text>
-              <Text style={styles.emptySubtitle}>
-                Add a pickup location to enable pickup checkout
-              </Text>
-              <Pressable style={styles.createBtn} onPress={openCreate}>
-                <Text style={styles.createBtnText}>Add Pickup Location</Text>
-              </Pressable>
-            </View>
+            <EmptyState
+              illustration={SelfieIllustration}
+              title="No pickup locations"
+              description="Add a pickup location to enable pickup checkout"
+              primaryAction={
+                canCreateShipping
+                  ? { label: "Add Pickup Location", onPress: openCreate }
+                  : undefined
+              }
+            />
           }
         />
       )}
@@ -220,29 +235,34 @@ export function PickupLocationsScreen() {
         onSubmit={handleSubmit}
         isSubmitting={isSubmitting}
       />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  listContent: { paddingBottom: 40 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
   },
   countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
-  separator: { height: 1, backgroundColor: Colors.borderFaint },
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: Colors.card,
     gap: 12,
   },
   rowPressed: { backgroundColor: Colors.muted },
@@ -285,25 +305,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyBox: {
-    flex: 1,
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
-  createBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-  },
-  createBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

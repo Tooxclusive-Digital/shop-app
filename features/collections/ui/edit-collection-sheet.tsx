@@ -11,7 +11,7 @@ import {
   Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import {
   useUpdateCollection,
   useGetCollections,
@@ -19,6 +19,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -71,7 +72,7 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
       } as any);
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to update collection");
+      setError(getApiErrorMessage(e) ?? "Could not update collection — please try again.");
     }
   };
 
@@ -108,8 +109,8 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
                 hitSlop={8}
                 style={styles.backBtn}
               >
-                <Ionicons
-                  name="arrow-back"
+                <Feather
+                  name="arrow-left"
                   size={20}
                   color={Colors.foreground}
                 />
@@ -145,8 +146,8 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
                     No parent
                   </Text>
                   {!parentId && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather
+                      name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -173,8 +174,8 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
                     {item.name}
                   </Text>
                   {parentId === item.id && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather
+                      name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -190,7 +191,7 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
             <View style={styles.header}>
               <Text style={styles.title}>Edit Collection</Text>
               <Pressable onPress={onClose} hitSlop={8}>
-                <Ionicons name="close" size={22} color={Colors.placeholder} />
+                <Feather name="x" size={22} color={Colors.placeholder} />
               </Pressable>
             </View>
 
@@ -264,8 +265,8 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
                 >
                   {selectedParent ? selectedParent.name : "No parent"}
                 </Text>
-                <Ionicons
-                  name="chevron-forward"
+                <Feather
+                  name="chevron-right"
                   size={16}
                   color={Colors.placeholder}
                 />

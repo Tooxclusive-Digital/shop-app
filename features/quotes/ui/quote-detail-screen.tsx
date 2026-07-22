@@ -5,14 +5,13 @@ import {
   StyleSheet,
   Pressable,
   Alert,
-  ActivityIndicator,
   Image,
   RefreshControl,
   TextInput,
 } from "react-native";
 import { useState, useCallback } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useGetQuote,
@@ -20,13 +19,17 @@ import {
   useUpdateQuoteItems,
   useRemoveQuoteItems,
   useConvertQuoteToOrder,
-  useAddQuoteItems,
   useDownloadQuotePdf,
 } from "../hooks/use-quotes";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { QUOTE_STATUS_CONFIG } from "../constants/quote-status";
 import { Colors } from "@/shared/constants/colors";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { ConvertQuoteSheet } from "./convert-quote-sheet";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import { AddQuoteItemsSheet } from "./add-quote-items-sheet";
 import * as Linking from "expo-linking";
 import type { QuoteStatus, QuoteItem } from "../types/quote.type";
@@ -37,11 +40,12 @@ import {
   SkeletonList,
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
     label: status,
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   };
   return (
@@ -59,6 +63,7 @@ const STATUSES: { label: string; value: QuoteStatus }[] = [
 ];
 
 export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const { data: quote, isLoading, refetch } = useGetQuote(quoteId);
   const updateStatus = useUpdateQuoteStatus();
@@ -68,6 +73,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const downloadPdf = useDownloadQuotePdf();
 
   const [convertOpen, setConvertOpen] = useState(false);
+  const { permissions } = useAuthPermissions();
+  const { canConvert } = useQuotePermissions(permissions);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
   const [editingQty, setEditingQty] = useState<{
     id: string;
@@ -78,51 +85,13 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     refetch();
   }, [refetch]);
 
-  if (isLoading) {
-    return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: Colors.background }}
-        edges={["top"]}
-      >
-        <View style={styles.header}>
-          <View style={styles.backBtn} />
-          <View style={styles.headerCenter}>
-            <SkeletonBox height={18} width={120} borderRadius={6} />
-            <SkeletonBox height={22} width={64} borderRadius={6} />
-          </View>
-        </View>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <SkeletonDetailCard rows={4} />
-          <SkeletonDetailCard rows={2} />
-          <View style={styles.card}>
-            <SkeletonBox height={15} width="35%" style={{ marginBottom: 8 }} />
-            <SkeletonList
-              count={3}
-              RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
-            />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (!quote) {
-    return (
-      <View style={styles.loadingBox}>
-        <Text style={styles.errorText}>Quote not found.</Text>
-      </View>
-    );
-  }
-
-  const isConverted = quote.status === "converted";
-  const isArchived = quote.status === "archived";
+  const isConverted = quote?.status === "converted";
+  const isArchived = quote?.status === "archived";
   const isLocked = isConverted || isArchived;
-  const hasOrder = !!quote.convertedOrderId;
+  const hasOrder = !!quote?.convertedOrderId;
 
   const handleStatusChange = (status: QuoteStatus) => {
+    if (!quote) return;
     updateStatus.mutate({ id: quote.id, status });
   };
 
@@ -153,7 +122,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       const result = await downloadPdf.mutateAsync({ quoteId });
       if (result.pdfUrl) await Linking.openURL(result.pdfUrl);
     } catch (e: any) {
-      Alert.alert("Error", e.message ?? "Failed to generate PDF");
+      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not generate PDF — please try again.");
     }
   };
 
@@ -163,67 +132,83 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       setConvertOpen(false);
       router.push(`/orders/${res.orderId}` as any);
     } catch (e: any) {
-      Alert.alert("Error", e.message ?? "Failed to convert quote");
+      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
     }
   };
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: Colors.background }}
-      edges={["top"]}
-    >
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={22} color={Colors.foreground} />
-          </Pressable>
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>
-              {quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote"}
-            </Text>
-            <StatusBadge status={quote.status} />
-          </View>
-          <Pressable
-            hitSlop={8}
-            style={styles.moreBtn}
-            onPress={() => {
-              const opts: string[] = [];
-              if (!isLocked) opts.push("Add Items");
-              if (hasOrder) opts.push("Open Order");
-              if (!isLocked && !hasOrder) opts.push("Create Order");
-              opts.push("Download PDF");
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={quote ? (quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote") : ""}
+          right={
+            quote ? (
+              <Pressable
+                hitSlop={8}
+                style={styles.roundBackBtn}
+                onPress={() => {
+                  const opts: string[] = [];
+                  if (!isLocked) opts.push("Add Items");
+                  if (hasOrder) opts.push("Open Order");
+                  if (!isLocked && !hasOrder) opts.push("Create Order");
+                  opts.push("Download PDF");
 
-              Alert.alert(
-                quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote",
-                "Choose an action",
-                [
-                  ...opts.map((label) => ({
-                    text: label,
-                    onPress: () => {
-                      if (label === "Add Items") setAddItemsOpen(true);
-                      if (label === "Open Order")
-                        router.push(`/orders/${quote.convertedOrderId}` as any);
-                      if (label === "Create Order") setConvertOpen(true);
-                      if (label === "Download PDF") handleDownloadPdf();
-                    },
-                  })),
-                  { text: "Cancel", style: "cancel" },
-                ],
-              );
-            }}
+                  Alert.alert(
+                    quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote",
+                    "Choose an action",
+                    [
+                      ...opts.map((label) => ({
+                        text: label,
+                        onPress: () => {
+                          if (label === "Add Items") setAddItemsOpen(true);
+                          if (label === "Open Order")
+                            router.push(
+                              `/orders/${quote.convertedOrderId}` as any,
+                            );
+                          if (label === "Create Order") setConvertOpen(true);
+                          if (label === "Download PDF") handleDownloadPdf();
+                        },
+                      })),
+                      { text: "Cancel", style: "cancel" },
+                    ],
+                  );
+                }}
+              >
+                <Feather
+                  name="more-horizontal"
+                  size={20}
+                  color={Colors.foreground}
+                />
+              </Pressable>
+            ) : undefined
+          }
+        />
+
+        {isLoading ? (
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
           >
-            <Ionicons
-              name="ellipsis-horizontal"
-              size={20}
-              color={Colors.foreground}
-            />
-          </Pressable>
-        </View>
+            <SkeletonDetailCard rows={4} />
+            <SkeletonDetailCard rows={2} />
+            <View style={styles.card}>
+              <SkeletonBox height={15} width="35%" style={{ marginBottom: 8 }} />
+              <SkeletonList
+                count={3}
+                bare
+                RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
+              />
+            </View>
+          </ScrollView>
+        ) : !quote ? (
+          <View style={styles.loadingBox}>
+            <Text style={styles.errorText}>Quote not found.</Text>
+          </View>
+        ) : (
+          <>
 
         <ScrollView
           style={styles.scroll}
@@ -314,7 +299,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                   style={styles.addItemBtn}
                   onPress={() => setAddItemsOpen(true)}
                 >
-                  <Ionicons name="add" size={16} color={Colors.primary} />
+                  <Feather name="plus" size={16} color={Colors.primary} />
                   <Text style={styles.addItemText}>Add</Text>
                 </Pressable>
               )}
@@ -339,8 +324,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                       />
                     ) : (
                       <View style={styles.itemImagePlaceholder}>
-                        <Ionicons
-                          name="cube-outline"
+                        <Feather
+                          name="box"
                           size={18}
                           color={Colors.subtle}
                         />
@@ -379,8 +364,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                               })
                             }
                           >
-                            <Ionicons
-                              name="remove"
+                            <Feather
+                              name="minus"
                               size={14}
                               color={Colors.primary}
                             />
@@ -430,8 +415,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                               })
                             }
                           >
-                            <Ionicons
-                              name="add"
+                            <Feather
+                              name="plus"
                               size={14}
                               color={Colors.primary}
                             />
@@ -442,8 +427,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                             onPress={() => handleRemoveItem(item.id)}
                             style={styles.removeBtn}
                           >
-                            <Ionicons
-                              name="trash-outline"
+                            <Feather
+                              name="trash-2"
                               size={16}
                               color={Colors.error}
                             />
@@ -464,21 +449,21 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
           </View>
 
           {/* Convert hint */}
-          {!hasOrder && !isLocked && (
+          {!hasOrder && !isLocked && canConvert && (
             <Pressable
               style={styles.convertHint}
               onPress={() => setConvertOpen(true)}
             >
-              <Ionicons
-                name="swap-horizontal-outline"
+              <Feather
+                name="repeat"
                 size={16}
                 color={Colors.primary}
               />
               <Text style={styles.convertHintText}>
                 Tap to convert this quote into an order
               </Text>
-              <Ionicons
-                name="chevron-forward"
+              <Feather
+                name="chevron-right"
                 size={14}
                 color={Colors.primary}
               />
@@ -486,7 +471,9 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
           )}
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+            </ScrollView>
+          </>
+        )}
 
         <ConvertQuoteSheet
           open={convertOpen}
@@ -501,34 +488,25 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
           quoteId={quoteId}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
   errorText: { fontSize: 14, color: Colors.placeholder },
-  header: {
-    flexDirection: "row",
+  roundBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#ffffff",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: Colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    gap: 12,
+    justifyContent: "center",
   },
-  backBtn: { padding: 4 },
-  headerCenter: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flexWrap: "wrap",
-  },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
-  moreBtn: { padding: 4 },
   scroll: { flex: 1 },
   scrollContent: { padding: 12, gap: 12 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },

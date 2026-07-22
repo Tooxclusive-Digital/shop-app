@@ -3,8 +3,7 @@ import {
   Text,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
-  SectionList,
+  FlatList,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,10 +11,14 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetPayments } from "../hooks/use-payments";
 import { PaymentRow } from "./payment-row";
 import { PaymentDetailSheet } from "./payment-detail-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import DancingIllustration from "@/assets/illustrations/dancing.svg";
 
 type Section = { title: string; data: Payment[] };
 
@@ -63,6 +66,7 @@ function groupIntoSections(payments: Payment[]): Section[] {
 }
 
 export function PaymentsScreen() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
@@ -81,20 +85,23 @@ export function PaymentsScreen() {
     setRefreshing(false);
   }, [refetch]);
 
-  const renderItem = useCallback(
-    ({ item }: { item: Payment }) => (
-      <PaymentRow payment={item} onPress={() => setSelectedPayment(item)} />
-    ),
-    [],
-  );
-
-  const renderSectionHeader = useCallback(
-    ({ section }: { section: Section }) => (
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{section.title}</Text>
-        <Text style={styles.sectionCount}>
-          {section.data.length} payment{section.data.length !== 1 ? "s" : ""}
-        </Text>
+  const renderSection = useCallback(
+    ({ item: section }: { item: Section }) => (
+      <View style={styles.listCard}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <Text style={styles.sectionCount}>
+            {section.data.length} payment{section.data.length !== 1 ? "s" : ""}
+          </Text>
+        </View>
+        {section.data.map((payment, index) => (
+          <PaymentRow
+            key={payment.id}
+            payment={payment}
+            onPress={() => setSelectedPayment(payment)}
+            showDivider={index > 0}
+          />
+        ))}
       </View>
     ),
     [],
@@ -102,8 +109,11 @@ export function PaymentsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader title="Payments Received" />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Payments Received" />
 
         {isLoading ? (
           <SkeletonList
@@ -111,19 +121,17 @@ export function PaymentsScreen() {
             RowComponent={() => <SkeletonListRow lines={3} />}
           />
         ) : payments.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>No payments found</Text>
-            <Text style={styles.emptySubtitle}>
-              Payments will appear here once recorded
-            </Text>
-          </View>
+          <EmptyState
+            illustration={DancingIllustration}
+            title="No payments found"
+            description="Payments will appear here once recorded"
+          />
         ) : (
-          <SectionList
-            sections={sections}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            renderSectionHeader={renderSectionHeader}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+          <FlatList
+            data={sections}
+            keyExtractor={(section) => section.title}
+            renderItem={renderSection}
+            ItemSeparatorComponent={() => <View style={styles.sectionGap} />}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -133,7 +141,6 @@ export function PaymentsScreen() {
             }
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
-            stickySectionHeadersEnabled
             ListFooterComponent={
               <View style={styles.endRow}>
                 <Text style={styles.endText}>
@@ -151,41 +158,40 @@ export function PaymentsScreen() {
           payment={selectedPayment}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  listContent: { paddingBottom: 40 },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
+  sectionGap: { height: 14 },
+  listCard: {
+    marginHorizontal: 16,
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+    overflow: "hidden",
+  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    backgroundColor: Colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+    backgroundColor: Colors.card,
   },
   sectionTitle: {
     fontSize: 12,
     fontWeight: "700",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   sectionCount: { fontSize: 11, color: Colors.subtle },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-    marginLeft: 16,
-  },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyBox: { flex: 1, paddingTop: 80, alignItems: "center", gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: { fontSize: 13, color: Colors.placeholder },
   endRow: { paddingVertical: 20, alignItems: "center" },
   endText: { fontSize: 12, color: Colors.placeholder },
 });

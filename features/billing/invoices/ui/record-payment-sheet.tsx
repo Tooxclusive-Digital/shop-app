@@ -1,24 +1,23 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useRecordInvoicePayment } from "../hooks/use-invoices";
 import { Button } from "@/shared/ui/button";
 import { FormError } from "@/shared/ui/form-error";
 import { Colors } from "@/shared/constants/colors";
 import { minorToMajor } from "../utils/invoice.utils";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const schema = z.object({
   method: z.enum(["bank_transfer", "cash", "card_manual", "other"]),
@@ -92,27 +91,23 @@ export function RecordPaymentSheet({
         handleClose,
       );
     } catch (e: any) {
-      setError(e.message ?? "Failed to record payment");
+      setError(getApiErrorMessage(e) ?? "Could not record payment — please try again.");
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={handleClose}
+      onClose={handleClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "85%" }}
     >
-      <Pressable style={styles.backdrop} onPress={handleClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Record Payment</Text>
           <Pressable onPress={handleClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -198,8 +193,7 @@ export function RecordPaymentSheet({
 
           <View style={{ height: 20 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

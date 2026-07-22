@@ -1,5 +1,5 @@
 import { View, Pressable, StyleSheet, Image, Text } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { StoreSwitcher } from "@/shared/ui/store-switcher";
@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../constants/colors";
 import { useGetProfile } from "@/features/settings/profile/hooks/use-profile";
 import { useGetUnreadCount } from "@/features/notifications/hooks/use-notifications";
-import { usePOSStore } from "@/shared/store/pos-store";
 
 function AvatarButton({
   avatarUrl,
@@ -38,12 +37,12 @@ function AvatarButton({
 
 type HeaderProps = {
   title?: string;
+  transparent?: boolean;
 };
 
-export function Header({ title }: HeaderProps) {
+export function Header({ transparent }: HeaderProps) {
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { stores } = useStores();
-  const { setMode } = usePOSStore();
   const insets = useSafeAreaInsets();
   const { data: profile } = useGetProfile();
   const { data: unreadData } = useGetUnreadCount();
@@ -60,13 +59,15 @@ export function Header({ title }: HeaderProps) {
   // cache-busting needed since the URL itself changes on each upload.
   const avatarUrl = profile?.avatar ?? null;
 
-  const switchToPOS = async () => {
-    await setMode("pos");
-    router.replace("/(pos)");
-  };
 
   return (
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.header,
+        { paddingTop: insets.top + 8 },
+        transparent && styles.headerTransparent,
+      ]}
+    >
       {/* Left — store switcher */}
       <StoreSwitcher
         stores={stores}
@@ -77,23 +78,11 @@ export function Header({ title }: HeaderProps) {
       {/* Right — avatar + notifications */}
       <View style={styles.right}>
         <Pressable
-          onPress={switchToPOS}
-          style={({ pressed }) => [styles.posBtn, pressed && { opacity: 0.7 }]}
-        >
-          <Ionicons
-            name="storefront-outline"
-            size={16}
-            color={Colors.primary}
-          />
-          <Text style={styles.posBtnText}>POS</Text>
-        </Pressable>
-        <Pressable
           onPress={() => router.push("/(screens)/notifications" as any)}
         >
           <View>
-            <Ionicons
-              name="notifications-outline"
-              size={24}
+            <Feather name="bell"
+              size={26}
               color={Colors.foreground}
             />
             {unreadCount > 0 && (
@@ -126,6 +115,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+  },
+  headerTransparent: {
+    backgroundColor: "transparent",
+    borderBottomWidth: 0,
   },
   right: {
     flexDirection: "row",
@@ -181,19 +174,5 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     color: "#fff",
-  },
-  posBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 20,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  posBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: Colors.primary,
   },
 });

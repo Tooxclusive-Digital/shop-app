@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { useState, useEffect } from "react";
 import { router } from "expo-router";
-import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
+import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useManualOrders } from "../hooks/use-manual-orders";
 import { useAuthStore } from "@/shared/store/auth-store";
@@ -17,7 +17,9 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
-import { useBillingSummary } from "@/features/subscriptions/hooks/use-billing-summary";
+import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type ChannelValue =
   | "manual"
@@ -44,36 +46,85 @@ type ChannelOption = {
 };
 
 const CHANNEL_OPTIONS: ChannelOption[] = [
-  { value: "manual",    label: "Walk-in",   icon: { type: "ionicon", name: "storefront-outline", color: "#6366f1" } },
-  { value: "whatsapp",  label: "WhatsApp",  icon: { type: "fa5",     name: "whatsapp",           color: "#25d366" } },
-  { value: "instagram", label: "Instagram", icon: { type: "fa5",     name: "instagram",          color: "#e1306c" } },
-  { value: "facebook",  label: "Facebook",  icon: { type: "fa5",     name: "facebook",           color: "#1877f2" } },
-  { value: "tiktok",    label: "TikTok",    icon: { type: "image", uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-5275-7010-b00c-c1a2c8e8ae8d-tiktok_3621450.png" } },
-  { value: "chowdeck",  label: "Chowdeck",  icon: { type: "image", uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-f372-70b0-9589-593ac589e774-PMuBVFDy_400x400-removebg-preview.png" } },
-  { value: "glovo",     label: "Glovo",     icon: { type: "image", uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee1-1c01-77a3-bf28-ad7e2b3d8718-79e17f236280471.Y3JvcCwxMjczLDk5NSwyNzQsMA-removebg-preview.png" } },
-  { value: "jumia",     label: "Jumia",     icon: { type: "image", uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-1a58-7105-842c-c45a1b0e3a87-Jumia_Group-Logo.png" } },
-  { value: "konga",     label: "Konga",     icon: { type: "image", uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-794d-7810-8c6a-52738dd9c9ca-Konga-Logo-1000-x-700-removebg-preview.png" } },
-  { value: "amazon",    label: "Amazon",    icon: { type: "fa5",     name: "amazon",             color: "#ff9900" } },
+  {
+    value: "manual",
+    label: "Walk-in",
+    icon: { type: "ionicon", name: "shopping-bag", color: "#6366f1" },
+  },
+  {
+    value: "whatsapp",
+    label: "WhatsApp",
+    icon: { type: "fa5", name: "whatsapp", color: "#25d366" },
+  },
+  {
+    value: "instagram",
+    label: "Instagram",
+    icon: { type: "fa5", name: "instagram", color: "#e1306c" },
+  },
+  {
+    value: "facebook",
+    label: "Facebook",
+    icon: { type: "fa5", name: "facebook", color: "#1877f2" },
+  },
+  {
+    value: "tiktok",
+    label: "TikTok",
+    icon: {
+      type: "image",
+      uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-5275-7010-b00c-c1a2c8e8ae8d-tiktok_3621450.png",
+    },
+  },
+  {
+    value: "chowdeck",
+    label: "Chowdeck",
+    icon: {
+      type: "image",
+      uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1edf-f372-70b0-9589-593ac589e774-PMuBVFDy_400x400-removebg-preview.png",
+    },
+  },
+  {
+    value: "glovo",
+    label: "Glovo",
+    icon: {
+      type: "image",
+      uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee1-1c01-77a3-bf28-ad7e2b3d8718-79e17f236280471.Y3JvcCwxMjczLDk5NSwyNzQsMA-removebg-preview.png",
+    },
+  },
+  {
+    value: "jumia",
+    label: "Jumia",
+    icon: {
+      type: "image",
+      uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-1a58-7105-842c-c45a1b0e3a87-Jumia_Group-Logo.png",
+    },
+  },
+  {
+    value: "konga",
+    label: "Konga",
+    icon: {
+      type: "image",
+      uri: "https://centa-hr.s3.eu-west-3.amazonaws.com/companies/019b40f4-a8f1-7b26-84d0-45069767fa8c/stores/019b40f5-7fce-7d21-b580-8724aa347d2b/media/files/tmp/019f1ee0-794d-7810-8c6a-52738dd9c9ca-Konga-Logo-1000-x-700-removebg-preview.png",
+    },
+  },
+  {
+    value: "amazon",
+    label: "Amazon",
+    icon: { type: "fa5", name: "amazon", color: "#ff9900" },
+  },
 ];
 
-function ChannelIconView({ icon, selected }: { icon: ChannelIcon; selected: boolean }) {
+function ChannelIconView({
+  icon,
+  selected,
+}: {
+  icon: ChannelIcon;
+  selected: boolean;
+}) {
   if (icon.type === "ionicon") {
-    return (
-      <Ionicons
-        name={icon.name as any}
-        size={26}
-        color={icon.color}
-      />
-    );
+    return <Feather name={icon.name as any} size={26} color={icon.color} />;
   }
   if (icon.type === "fa5") {
-    return (
-      <FontAwesome5
-        name={icon.name}
-        size={24}
-        color={icon.color}
-      />
-    );
+    return <FontAwesome5 name={icon.name} size={24} color={icon.color} />;
   }
   if (icon.type === "image") {
     return (
@@ -92,8 +143,16 @@ function ChannelIconView({ icon, selected }: { icon: ChannelIcon; selected: bool
 }
 
 const FULFILLMENT_MODELS = [
-  { label: "Payment First", value: "payment_first", desc: "Client pays first, then you fulfil." },
-  { label: "Stock First",   value: "stock_first",   desc: "Stock must be available before payment." },
+  {
+    label: "Payment First",
+    value: "payment_first",
+    desc: "Client pays first, then you fulfil.",
+  },
+  {
+    label: "Stock First",
+    value: "stock_first",
+    desc: "Stock must be available before payment.",
+  },
 ];
 
 export function CreateManualOrderSheet({
@@ -107,12 +166,16 @@ export function CreateManualOrderSheet({
   const { session } = useAuthStore();
   const axios = useAxiosAuth();
   const { createManualOrder } = useManualOrders();
-  const { data: billingSummary } = useBillingSummary();
-  const isCustomPlan = billingSummary?.subscription?.plan.name === "Custom";
+  const { data: mySubscription } = useMySubscription();
+  const isCustomPlan = mySubscription?.plan.name === "Custom";
 
   const [channel, setChannel] = useState<ChannelValue>("manual");
-  const [fulfillmentModel, setFulfillmentModel] = useState<"payment_first" | "stock_first">("stock_first");
+  const [fulfillmentModel, setFulfillmentModel] = useState<
+    "payment_first" | "stock_first"
+  >("stock_first");
   const [locationId, setLocationId] = useState<string | null>(null);
+  // Sensible defaults are pre-picked — most merchants never need these.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [skipDraft, setSkipDraft] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locationSet, setLocationSet] = useState(false);
@@ -173,20 +236,22 @@ export function CreateManualOrderSheet({
       onClose();
       router.push(`/orders/${orderId}` as any);
     } catch (e: any) {
-      setError(e.message ?? "Failed to create order");
+      setError(getApiErrorMessage(e) ?? "Could not create order — please try again.");
     }
   };
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-
-        <View style={styles.sheetHeader}>
+    <SheetModal
+      visible={open}
+      onClose={onClose}
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "90%" }}
+    >
+<View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>Create Order</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -199,12 +264,18 @@ export function CreateManualOrderSheet({
               return (
                 <Pressable
                   key={opt.value}
-                  style={[styles.channelCell, selected && styles.channelCellActive]}
+                  style={[
+                    styles.channelCell,
+                    selected && styles.channelCellActive,
+                  ]}
                   onPress={() => setChannel(opt.value)}
                 >
                   <ChannelIconView icon={opt.icon} selected={selected} />
                   <Text
-                    style={[styles.channelLabel, selected && styles.channelLabelActive]}
+                    style={[
+                      styles.channelLabel,
+                      selected && styles.channelLabelActive,
+                    ]}
                     numberOfLines={1}
                   >
                     {opt.label}
@@ -214,23 +285,54 @@ export function CreateManualOrderSheet({
             })}
           </View>
 
+          {/* More options: pre-defaulted plumbing most merchants never touch */}
+          <Pressable
+            style={styles.moreToggle}
+            onPress={() => setMoreOpen((v) => !v)}
+          >
+            <Text style={styles.moreToggleText}>More options</Text>
+            <Text style={styles.moreToggleSummary} numberOfLines={1}>
+              {locations.find((l) => l.locationId === locationId)?.name ?? ""}
+            </Text>
+            <Feather
+              name={moreOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.placeholder}
+            />
+          </Pressable>
+
+          {moreOpen && (
+          <>
           {/* Fulfillment model — Custom plan only */}
           {isCustomPlan && (
             <>
-              <Text style={styles.label}>Fulfillment Model</Text>
+              <Text style={styles.label}>How orders are fulfilled</Text>
               <View style={styles.modelGroup}>
                 {FULFILLMENT_MODELS.map((m) => (
                   <Pressable
                     key={m.value}
-                    style={[styles.modelOption, fulfillmentModel === m.value && styles.modelOptionActive]}
+                    style={[
+                      styles.modelOption,
+                      fulfillmentModel === m.value && styles.modelOptionActive,
+                    ]}
                     onPress={() => setFulfillmentModel(m.value as any)}
                   >
                     <View style={styles.modelRow}>
-                      <Text style={[styles.modelLabel, fulfillmentModel === m.value && styles.modelLabelActive]}>
+                      <Text
+                        style={[
+                          styles.modelLabel,
+                          fulfillmentModel === m.value &&
+                            styles.modelLabelActive,
+                        ]}
+                      >
                         {m.label}
                       </Text>
                       {fulfillmentModel === m.value && (
-                        <Ionicons name="checkmark-circle" size={16} color={Colors.primary} />
+                        <Feather
+                          name="check-circle"
+                          size={16}
+                          color={Colors.primary}
+                        />
                       )}
                     </View>
                     <Text style={styles.modelDesc}>{m.desc}</Text>
@@ -241,28 +343,42 @@ export function CreateManualOrderSheet({
           )}
 
           {/* Location */}
-          <Text style={styles.label}>Origin Location</Text>
+          <Text style={styles.label}>Fulfil from location</Text>
           <View style={styles.locationGroup}>
             {locations.length === 0 ? (
-              <Text style={styles.noLocations}>No locations found for this store.</Text>
+              <Text style={styles.noLocations}>
+                No locations found for this store.
+              </Text>
             ) : (
               locations.map((loc) => {
                 const isSelected = locationId === loc.locationId;
                 return (
                   <Pressable
                     key={loc.locationId}
-                    style={[styles.modelOption, isSelected && styles.modelOptionActive]}
+                    style={[
+                      styles.modelOption,
+                      isSelected && styles.modelOptionActive,
+                    ]}
                     onPress={() => setLocationId(loc.locationId)}
                   >
                     <View style={styles.modelRow}>
                       <View>
-                        <Text style={[styles.modelLabel, isSelected && styles.modelLabelActive]}>
+                        <Text
+                          style={[
+                            styles.modelLabel,
+                            isSelected && styles.modelLabelActive,
+                          ]}
+                        >
                           {loc.name}
                         </Text>
                         <Text style={styles.modelDesc}>{loc.type}</Text>
                       </View>
                       {isSelected && (
-                        <Ionicons name="checkmark-circle" size={16} color={Colors.primary} />
+                        <Feather
+                          name="check-circle"
+                          size={16}
+                          color={Colors.primary}
+                        />
                       )}
                     </View>
                   </Pressable>
@@ -272,15 +388,24 @@ export function CreateManualOrderSheet({
           </View>
 
           {/* Skip draft */}
-          <Pressable style={styles.checkRow} onPress={() => setSkipDraft(!skipDraft)}>
+          <Pressable
+            style={styles.checkRow}
+            onPress={() => setSkipDraft(!skipDraft)}
+          >
             <View style={[styles.checkbox, skipDraft && styles.checkboxActive]}>
-              {skipDraft && <Ionicons name="checkmark" size={12} color="#fff" />}
+              {skipDraft && (
+                <Feather name="check" size={12} color="#fff" />
+              )}
             </View>
             <View style={styles.checkContent}>
-              <Text style={styles.checkLabel}>Ready to invoice</Text>
-              <Text style={styles.checkDesc}>Skip draft and immediately create an invoice.</Text>
+              <Text style={styles.checkLabel}>Invoice straight away</Text>
+              <Text style={styles.checkDesc}>
+                Skip the draft stage and create the invoice immediately.
+              </Text>
             </View>
           </Pressable>
+          </>
+          )}
 
           {error && (
             <View style={styles.errorBox}>
@@ -288,18 +413,44 @@ export function CreateManualOrderSheet({
             </View>
           )}
 
-          <Button onPress={handleCreate} loading={createManualOrder.isPending} style={styles.submitBtn}>
+          <Button
+            onPress={handleCreate}
+            loading={createManualOrder.isPending}
+            style={styles.submitBtn}
+          >
             Create Order
           </Button>
 
           <View style={{ height: 20 }} />
         </ScrollView>
-      </View>
-    </Modal>
+      </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
+  moreToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+  },
+  moreToggleText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
+  moreToggleSummary: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: 12,
+    color: Colors.placeholder,
+  },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,
@@ -427,7 +578,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  checkboxActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
   checkContent: { flex: 1 },
   checkLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   checkDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },

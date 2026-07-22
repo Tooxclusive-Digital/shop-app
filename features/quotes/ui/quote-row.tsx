@@ -7,7 +7,7 @@ import { FormattedDate } from "@/shared/utils/format-date";
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
     label: status,
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   };
   return (
@@ -59,8 +59,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 12,
   },

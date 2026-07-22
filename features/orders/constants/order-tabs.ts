@@ -37,40 +37,45 @@ export const ORDER_STATUS_CONFIG: Record<
   string,
   { label: string; bg: string; color: string }
 > = {
-  paid: { label: "Paid", bg: Colors.paidBg, color: Colors.paidText },
+  paid: { label: "Paid", bg: "transparent", color: Colors.paidText },
   fulfilled: {
     label: "Fulfilled",
-    bg: Colors.fulfilledBg,
+    bg: "transparent",
     color: Colors.fulfilledText,
   },
   awaiting_dispatch: {
     label: "Dispatching",
-    bg: Colors.pendingBg,
+    bg: "transparent",
     color: Colors.pendingText,
   },
   lay_buy: {
     label: "Lay-buy",
-    bg: Colors.pendingBg,
+    bg: "transparent",
     color: Colors.pendingText,
   },
   refunded: {
     label: "Refunded",
-    bg: Colors.refundedBg,
+    bg: "transparent",
     color: Colors.refundedText,
   },
   cancelled: {
     label: "Cancelled",
-    bg: Colors.cancelledBg,
-    color: Colors.cancelledText,
+    bg: "transparent",
+    color: Colors.error,
   },
   pending_payment: {
-    label: "Pending Payment",
-    bg: Colors.pendingBg,
+    label: "Awaiting Payment",
+    bg: "transparent",
+    color: Colors.pendingText,
+  },
+  pending_whatsapp: {
+    label: "Awaiting Confirmation",
+    bg: "transparent",
     color: Colors.pendingText,
   },
   draft: {
     label: "Draft",
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   },
 };

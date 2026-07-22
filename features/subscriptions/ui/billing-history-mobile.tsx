@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { format, parseISO } from "date-fns";
 import type {
@@ -69,8 +69,7 @@ export function BillingHistoryMobile({ topups, invoices }: Props) {
                 },
               ]}
             >
-              <Ionicons
-                name={item.type === "credits" ? "flash" : "card-outline"}
+              <Feather name={item.type === "credits" ? "zap" : "credit-card"}
                 size={14}
                 color={
                   item.type === "credits" ? Colors.primary : Colors.placeholder
@@ -87,17 +86,7 @@ export function BillingHistoryMobile({ topups, invoices }: Props) {
               <Text style={styles.historyAmount}>
                 ₦{item.amount.toLocaleString()}
               </Text>
-              <View
-                style={[
-                  styles.historyStatus,
-                  {
-                    backgroundColor:
-                      item.status === "paid"
-                        ? Colors.paidBg
-                        : Colors.errorLight,
-                  },
-                ]}
-              >
+              <View style={styles.historyStatus}>
                 <Text
                   style={[
                     styles.historyStatusText,
@@ -107,7 +96,7 @@ export function BillingHistoryMobile({ topups, invoices }: Props) {
                     },
                   ]}
                 >
-                  {item.status}
+                  {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
                 </Text>
               </View>
             </View>
@@ -145,7 +134,7 @@ const styles = StyleSheet.create({
   historyDate: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   historyRight: { alignItems: "flex-end", gap: 4 },
   historyAmount: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
-  historyStatus: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
+  historyStatus: { paddingHorizontal: 6, paddingVertical: 2 },
   historyStatusText: { fontSize: 10, fontWeight: "600" },
   historySep: { height: 1, backgroundColor: Colors.borderFaint },
 });

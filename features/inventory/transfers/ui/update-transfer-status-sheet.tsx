@@ -1,20 +1,19 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect, useMemo } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 import { useUpdateTransferStatus } from "../hooks/use-transfers";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem, TransferStatus } from "../types/transfer.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const STATUS_OPTIONS: { value: TransferStatus; label: string; desc: string }[] =
   [
@@ -73,7 +72,7 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to update status");
+      setError(getApiErrorMessage(e) ?? "Could not update status — please try again.");
     }
   };
 
@@ -81,38 +80,26 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
     transfer.status === "completed" || transfer.status === "cancelled";
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={() => {
+      onClose={() => {
         if (pickerOpen) setPickerOpen(false);
         else onClose();
       }}
+      keyboardAvoiding
+      padded={false}
+      sheetStyle={{ maxHeight: "80%" }}
     >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <Pressable
-          style={styles.backdrop}
-          onPress={() => {
-            if (pickerOpen) setPickerOpen(false);
-            else onClose();
-          }}
-        />
-
         {pickerOpen ? (
-          <View style={styles.pickerSheet}>
-            <View style={styles.handle} />
+          <View style={styles.branchInner}>
             <View style={styles.header}>
               <Pressable
                 onPress={() => setPickerOpen(false)}
                 hitSlop={8}
                 style={styles.backBtn}
               >
-                <Ionicons
-                  name="arrow-back"
+                <Feather
+                  name="arrow-left"
                   size={20}
                   color={Colors.foreground}
                 />
@@ -146,8 +133,8 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
                     <Text style={styles.statusRowDesc}>{opt.desc}</Text>
                   </View>
                   {status === opt.value && (
-                    <Ionicons
-                      name="checkmark"
+                    <Feather
+                      name="check"
                       size={18}
                       color={Colors.primary}
                     />
@@ -158,8 +145,7 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
             />
           </View>
         ) : (
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
+          <View style={styles.branchInner}>
             <View style={styles.header}>
               <View style={styles.headerLeft}>
                 <Text style={styles.title}>Update Transfer Status</Text>
@@ -169,7 +155,7 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
                 </Text>
               </View>
               <Pressable onPress={onClose} hitSlop={8}>
-                <Ionicons name="close" size={22} color={Colors.placeholder} />
+                <Feather name="x" size={22} color={Colors.placeholder} />
               </Pressable>
             </View>
 
@@ -177,8 +163,8 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
               {/* Description */}
               {description ? (
                 <View style={styles.descBox}>
-                  <Ionicons
-                    name="information-circle-outline"
+                  <Feather
+                    name="info"
                     size={14}
                     color={Colors.primary}
                   />
@@ -199,8 +185,8 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
                   {selectedOption?.label ?? "Select"}
                 </Text>
                 {!isTerminal && (
-                  <Ionicons
-                    name="chevron-forward"
+                  <Feather
+                    name="chevron-right"
                     size={16}
                     color={Colors.placeholder}
                   />
@@ -242,33 +228,12 @@ export function UpdateTransferStatusSheet({ open, onClose, transfer }: Props) {
             </View>
           </View>
         )}
-      </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: Colors.black40 },
-  sheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "80%",
-  },
-  pickerSheet: {
-    backgroundColor: Colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    maxHeight: "60%",
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    backgroundColor: Colors.border,
-    borderRadius: 2,
-    alignSelf: "center",
-    marginTop: 12,
-  },
+  branchInner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",

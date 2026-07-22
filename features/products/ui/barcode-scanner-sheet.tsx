@@ -13,7 +13,7 @@ import {
   useCameraPermissions,
   BarcodeScanningResult,
 } from "expo-camera";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -67,7 +67,7 @@ export function BarcodeScannerSheet({
         <View style={styles.header}>
           <Text style={styles.title}>{title}</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color="#fff" />
+            <Feather name="x" size={24} color="#fff" />
           </Pressable>
         </View>
 
@@ -78,7 +78,7 @@ export function BarcodeScannerSheet({
           </View>
         ) : !permission.granted ? (
           <View style={styles.center}>
-            <Ionicons name="camera-outline" size={48} color="#fff" />
+            <Feather name="camera" size={48} color="#fff" />
             <Text style={styles.permText}>Camera permission required</Text>
             <Pressable style={styles.permBtn} onPress={requestPermission}>
               <Text style={styles.permBtnText}>Grant Permission</Text>
@@ -115,8 +115,7 @@ export function BarcodeScannerSheet({
 
                   {scanned && (
                     <View style={styles.scannedOverlay}>
-                      <Ionicons
-                        name="checkmark-circle"
+                      <Feather name="check-circle"
                         size={48}
                         color={Colors.success}
                       />

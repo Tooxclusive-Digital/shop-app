@@ -7,10 +7,19 @@ export function useVerifySubscriptionMobile() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (reference: string) => {
-      await axios.post("/api/subscriptions/verify", { reference });
+      const res = await axios.post("/api/subscriptions/verify", { reference });
+      return res.data.data;
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["subscriptions"] });
+    onSuccess: (summary) => {
+      // Verify returns the fresh billing summary — write it straight into
+      // the cache instead of invalidating and refetching.
+      if (summary) {
+        qc.setQueryData(["subscriptions", "billing-summary"], summary);
+      } else {
+        qc.invalidateQueries({
+          queryKey: ["subscriptions", "billing-summary"],
+        });
+      }
     },
   });
 }

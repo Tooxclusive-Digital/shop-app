@@ -1,20 +1,18 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useUpdateOrderCustomerShipping } from "../hooks/use-update-order-customer-shipping";
 import { Button } from "@/shared/ui/button";
 import { useCustomerSearch } from "../hooks/use-customer-search";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
 
 type Props = {
   open: boolean;
@@ -65,30 +63,26 @@ export function EditCustomerSheet({
   const selected = customers.find((c) => c.id === selectedCustomerId);
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "85%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Edit Customer</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
         <View style={styles.body}>
           {/* Search */}
           <View style={styles.searchBox}>
-            <Ionicons
-              name="search-outline"
+            <Feather
+              name="search"
               size={16}
               color={Colors.placeholder}
             />
@@ -109,8 +103,8 @@ export function EditCustomerSheet({
           {/* Selected indicator */}
           {selected && (
             <View style={styles.selectedBox}>
-              <Ionicons
-                name="checkmark-circle"
+              <Feather
+                name="check-circle"
                 size={16}
                 color={Colors.primary}
               />
@@ -145,8 +139,8 @@ export function EditCustomerSheet({
                     <Text style={styles.customerEmail}>{c.email}</Text>
                   </View>
                   {isSelected && (
-                    <Ionicons
-                      name="checkmark-circle"
+                    <Feather
+                      name="check-circle"
                       size={20}
                       color={Colors.primary}
                     />
@@ -168,8 +162,7 @@ export function EditCustomerSheet({
             Save Customer
           </Button>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

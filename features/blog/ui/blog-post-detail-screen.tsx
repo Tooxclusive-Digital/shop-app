@@ -12,9 +12,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCallback } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useBlogPermissions } from "../hooks/use-blog-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { TopCropImage } from "@/shared/ui/top-crop-image";
 import { useGetBlogPost, useDeleteBlogPost } from "../hooks/use-blog-posts";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { stripHtml } from "@/shared/utils/strip-html";
@@ -40,6 +45,10 @@ function fmtDate(raw: string | null | undefined) {
 }
 
 export function BlogPostDetailScreen({ postId }: { postId: string }) {
+  const { permissions } = useAuthPermissions();
+  const { canUpdate: canUpdatePost, canDelete: canDeletePost } =
+    useBlogPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { data: post, isLoading, refetch } = useGetBlogPost(postId);
   const deleteMutation = useDeleteBlogPost();
 
@@ -69,62 +78,60 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
     router.push(`/(screens)/blog/${postId}/edit` as any);
   };
 
-  if (isLoading) {
-    return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: Colors.background }}
-        edges={["top"]}
-      >
-        <ScreenHeader title="" />
+  const isPublished = post?.status === "published";
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
+        title={post?.title ?? ""}
+        right={
+          post ? (
+            <Pressable
+              style={styles.roundBackBtn}
+              onPress={() =>
+                Alert.alert(post.title, "Choose an action", [
+                  ...(canUpdatePost
+                    ? [{ text: "Edit Post", onPress: goToEdit }]
+                    : []),
+                  ...(canDeletePost
+                    ? [{
+                        text: "Delete Post",
+                        style: "destructive" as const,
+                        onPress: handleDelete,
+                      }]
+                    : []),
+                  { text: "Cancel", style: "cancel" as const },
+                ])
+              }
+            >
+              <Feather
+                name="more-horizontal"
+                size={20}
+                color={Colors.foreground}
+              />
+            </Pressable>
+          ) : undefined
+        }
+      />
+
+
+      {isLoading ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <SkeletonDetailCard rows={5} />
           <SkeletonDetailCard rows={3} />
         </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  if (!post) {
-    return (
-      <SafeAreaView
-        style={{ flex: 1, backgroundColor: Colors.background }}
-        edges={["top"]}
-      >
-        <ScreenHeader title="" />
+      ) : !post ? (
         <View style={styles.centered}>
-          <Ionicons name="newspaper-outline" size={48} color={Colors.border} />
+          <Feather name="book-open" size={48} color={Colors.border} />
           <Text style={styles.emptyTitle}>Post not found</Text>
           <Pressable style={styles.backBtn} onPress={() => router.back()}>
             <Text style={styles.backBtnText}>Go back</Text>
           </Pressable>
         </View>
-      </SafeAreaView>
-    );
-  }
-
-  const isPublished = post.status === "published";
-
-  return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: Colors.background }}
-      edges={["top"]}
-    >
-      <ScreenHeader
-        title={post.title}
-        actionIcon="ellipsis-horizontal"
-        onAction={() =>
-          Alert.alert(post.title, "Choose an action", [
-            { text: "Edit Post", onPress: goToEdit },
-            {
-              text: "Delete Post",
-              style: "destructive",
-              onPress: handleDelete,
-            },
-            { text: "Cancel", style: "cancel" },
-          ])
-        }
-      />
-
+      ) : (
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -139,10 +146,10 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
       >
         {/* Cover image */}
         {post.coverImageUrl ? (
-          <Image
+          <TopCropImage
             source={{ uri: post.coverImageUrl }}
-            style={styles.coverImage}
-            resizeMode="cover"
+            height={200}
+            borderRadius={12}
           />
         ) : null}
 
@@ -165,7 +172,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
           </View>
           {post.isFeatured && (
             <View style={styles.featuredBadge}>
-              <Ionicons name="star" size={12} color="#b45309" />
+              <Feather name="star" size={12} color="#b45309" />
               <Text style={styles.featuredText}>Featured</Text>
             </View>
           )}
@@ -209,7 +216,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
         {/* SEO */}
         {post.seoTitle || post.seoDescription ? (
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>SEO</Text>
+            <Text style={styles.cardTitle}>Search & sharing (SEO)</Text>
             {post.seoTitle ? (
               <>
                 <InfoRow label="SEO Title" value={post.seoTitle} />
@@ -224,17 +231,20 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
 
         {/* Actions */}
         <View style={styles.actions}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.editBtn,
-              pressed && { opacity: 0.8 },
-            ]}
-            onPress={goToEdit}
-          >
-            <Ionicons name="create-outline" size={18} color="#fff" />
-            <Text style={styles.editBtnText}>Edit Post</Text>
-          </Pressable>
+          {canUpdatePost && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.editBtn,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={goToEdit}
+            >
+              <Feather name="edit-2" size={18} color="#fff" />
+              <Text style={styles.editBtnText}>Edit Post</Text>
+            </Pressable>
+          )}
 
+          {canDeletePost && (
           <Pressable
             style={({ pressed }) => [
               styles.deleteBtn,
@@ -246,19 +256,32 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
             {deleteMutation.isPending ? (
               <ActivityIndicator size="small" color={Colors.error} />
             ) : (
-              <Ionicons name="trash-outline" size={18} color={Colors.error} />
+              <Feather name="trash-2" size={18} color={Colors.error} />
             )}
             <Text style={styles.deleteBtnText}>Delete</Text>
           </Pressable>
+          )}
         </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  roundBackBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#ffffff",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   scroll: { flex: 1 },
   scrollContent: { padding: 12, gap: 12 },
   centered: {
@@ -275,12 +298,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   backBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
-  coverImage: {
-    width: "100%",
-    height: 200,
-    borderRadius: 12,
-    backgroundColor: Colors.muted,
-  },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20 },
   publishedBadge: { backgroundColor: Colors.paidBg },

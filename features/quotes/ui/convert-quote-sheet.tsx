@@ -1,22 +1,21 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   ScrollView,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const CHANNELS = [
   { label: "Manual", value: "manual" },
@@ -60,6 +59,7 @@ export function ConvertQuoteSheet({
   const [locationId, setLocationId] = useState<string | null>(null);
   const [locationSet, setLocationSet] = useState(false);
   const [skipDraft, setSkipDraft] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,29 +116,25 @@ export function ConvertQuoteSheet({
         customerId: null,
       });
     } catch (e: any) {
-      setError(e.message ?? "Failed to convert quote");
+      setError(getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "90%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Create Order from Quote</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -164,8 +160,26 @@ export function ConvertQuoteSheet({
             ))}
           </View>
 
+          {/* More options: pre-defaulted plumbing most merchants never touch */}
+          <Pressable
+            style={styles.moreToggle}
+            onPress={() => setMoreOpen((v) => !v)}
+          >
+            <Text style={styles.moreToggleText}>More options</Text>
+            <Text style={styles.moreToggleSummary} numberOfLines={1}>
+              {locations.find((l) => l.locationId === locationId)?.name ?? ""}
+            </Text>
+            <Feather
+              name={moreOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.placeholder}
+            />
+          </Pressable>
+
+          {moreOpen && (
+          <>
           {/* Fulfillment model */}
-          <Text style={styles.label}>Fulfillment Model</Text>
+          <Text style={styles.label}>How the order is fulfilled</Text>
           <View style={styles.modelGroup}>
             {FULFILLMENT_MODELS.map((m) => (
               <Pressable
@@ -186,8 +200,7 @@ export function ConvertQuoteSheet({
                     {m.label}
                   </Text>
                   {fulfillmentModel === m.value && (
-                    <Ionicons
-                      name="checkmark-circle"
+                    <Feather name="check-circle"
                       size={16}
                       color={Colors.primary}
                     />
@@ -199,7 +212,7 @@ export function ConvertQuoteSheet({
           </View>
 
           {/* Location */}
-          <Text style={styles.label}>Origin Location</Text>
+          <Text style={styles.label}>Fulfil from location</Text>
           <View style={styles.modelGroup}>
             {locations.length === 0 ? (
               <Text style={styles.emptyText}>No locations found.</Text>
@@ -225,8 +238,7 @@ export function ConvertQuoteSheet({
                         {loc.name}
                       </Text>
                       {isSelected && (
-                        <Ionicons
-                          name="checkmark-circle"
+                        <Feather name="check-circle"
                           size={16}
                           color={Colors.primary}
                         />
@@ -245,16 +257,18 @@ export function ConvertQuoteSheet({
           >
             <View style={[styles.checkbox, skipDraft && styles.checkboxActive]}>
               {skipDraft && (
-                <Ionicons name="checkmark" size={12} color="#fff" />
+                <Feather name="check" size={12} color="#fff" />
               )}
             </View>
             <View style={styles.checkContent}>
-              <Text style={styles.checkLabel}>Ready to invoice</Text>
+              <Text style={styles.checkLabel}>Invoice straight away</Text>
               <Text style={styles.checkDesc}>
-                Skip draft and immediately create an invoice.
+                Skip the draft stage and create the invoice immediately.
               </Text>
             </View>
           </Pressable>
+          </>
+          )}
 
           {error && (
             <View style={styles.errorBox}>
@@ -272,12 +286,34 @@ export function ConvertQuoteSheet({
 
           <View style={{ height: 20 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
+  moreToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 18,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+  },
+  moreToggleText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
+  moreToggleSummary: {
+    flex: 1,
+    textAlign: "right",
+    fontSize: 12,
+    color: Colors.placeholder,
+  },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,

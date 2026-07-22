@@ -7,7 +7,7 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import {
@@ -19,6 +19,7 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 import * as Linking from "expo-linking";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -42,7 +43,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
 
   const cfg = PAYMENT_STATUS_CONFIG[payment.status] ?? {
     label: payment.status,
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   };
 
@@ -51,7 +52,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
       const result = await receiptPdf.mutateAsync(payment.id);
       if (result.pdfUrl) await Linking.openURL(result.pdfUrl);
     } catch (e: any) {
-      Alert.alert("Error", e.message ?? "Failed to generate receipt");
+      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not generate receipt — please try again.");
     }
   };
 
@@ -68,7 +69,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
         <View style={styles.header}>
           <Text style={styles.title}>Payment Details</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -122,8 +123,8 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
                     router.push(`/orders/${payment.orderId}` as any);
                   }}
                 >
-                  <Ionicons
-                    name="receipt-outline"
+                  <Feather
+                    name="file-text"
                     size={14}
                     color={Colors.primary}
                   />
@@ -138,8 +139,8 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
                     router.push(`/invoices/${payment.invoiceId}` as any);
                   }}
                 >
-                  <Ionicons
-                    name="document-text-outline"
+                  <Feather
+                    name="file-text"
                     size={14}
                     color={Colors.primary}
                   />

@@ -6,7 +6,7 @@ import {
   StyleSheet,
   ScrollView,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { LocalImage } from "../hooks/use-product-images";
 
@@ -29,20 +29,26 @@ export function ProductImages({
   onRemove,
   onSetDefault,
 }: Props) {
-  // Show local picked images if any, otherwise show saved
-  const displayImages: { uri: string; isLocal: boolean }[] =
-    images.length > 0
-      ? images.map((img) => ({ uri: img.uri, isLocal: true }))
-      : savedImages.slice(0, maxImages).map((img) => ({ uri: img.url, isLocal: false }));
+  // Saved images and new picks display TOGETHER — the old either/or made
+  // the first new pick look like it wiped the existing gallery.
+  const displayImages: { uri: string; isLocal: boolean; localIdx: number }[] = [
+    ...savedImages.map((img) => ({
+      uri: img.url,
+      isLocal: false,
+      localIdx: -1,
+    })),
+    ...images.map((img, i) => ({ uri: img.uri, isLocal: true, localIdx: i })),
+  ].slice(0, maxImages);
+
+  const savedCount = savedImages.length;
 
   return (
     <View style={styles.wrapper}>
       <View style={styles.labelRow}>
         <Text style={styles.label}>Images</Text>
         <Text style={styles.hint}>
-          {images.length > 0
-            ? `${images.length}/${maxImages} selected (new)`
-            : `up to ${maxImages}`}
+          {`${displayImages.length}/${maxImages}`}
+          {images.length > 0 ? ` · ${images.length} new` : ""}
         </Text>
       </View>
 
@@ -63,15 +69,15 @@ export function ProductImages({
               {img.isLocal && (
                 <Pressable
                   style={styles.removeBtn}
-                  onPress={() => onRemove(idx)}
+                  onPress={() => onRemove(img.localIdx)}
                   hitSlop={4}
                 >
-                  <Ionicons name="close-circle" size={20} color="#fff" />
+                  <Feather name="x-circle" size={20} color="#fff" />
                 </Pressable>
               )}
 
-              {/* Set default button */}
-              {idx !== defaultIndex && img.isLocal && (
+              {/* Set default button — combined index, any tile */}
+              {idx !== defaultIndex && (
                 <Pressable
                   style={styles.setDefaultBtn}
                   onPress={() => onSetDefault(idx)}
@@ -83,12 +89,12 @@ export function ProductImages({
           ))}
 
           {/* Add more button */}
-          {images.length < maxImages && (
+          {savedCount + images.length < maxImages && (
             <Pressable
               style={({ pressed }) => [styles.addBtn, pressed && { opacity: 0.7 }]}
               onPress={onPick}
             >
-              <Ionicons name="add" size={28} color={Colors.primary} />
+              <Feather name="plus" size={28} color={Colors.primary} />
               <Text style={styles.addText}>
                 {displayImages.length === 0 ? "Add photos" : "Add more"}
               </Text>
@@ -99,7 +105,7 @@ export function ProductImages({
 
       {images.length > 0 && (
         <Text style={styles.note}>
-          New images will replace existing ones when you save.
+          New images are added alongside your existing ones when you save.
         </Text>
       )}
     </View>

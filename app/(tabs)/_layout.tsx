@@ -1,10 +1,12 @@
 import { Tabs } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
+import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
+import { useIsTablet } from "@/shared/hooks/use-is-tablet";
 
 function TabBadge({ count }: { count: number }) {
   if (!count) return null;
@@ -16,11 +18,11 @@ function TabBadge({ count }: { count: number }) {
 }
 
 const TAB_CONFIG = [
-  { name: "index", icon: "home", iconOutline: "home-outline" },
-  { name: "products", icon: "cube", iconOutline: "cube-outline" },
-  { name: "orders", icon: "bag", iconOutline: "bag-outline" },
-  { name: "customers", icon: "people", iconOutline: "people-outline" },
-  { name: "more", icon: "grid", iconOutline: "grid-outline" },
+  { name: "index", icon: "home", iconOutline: "home" },
+  { name: "products", icon: "box", iconOutline: "box" },
+  { name: "orders", icon: "shopping-bag", iconOutline: "shopping-bag" },
+  { name: "customers", icon: "users", iconOutline: "users" },
+  { name: "more", icon: "grid", iconOutline: "grid" },
 ];
 
 function FloatingTabBar({
@@ -34,6 +36,7 @@ function FloatingTabBar({
   navigation: any;
   orderBadge: number;
 }) {
+  const isTablet = useIsTablet();
   const insets = useSafeAreaInsets();
 
   return (
@@ -44,7 +47,9 @@ function FloatingTabBar({
       ]}
       pointerEvents="box-none"
     >
-      <View style={styles.tabBarContainer}>
+      <View
+        style={[styles.tabBarContainer, isTablet && styles.tabBarContainerTablet]}
+      >
         {/* White background */}
         <View style={StyleSheet.absoluteFill} />
         <View style={styles.tabBarInner}>
@@ -79,7 +84,7 @@ function FloatingTabBar({
                 {isFocused && <View style={styles.activePill} />}
 
                 <View style={styles.tabIconWrapper}>
-                  <Ionicons
+                  <Feather
                     name={iconName}
                     size={22}
                     color={isFocused ? "#ffffff" : Colors.foregroundMuted}
@@ -104,19 +109,22 @@ export default function TabLayout() {
   const TAB_BAR_HEIGHT = 52 + 12 + (insets.bottom > 0 ? insets.bottom : 16) + 8;
 
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={(props: any) => (
-        <FloatingTabBar {...props} orderBadge={orderCounts.draft ?? 0} />
-      )}
-    >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="products" options={{ title: "Products" }} />
-      <Tabs.Screen name="orders" options={{ title: "Orders" }} />
-      <Tabs.Screen name="customers" options={{ title: "Customers" }} />
-      <Tabs.Screen name="more" options={{ title: "More" }} />
-      <Tabs.Screen name="invoices" options={{ href: null }} />
-    </Tabs>
+    <>
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={(props: any) => (
+          <FloatingTabBar {...props} orderBadge={orderCounts.draft ?? 0} />
+        )}
+      >
+        <Tabs.Screen name="index" options={{ title: "Home" }} />
+        <Tabs.Screen name="products" options={{ title: "Products" }} />
+        <Tabs.Screen name="orders" options={{ title: "Orders" }} />
+        <Tabs.Screen name="customers" options={{ title: "Customers" }} />
+        <Tabs.Screen name="more" options={{ title: "More" }} />
+        <Tabs.Screen name="invoices" options={{ href: null }} />
+      </Tabs>
+      <ZuriFab bottom={TAB_BAR_HEIGHT + 16} />
+    </>
   );
 }
 
@@ -142,6 +150,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 24,
     elevation: 16,
+  },
+  // A little more breathing room for the dock on tablets.
+  tabBarContainerTablet: {
+    maxWidth: 480,
   },
   tabBarInner: {
     flexDirection: "row",

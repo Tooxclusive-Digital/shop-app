@@ -8,7 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useListTransfers } from "../hooks/use-transfers";
 import { useGetStoreLocations } from "../../core/hooks/use-inventory";
@@ -16,16 +16,24 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { TransferRow } from "./transfer-row";
 import { CreateTransferSheet } from "./create-transfer-sheet";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
 import { router } from "expo-router";
 import { SkeletonList, SkeletonTransferRow } from "@/shared/ui/skeleton";
 
 export function TransfersScreen() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const { permissions } = useAuthPermissions();
+  const { canCreateTransfer } = useInventoryPermissions(permissions);
   const [selectedTransfer, setSelectedTransfer] =
     useState<TransferListItem | null>(null);
   const [statusSheetTransfer, setStatusSheetTransfer] =
@@ -51,30 +59,43 @@ export function TransfersScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: TransferListItem }) => (
-      <TransferRow
-        transfer={item}
-        onPress={() =>
-          router.push(`/(screens)/inventory/transfers/${item.id}` as any)
-        }
-        onUpdateStatus={() => setStatusSheetTransfer(item)}
-      />
+      <RowCard>
+        <TransferRow
+          transfer={item}
+          onPress={() =>
+            router.push(`/(screens)/inventory/transfers/${item.id}` as any)
+          }
+          onUpdateStatus={() => setStatusSheetTransfer(item)}
+        />
+      </RowCard>
     ),
     [],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Transfers"
-        onAction={defaultLocation ? () => setCreateOpen(true) : undefined}
-        actionIcon="add"
+        right={
+          defaultLocation && canCreateTransfer ? (
+            <Pressable
+              style={styles.headerAddBtn}
+              onPress={() => setCreateOpen(true)}
+            >
+              <Feather name="plus" size={20} color="#fff" />
+            </Pressable>
+          ) : undefined
+        }
       />
+
 
       <FlatList
         data={isLoading ? [] : transfers}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -102,8 +123,8 @@ export function TransfersScreen() {
             <SkeletonList count={6} RowComponent={SkeletonTransferRow} />
           ) : (
             <View style={styles.emptyBox}>
-              <Ionicons
-                name="git-compare-outline"
+              <Feather
+                name="git-pull-request"
                 size={48}
                 color={Colors.border}
               />
@@ -111,7 +132,7 @@ export function TransfersScreen() {
               <Text style={styles.emptySubtitle}>
                 Create a transfer to move stock between locations
               </Text>
-              {defaultLocation && (
+              {defaultLocation && canCreateTransfer && (
                 <Pressable
                   style={styles.createBtn}
                   onPress={() => setCreateOpen(true)}
@@ -140,13 +161,23 @@ export function TransfersScreen() {
           transfer={statusSheetTransfer}
         />
       )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  listContent: { paddingBottom: 40 },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {
     paddingHorizontal: 16,
@@ -155,7 +186,6 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
-  separator: { height: 1, backgroundColor: Colors.borderFaint },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyBox: {
     flex: 1,

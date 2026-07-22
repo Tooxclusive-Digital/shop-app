@@ -4,7 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Dimensions,
+  useWindowDimensions,
   PanResponder,
 } from "react-native";
 import React, { useState, useMemo } from "react";
@@ -32,13 +32,12 @@ const PRESETS: { label: string; value: SalesChartPreset }[] = [
   { label: "1Y", value: "12m" },
 ];
 
-const CHART_WIDTH = Dimensions.get("window").width - 64;
+
 const CHART_HEIGHT = 200;
 const PAD_LEFT = 48;
 const PAD_RIGHT = 8;
 const PAD_TOP = 10;
 const PAD_BOTTOM = 28;
-const INNER_W = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
 const INNER_H = CHART_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
 function fmtXLabel(iso: string, preset: SalesChartPreset) {
@@ -93,6 +92,11 @@ type ActivePoint = {
 };
 
 export function SalesChart() {
+  // Live width — stays correct through rotation and iPad Split View,
+  // unlike a module-load Dimensions snapshot.
+  const { width: windowWidth } = useWindowDimensions();
+  const CHART_WIDTH = windowWidth - 64;
+  const INNER_W = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
   const { session } = useAuthStore();
   const { activeStoreId } = useStoreScope();
   const [preset, setPreset] = useState<SalesChartPreset>("30d");

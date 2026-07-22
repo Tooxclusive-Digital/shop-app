@@ -6,7 +6,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -60,8 +60,8 @@ export function ProfileEditForm({
         <View style={styles.readOnlyField}>
           <Text style={styles.label}>Email</Text>
           <View style={styles.readOnlyInput}>
-            <Ionicons
-              name="lock-closed-outline"
+            <Feather
+              name="lock"
               size={14}
               color={Colors.placeholder}
             />
@@ -72,8 +72,8 @@ export function ProfileEditForm({
 
         {error && (
           <View style={styles.errorBox}>
-            <Ionicons
-              name="alert-circle-outline"
+            <Feather
+              name="alert-circle"
               size={14}
               color={Colors.error}
             />

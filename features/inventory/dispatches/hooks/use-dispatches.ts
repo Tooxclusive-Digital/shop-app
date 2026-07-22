@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import type {
   DispatchStatus,
   DispatchListItem,
@@ -17,10 +18,14 @@ export function useListDispatches(status?: DispatchStatus) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
   const { activeStoreId } = useStoreScope();
+  // Skip the request entirely for roles that can't read dispatches —
+  // the backend would just 403 it.
+  const { permissions } = useAuthPermissions();
+  const canReadDispatches = permissions.includes("inventory.dispatches.read");
 
   return useQuery({
     queryKey: ["inventory", "dispatches", activeStoreId, status ?? "all"],
-    enabled: enabled && !!activeStoreId,
+    enabled: enabled && !!activeStoreId && canReadDispatches,
     queryFn: async (): Promise<DispatchListItem[]> => {
       const res = await axios.get("/api/orders/dispatches", {
         params: { storeId: activeStoreId, status },

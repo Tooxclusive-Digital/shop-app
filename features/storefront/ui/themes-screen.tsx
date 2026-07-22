@@ -10,14 +10,17 @@ import {
   Alert,
 } from "react-native";
 import { useCallback, useMemo } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import {
   usePublishedStorefrontOverride,
   useActiveThemeId,
 } from "../hooks/use-storefront";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonBox } from "@/shared/ui/skeleton";
 import type { ThemeGalleryItem } from "../types/storefront.type";
@@ -128,7 +131,7 @@ function ThemeCard({
         {/* Hover customize hint */}
         {!theme.disabled && !isActive && (
           <View style={styles.customizeHint}>
-            <Ionicons name="color-palette-outline" size={16} color="#fff" />
+            <Feather name="layout" size={16} color="#fff" />
             <Text style={styles.customizeHintText}>Customize</Text>
           </View>
         )}
@@ -137,7 +140,8 @@ function ThemeCard({
   );
 }
 
-export function ThemesScreen() {
+function ThemesScreenInner() {
+  const contentWidth = useContentWidth();
   const { themeId: activeThemeId, isLoading } = useActiveThemeId();
   const { refetch, isLoading: refetching } = usePublishedStorefrontOverride();
 
@@ -162,11 +166,14 @@ export function ThemesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Themes" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Themes" />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -220,11 +227,13 @@ export function ThemesScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 0 },
@@ -334,3 +343,11 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
 });
+
+export function ThemesScreen() {
+  return (
+    <PermissionScreenGate anyOf={["stores.read"]} name="Themes">
+      <ThemesScreenInner />
+    </PermissionScreenGate>
+  );
+}

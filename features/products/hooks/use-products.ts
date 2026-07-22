@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  useQuery,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import type { Product, ProductListRow, ProductStatus } from "../types/product.type";
@@ -8,10 +13,19 @@ function useEnabled() {
   return Boolean(session?.backendTokens?.accessToken);
 }
 
+export type ProductSortParam =
+  | "newest"
+  | "oldest"
+  | "name_asc"
+  | "name_desc"
+  | "stock_desc"
+  | "stock_asc";
+
 export type GetProductsParams = {
   storeId?: string | null;
   search?: string;
   status?: string;
+  sort?: ProductSortParam;
   limit?: number;
   offset?: number;
 };
@@ -38,6 +52,48 @@ export function useGetProducts(params: GetProductsParams = {}) {
         rows: (payload.items ?? payload.rows ?? []) as ProductListRow[],
         total: Number(payload.total ?? 0),
       };
+    },
+  });
+}
+
+const PRODUCTS_PAGE_SIZE = 50;
+
+/**
+ * Server-paged product list: 50 rows per page, sorted by the backend, with
+ * the next page fetched on scroll — instead of one 500-row fetch sorted
+ * client-side.
+ */
+export function useInfiniteProducts(
+  params: Omit<GetProductsParams, "limit" | "offset"> = {},
+) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useInfiniteQuery({
+    queryKey: ["products", "infinite", params],
+    enabled,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await axios.get("/api/catalog/products/admin", {
+        params: {
+          storeId: params.storeId || undefined,
+          search: params.search?.trim() || undefined,
+          status: params.status || undefined,
+          sort: params.sort || undefined,
+          limit: PRODUCTS_PAGE_SIZE,
+          offset: pageParam,
+        },
+      });
+      const payload = res.data.data ?? res.data;
+      return {
+        rows: (payload.items ?? payload.rows ?? []) as ProductListRow[],
+        total: Number(payload.total ?? 0),
+        offset: pageParam as number,
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      const nextOffset = lastPage.offset + PRODUCTS_PAGE_SIZE;
+      return nextOffset < lastPage.total ? nextOffset : undefined;
     },
   });
 }

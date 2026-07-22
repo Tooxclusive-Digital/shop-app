@@ -1,17 +1,14 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
   ScrollView,
   Switch,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import {
@@ -21,10 +18,12 @@ import {
 } from "../hooks/use-locations";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { InventoryLocation, LocationPayload } from "../types/location.type";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const TYPES = [
-  { value: "warehouse" as const, label: "Warehouse", icon: "cube-outline" },
-  { value: "retail" as const, label: "Retail", icon: "storefront-outline" },
+  { value: "warehouse" as const, label: "Warehouse", icon: "box" },
+  { value: "retail" as const, label: "Retail", icon: "shopping-bag" },
 ];
 
 type Props = {
@@ -112,7 +111,7 @@ export function LocationSheet({ open, onClose, location }: Props) {
       onClose();
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ?? e?.message ?? "Failed to save location",
+        getApiErrorMessage(e) ?? "Could not save location — please try again.",
       );
     }
   };
@@ -120,24 +119,20 @@ export function LocationSheet({ open, onClose, location }: Props) {
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.headerTitle}>
             {isEdit ? "Edit Location" : "New Location"}
           </Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -174,7 +169,7 @@ export function LocationSheet({ open, onClose, location }: Props) {
                 ]}
                 onPress={() => set("type", t.value)}
               >
-                <Ionicons
+                <Feather
                   name={t.icon as any}
                   size={18}
                   color={
@@ -293,8 +288,7 @@ export function LocationSheet({ open, onClose, location }: Props) {
 
           <View style={{ height: 32 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

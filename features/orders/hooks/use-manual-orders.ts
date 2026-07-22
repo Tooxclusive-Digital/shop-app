@@ -2,10 +2,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 
+type ChannelValue =
+  | "manual"
+  | "whatsapp"
+  | "instagram"
+  | "facebook"
+  | "tiktok"
+  | "chowdeck"
+  | "glovo"
+  | "jumia"
+  | "konga"
+  | "amazon";
+
 export type CreateManualOrderPayload = {
   storeId?: string | null;
   currency: string;
-  channel?: "manual" | "pos";
+  channel?: ChannelValue;
   originInventoryLocationId: string;
   fulfillmentModel: "payment_first" | "stock_first";
   skipDraft: boolean;

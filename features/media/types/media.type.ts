@@ -10,5 +10,6 @@ export type MediaFile = {
   height?: number | null;
   folder?: string | null;
   tag?: string | null;
+  source?: "media" | "product-image";
   createdAt: string | Date;
 };

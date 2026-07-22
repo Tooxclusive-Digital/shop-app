@@ -1,16 +1,18 @@
 // features/subscriptions/hooks/use-plan-feature.ts
 import { useAuthStore } from "@/shared/store/auth-store";
-import { useBillingSummary } from "./use-billing-summary";
+import { useMySubscription } from "./use-my-subscription";
 import {
   planHasFeature,
+  isSubscriptionUsable,
   FEATURE_MIN_PLAN,
   type PlanFeatureKey,
 } from "../config/plan-features.map";
 
 export function usePlanFeature(feature: PlanFeatureKey) {
   const { session } = useAuthStore();
-  const { data, isLoading } = useBillingSummary();
-  const subscription = data?.subscription;
+  // /subscriptions/me is open to every role — billing-summary needs
+  // credits.read and would 403 for staff, locking all plan features.
+  const { data: subscription, isLoading } = useMySubscription();
 
   // No session yet — treat as no access
   if (!session?.backendTokens?.accessToken) {
@@ -35,17 +37,10 @@ export function usePlanFeature(feature: PlanFeatureKey) {
   }
 
   const planName = subscription?.plan.name ?? "Free";
-  const isActive = ["active", "trialing"].includes(
-    subscription?.status ?? "",
-  );
-
-  const isInGracePeriod =
-    !!subscription?.currentPeriodEnd &&
-    Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=
-      10 * 24 * 60 * 60 * 1000;
 
   return {
-    hasAccess: (isActive || isInGracePeriod) && planHasFeature(planName, feature),
+    hasAccess:
+      isSubscriptionUsable(subscription) && planHasFeature(planName, feature),
     isLoading,
     currentPlan: planName,
     requiredPlan: FEATURE_MIN_PLAN[feature],

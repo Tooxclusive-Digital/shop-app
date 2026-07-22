@@ -10,7 +10,7 @@ import {
   Linking,
 } from "react-native";
 import { useCallback, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   usePublishedStorefrontOverride,
@@ -18,9 +18,13 @@ import {
   usePublishDraftOverride,
 } from "../hooks/use-storefront";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonBox, SkeletonDetailCard } from "@/shared/ui/skeleton";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const DEFAULT_THEME_ID = "019bacc9-5933-7f51-bb6c-df5ab583c255";
 
@@ -30,33 +34,33 @@ const SECTION_LABELS: Record<
 > = {
   appearance: {
     label: "Appearance",
-    icon: "color-palette-outline",
+    icon: "layout",
     desc: "Logo, brand color",
   },
   header: {
     label: "Header",
-    icon: "menu-outline",
+    icon: "menu",
     desc: "Announcement bar, nav",
   },
-  homepage: { label: "Homepage", icon: "home-outline", desc: "Hero, sections" },
+  homepage: { label: "Homepage", icon: "home", desc: "Hero, sections" },
   footer: {
     label: "Footer",
-    icon: "layers-outline",
+    icon: "layers",
     desc: "Links, social, WhatsApp",
   },
   seo: {
     label: "SEO",
-    icon: "search-outline",
+    icon: "search",
     desc: "Title, description, favicon",
   },
   about: {
     label: "About",
-    icon: "document-text-outline",
+    icon: "file-text",
     desc: "About page sections",
   },
   contact: {
     label: "Contact",
-    icon: "mail-outline",
+    icon: "mail",
     desc: "Phone, email, address",
   },
 };
@@ -70,7 +74,8 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ThemeSettingsScreen() {
+function ThemeSettingsScreenInner() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -109,7 +114,7 @@ export function ThemeSettingsScreen() {
               await publishMut.mutateAsync();
               Alert.alert("Published", "Your changes are now live.");
             } catch (e: any) {
-              Alert.alert("Error", e.message ?? "Failed to publish");
+              Alert.alert("Error", getApiErrorMessage(e) ?? "Could not publish — please try again.");
             }
           },
         },
@@ -119,7 +124,7 @@ export function ThemeSettingsScreen() {
 
   const handleOpenEditor = (section?: string) => {
     // Replace with your actual web URL
-    const base = `https://app.mycenta.com/online-store`;
+    const base = `https://app.salescenta.com/online-store`;
     const url = section ? `${base}?section=${section}` : base;
     Linking.openURL(url).catch(() =>
       Alert.alert("Error", "Could not open browser"),
@@ -139,11 +144,14 @@ export function ThemeSettingsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Theme Settings" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Theme Settings" />
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -218,7 +226,7 @@ export function ThemeSettingsScreen() {
               {publishMut.isPending ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Ionicons name="cloud-upload-outline" size={18} color="#fff" />
+                <Feather name="upload-cloud" size={18} color="#fff" />
               )}
               <Text style={styles.publishBtnText}>
                 {publishMut.isPending ? "Publishing..." : "Publish Changes"}
@@ -250,8 +258,7 @@ export function ThemeSettingsScreen() {
                         onPress={() => handleOpenEditor(key)}
                       >
                         <View style={styles.sectionIcon}>
-                          <Ionicons
-                            name={cfg.icon as any}
+                          <Feather name={cfg.icon as any}
                             size={18}
                             color={Colors.primary}
                           />
@@ -260,8 +267,7 @@ export function ThemeSettingsScreen() {
                           <Text style={styles.sectionLabel}>{cfg.label}</Text>
                           <Text style={styles.sectionDesc}>{cfg.desc}</Text>
                         </View>
-                        <Ionicons
-                          name="open-outline"
+                        <Feather name="external-link"
                           size={14}
                           color={Colors.placeholder}
                         />
@@ -283,16 +289,14 @@ export function ThemeSettingsScreen() {
               ]}
               onPress={() => handleOpenEditor()}
             >
-              <Ionicons
-                name="desktop-outline"
+              <Feather name="monitor"
                 size={16}
                 color={Colors.primary}
               />
               <Text style={styles.openEditorBtnText}>
                 Open Full Theme Editor
               </Text>
-              <Ionicons
-                name="chevron-forward"
+              <Feather name="chevron-right"
                 size={14}
                 color={Colors.primary}
               />
@@ -302,11 +306,13 @@ export function ThemeSettingsScreen() {
 
         <View style={{ height: 40 }} />
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 12 },
@@ -421,3 +427,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
 });
+
+export function ThemeSettingsScreen() {
+  return (
+    <PermissionScreenGate anyOf={["stores.update"]} name="Theme Settings">
+      <ThemeSettingsScreenInner />
+    </PermissionScreenGate>
+  );
+}

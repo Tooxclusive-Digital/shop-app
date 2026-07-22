@@ -3,12 +3,12 @@ import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
 
 const STATUS_CONFIG = {
-  pending: { label: "Pending", bg: Colors.warningLight, color: Colors.warning },
-  in_transit: { label: "In Transit", bg: Colors.infoLight, color: Colors.info },
-  completed: { label: "Completed", bg: Colors.paidBg, color: Colors.paidText },
+  pending: { label: "Pending", bg: "transparent", color: Colors.warning },
+  in_transit: { label: "In Transit", bg: "transparent", color: Colors.info },
+  completed: { label: "Completed", bg: "transparent", color: Colors.paidText },
   cancelled: {
     label: "Cancelled",
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   },
 };
@@ -16,7 +16,7 @@ const STATUS_CONFIG = {
 function StatusBadge({ status }: { status: string }) {
   const cfg = STATUS_CONFIG[status as keyof typeof STATUS_CONFIG] ?? {
     label: status,
-    bg: Colors.muted,
+    bg: "transparent",
     color: Colors.placeholder,
   };
   return (
@@ -99,9 +99,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
-    backgroundColor: Colors.card,
     gap: 12,
   },
   pressed: { backgroundColor: Colors.muted },

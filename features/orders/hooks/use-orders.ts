@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type {
@@ -12,21 +17,37 @@ function useEnabled() {
   return Boolean(session?.backendTokens?.accessToken);
 }
 
-export function useGetOrders(params: ListOrdersParams) {
+const ORDERS_PAGE_SIZE = 50;
+
+/**
+ * Server-paged order list: 50 rows per page (already sorted newest-first
+ * by the backend), with the next page fetched on scroll — instead of one
+ * 500-row fetch.
+ */
+export function useInfiniteOrders(
+  params: Omit<ListOrdersParams, "limit" | "offset">,
+) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
 
-  return useQuery({
-    queryKey: ["orders", params],
-    enabled,
-    queryFn: async (): Promise<{
-      rows: Order[];
-      count: number;
-      limit: number;
-      offset: number;
-    }> => {
-      const res = await axios.get("/api/orders", { params });
-      return res.data.data;
+  return useInfiniteQuery({
+    queryKey: ["orders", "infinite", params],
+    enabled: enabled && Boolean(params.storeId),
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await axios.get("/api/orders", {
+        params: { ...params, limit: ORDERS_PAGE_SIZE, offset: pageParam },
+      });
+      return res.data.data as {
+        rows: Order[];
+        count: number;
+        limit: number;
+        offset: number;
+      };
+    },
+    getNextPageParam: (lastPage) => {
+      const nextOffset = lastPage.offset + ORDERS_PAGE_SIZE;
+      return nextOffset < lastPage.count ? nextOffset : undefined;
     },
   });
 }

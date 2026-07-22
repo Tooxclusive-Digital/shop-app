@@ -8,11 +8,9 @@ import {
   ScrollView,
   FlatList,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useEffect, useMemo } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useCreateTransfer } from "../hooks/use-transfers";
 import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
@@ -20,6 +18,8 @@ import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { StoreLocationRow } from "../../core/types/inventory.type";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -59,7 +59,7 @@ function LocationPicker({
         >
           {selected?.name ?? "Select location"}
         </Text>
-        <Ionicons name="chevron-forward" size={16} color={Colors.placeholder} />
+        <Feather name="chevron-right" size={16} color={Colors.placeholder} />
       </Pressable>
 
       <Modal
@@ -73,7 +73,7 @@ function LocationPicker({
           <View style={styles.handle} />
           <View style={styles.header}>
             <Pressable onPress={onClose} hitSlop={8} style={styles.backBtn}>
-              <Ionicons name="arrow-back" size={20} color={Colors.foreground} />
+              <Feather name="arrow-left" size={20} color={Colors.foreground} />
             </Pressable>
             <Text style={styles.title}>Select Destination</Text>
             <View style={{ width: 28 }} />
@@ -107,7 +107,7 @@ function LocationPicker({
                   </Text>
                 </View>
                 {value === l.locationId && (
-                  <Ionicons name="checkmark" size={18} color={Colors.primary} />
+                  <Feather name="check" size={18} color={Colors.primary} />
                 )}
               </Pressable>
             )}
@@ -220,27 +220,23 @@ export function CreateTransferSheet({
       });
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to create transfer");
+      setError(getApiErrorMessage(e) ?? "Could not create transfer — please try again.");
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "92%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Create Transfer</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.placeholder} />
+            <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
         </View>
 
@@ -248,8 +244,8 @@ export function CreateTransferSheet({
           {/* From */}
           <Text style={styles.label}>From</Text>
           <View style={styles.fromBox}>
-            <Ionicons
-              name="location-outline"
+            <Feather
+              name="map-pin"
               size={16}
               color={Colors.primary}
             />
@@ -291,8 +287,8 @@ export function CreateTransferSheet({
           {/* Variant search */}
           <Text style={styles.label}>Add Items</Text>
           <View style={styles.searchBox}>
-            <Ionicons
-              name="search-outline"
+            <Feather
+              name="search"
               size={16}
               color={Colors.placeholder}
             />
@@ -333,8 +329,8 @@ export function CreateTransferSheet({
                       <Text style={styles.variantResultSku}>SKU: {v.sku}</Text>
                     )}
                   </View>
-                  <Ionicons
-                    name="add-circle-outline"
+                  <Feather
+                    name="plus-circle"
                     size={20}
                     color={Colors.primary}
                   />
@@ -363,8 +359,8 @@ export function CreateTransferSheet({
                     />
                   </View>
                   <Pressable onPress={() => removeLine(idx)} hitSlop={8}>
-                    <Ionicons
-                      name="trash-outline"
+                    <Feather
+                      name="trash-2"
                       size={18}
                       color={Colors.error}
                     />
@@ -390,8 +386,7 @@ export function CreateTransferSheet({
 
           <View style={{ height: 40 }} />
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

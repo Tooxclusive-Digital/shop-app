@@ -1,24 +1,27 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  RefreshControl,
-  ActivityIndicator,
-  FlatList,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet, RefreshControl, FlatList } from "react-native";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Feather } from "@expo/vector-icons";
 import { useGetCollections } from "../hooks/use-collections";
 import { CollectionRow } from "./collection-row";
 import { CreateCollectionSheet } from "./create-collection-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useCollectionPermissions } from "../hooks/use-collection-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 import { router } from "expo-router";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 export function CollectionsScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canCreate: canCreateCollection } = useCollectionPermissions(permissions);
+  const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -32,38 +35,59 @@ export function CollectionsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Collection }) => (
-      <CollectionRow
-        collection={item}
-        onPress={() => router.push(`/(screens)/collections/${item.id}` as any)}
-      />
+      <RowCard>
+        <CollectionRow
+          collection={item}
+          onPress={() =>
+            router.push(`/(screens)/collections/${item.id}` as any)
+          }
+        />
+      </RowCard>
     ),
     [],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="Collections"
-          onAction={() => setCreateOpen(true)}
+          right={
+            canCreateCollection ? (
+              <Pressable
+                style={styles.addBtn}
+                onPress={() => setCreateOpen(true)}
+              >
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+            ) : undefined
+          }
         />
 
         {isLoading ? (
           <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
         ) : collections.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <Ionicons name="pricetag-outline" size={48} color={Colors.border} />
-            <Text style={styles.emptyTitle}>No collections yet</Text>
-            <Text style={styles.emptySubtitle}>
-              Create collections to organize your products
-            </Text>
-          </View>
+          <EmptyState
+            illustration={PlantIllustration}
+            title="No collections yet"
+            description="Create collections to organize your products"
+            primaryAction={
+              canCreateCollection
+                ? {
+                    label: "Create Collection",
+                    onPress: () => setCreateOpen(true),
+                  }
+                : undefined
+            }
+          />
         ) : (
           <FlatList
             data={collections}
             keyExtractor={(item) => item.id}
             renderItem={renderItem}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -89,34 +113,28 @@ export function CollectionsScreen() {
           onClose={() => setCreateOpen(false)}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  listContent: { paddingBottom: 40 },
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  addBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listContent: { paddingTop: 10, paddingBottom: 40 },
   countRow: {
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+    paddingBottom: 6,
   },
   countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 76 },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyBox: {
-    flex: 1,
-    paddingTop: 80,
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
 });

@@ -9,7 +9,7 @@ export function useInitiateSubscriptionMobile() {
       billingCycle: "monthly" | "annual";
     }) => {
       const res = await axios.post("/api/subscriptions/initiate", payload);
-      return res.data.data as { authorizationUrl: string };
+      return res.data.data as { accessCode: string; reference: string };
     },
   });
 }

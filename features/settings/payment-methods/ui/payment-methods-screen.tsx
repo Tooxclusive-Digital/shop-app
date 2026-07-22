@@ -1,0 +1,339 @@
+import { useCallback, useState } from "react";
+import {
+  View,
+  Text,
+  Image,
+  Switch,
+  Pressable,
+  StyleSheet,
+  ScrollView,
+  RefreshControl,
+  Alert,
+  Platform,
+  Linking,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Feather, FontAwesome } from "@expo/vector-icons";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { usePaymentMethodPermissions } from "@/features/billing/hooks/use-payment-method-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { Colors } from "@/shared/constants/colors";
+import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { PAYMENT_METHODS, type PaymentMethodConfigDef } from "../config/payment-methods.config";
+import { PaymentMethodType } from "../types/payment-method.type";
+import type { StorePaymentMethodRow } from "../types/payment-method.type";
+import {
+  useGetPaymentMethods,
+  useTogglePaymentMethod,
+  useUpsertGatewayConfig,
+  useUpsertBankTransferConfig,
+  useUpsertWhatsAppConfig,
+  getPaymentMethodErrorMessage,
+} from "../hooks/use-payment-methods";
+import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+
+function MethodCard({
+  def,
+  row,
+  onToggle,
+  onOpenSettings,
+  toggling,
+  canWrite,
+}: {
+  def: PaymentMethodConfigDef;
+  row?: StorePaymentMethodRow;
+  onToggle: (value: boolean) => void;
+  onOpenSettings: () => void;
+  toggling?: boolean;
+  canWrite: boolean;
+}) {
+  const isEnabled = row?.isEnabled ?? false;
+  const isConnected = row?.status === "connected";
+  const whatsappPhone =
+    def.method === PaymentMethodType.whatsapp ? row?.config?.phoneNumber ?? "" : "";
+  const canTestWhatsApp = !!whatsappPhone;
+  // WhatsApp can't be turned on until a number has been saved — but Settings
+  // must stay open regardless, otherwise there'd be no way to save one.
+  const isWhatsApp = def.method === PaymentMethodType.whatsapp;
+  const canToggle = canWrite && (isWhatsApp ? !!whatsappPhone : true);
+  const settingsLocked = isWhatsApp ? false : !isEnabled;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <View style={styles.cardIconWrap}>
+          {def.iconUrl ? (
+            <Image source={{ uri: def.iconUrl }} style={styles.cardIconImage} resizeMode="contain" />
+          ) : def.brandIcon ? (
+            <FontAwesome name={def.brandIcon.name as any} size={28} color={def.brandIcon.color} />
+          ) : (
+            <Feather name={def.icon as any} size={26} color={Colors.primary} />
+          )}
+        </View>
+
+        <View style={styles.cardInfo}>
+          <View style={styles.cardNameRow}>
+            <Text style={styles.cardName}>{def.label}</Text>
+            <View style={styles.statusBadge}>
+              <Text
+                style={[
+                  styles.statusBadgeText,
+                  isConnected ? styles.statusBadgeTextConnected : styles.statusBadgeTextMuted,
+                ]}
+              >
+                {isConnected ? "Connected" : "Not connected"}
+              </Text>
+            </View>
+          </View>
+          {def.description && (
+            <Text style={styles.cardDescription} numberOfLines={2}>
+              {def.description}
+            </Text>
+          )}
+          {row?.lastError && (
+            <Text style={styles.cardError} numberOfLines={2}>
+              {row.lastError}
+            </Text>
+          )}
+        </View>
+
+        <Switch
+          value={isEnabled}
+          onValueChange={onToggle}
+          disabled={toggling || !canToggle}
+          trackColor={{ false: Colors.border, true: Colors.primary }}
+          thumbColor={
+            Platform.OS === "android" ? (isEnabled ? Colors.primary : "#f4f3f4") : undefined
+          }
+          ios_backgroundColor={Colors.border}
+        />
+      </View>
+
+      {(def.hasSettings || canTestWhatsApp) && (
+        <View style={styles.actionsRow}>
+          {def.hasSettings && (
+            <Pressable
+              style={[styles.settingsBtn, settingsLocked && styles.settingsBtnDisabled]}
+              onPress={onOpenSettings}
+              disabled={settingsLocked}
+            >
+              <Feather
+                name="settings"
+                size={14}
+                color={settingsLocked ? Colors.placeholder : Colors.foreground}
+              />
+              <Text
+                style={[styles.settingsBtnText, settingsLocked && styles.settingsBtnTextDisabled]}
+              >
+                Settings
+              </Text>
+            </Pressable>
+          )}
+          {canTestWhatsApp && (
+            <Pressable
+              style={styles.settingsBtn}
+              onPress={() =>
+                Linking.openURL(`https://wa.me/${whatsappPhone.replace(/[^0-9]/g, "")}`)
+              }
+            >
+              <FontAwesome name="whatsapp" size={14} color="#25d366" />
+              <Text style={styles.settingsBtnText}>Test number</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// ── Screen ────────────────────────────────────────────────────────────────────
+
+export function PaymentMethodsScreen() {
+  const contentWidth = useContentWidth();
+  const { permissions } = useAuthPermissions();
+  const { canWrite } = usePaymentMethodPermissions(permissions);
+  const { activeStoreId } = useStoreScope();
+  const { data: rows = [], isLoading, refetch } = useGetPaymentMethods(activeStoreId);
+  const { mutateAsync: toggle } = useTogglePaymentMethod();
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const { mutateAsync: upsertGateway, isPending: savingGateway } = useUpsertGatewayConfig();
+  const { mutateAsync: upsertBankTransfer, isPending: savingBankTransfer } =
+    useUpsertBankTransferConfig();
+  const { mutateAsync: upsertWhatsApp, isPending: savingWhatsApp } =
+    useUpsertWhatsAppConfig();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const [sheetDef, setSheetDef] = useState<PaymentMethodConfigDef | null>(null);
+
+  const findRow = (def: PaymentMethodConfigDef) =>
+    rows.find((r) => r.method === def.method && (r.provider ?? null) === (def.provider ?? null));
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
+
+  const handleToggle = async (def: PaymentMethodConfigDef, value: boolean) => {
+    setTogglingKey(def.key);
+    try {
+      await toggle({ method: def.method, provider: def.provider ?? undefined, enabled: value });
+    } catch (e: any) {
+      Alert.alert("Error", getPaymentMethodErrorMessage(e));
+    } finally {
+      setTogglingKey(null);
+    }
+  };
+
+  const handleSaveConfig = async (def: PaymentMethodConfigDef, config: Record<string, any>) => {
+    try {
+      if (def.method === "bank_transfer") {
+        await upsertBankTransfer({ enabled: true, config });
+      } else if (def.method === PaymentMethodType.whatsapp) {
+        await upsertWhatsApp({ enabled: true, config });
+      } else if (def.provider) {
+        await upsertGateway({ provider: def.provider, enabled: true, config });
+      }
+    } catch (e: any) {
+      throw new Error(getPaymentMethodErrorMessage(e));
+    }
+  };
+
+  const onlineMethods = PAYMENT_METHODS.filter((m) => m.category === "online");
+  const manualMethods = PAYMENT_METHODS.filter((m) => m.category === "manual");
+
+  const sheetRow = sheetDef ? findRow(sheetDef) : null;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Payment Methods" />
+
+
+      {isLoading ? (
+        <SkeletonList count={5} RowComponent={() => <SkeletonListRow lines={2} />} />
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
+          }
+        >
+          <Text style={styles.sectionTitle}>Online</Text>
+          <View style={styles.cardsGroup}>
+            {onlineMethods.map((def) => (
+              <MethodCard
+                key={def.key}
+                def={def}
+                row={findRow(def)}
+                toggling={togglingKey === def.key}
+                onToggle={(v) => handleToggle(def, v)}
+                onOpenSettings={() => setSheetDef(def)}
+                canWrite={canWrite}
+              />
+            ))}
+          </View>
+
+          <Text style={styles.sectionTitle}>Manual</Text>
+          <View style={styles.cardsGroup}>
+            {manualMethods.map((def) => (
+              <MethodCard
+                key={def.key}
+                def={def}
+                row={findRow(def)}
+                toggling={togglingKey === def.key}
+                onToggle={(v) => handleToggle(def, v)}
+                onOpenSettings={() => setSheetDef(def)}
+                canWrite={canWrite}
+              />
+            ))}
+          </View>
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      )}
+
+      <PaymentMethodConfigSheet
+        open={!!sheetDef}
+        onClose={() => setSheetDef(null)}
+        methodDef={sheetDef}
+        row={sheetRow ?? null}
+        isSubmitting={savingGateway || savingBankTransfer || savingWhatsApp}
+        onSubmit={(config) => {
+          if (!sheetDef) return Promise.resolve();
+          return handleSaveConfig(sheetDef, config);
+        }}
+      />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: 16, gap: 8 },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.foreground,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  cardsGroup: { gap: 10, marginBottom: 12 },
+
+  card: {
+    backgroundColor: Colors.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+  },
+  cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  cardIconWrap: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardIconImage: { width: 40, height: 40 },
+  cardInfo: { flex: 1, gap: 3 },
+  cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cardName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  cardDescription: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
+  cardError: { fontSize: 11, color: Colors.error, lineHeight: 15 },
+
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 20,
+  },
+  statusBadgeText: { fontSize: 10, fontWeight: "700" },
+  statusBadgeTextConnected: { color: Colors.success },
+  statusBadgeTextMuted: { color: Colors.placeholder },
+
+  actionsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  settingsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.muted,
+  },
+  settingsBtnDisabled: { opacity: 0.5 },
+  settingsBtnText: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
+  settingsBtnTextDisabled: { color: Colors.placeholder },
+});

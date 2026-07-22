@@ -1,5 +1,7 @@
 import { View, Text, StyleSheet } from "react-native";
 import type { TrafficSources } from "../hooks/use-web-insights";
+import { Card } from "@/shared/ui/card";
+import { Colors } from "@/shared/constants/colors";
 
 function fmtPctSigned(p: number | null) {
   if (p === null) return "new";
@@ -15,22 +17,22 @@ export function TrafficSourcesCard({
   isLoading?: boolean;
 }) {
   if (isLoading) {
-    return <View style={[styles.card, styles.skeleton]} />;
+    return <Card style={[styles.marginH, styles.skeleton]} />;
   }
 
   if (!data?.sources?.length) {
     return (
-      <View style={styles.card}>
+      <Card style={styles.marginH}>
         <Text style={styles.title}>Traffic sources</Text>
         <Text style={styles.empty}>
           No traffic source data for this period.
         </Text>
-      </View>
+      </Card>
     );
   }
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.marginH}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>Traffic sources</Text>
         <Text style={styles.headerValue}>
@@ -76,46 +78,41 @@ export function TrafficSourcesCard({
           );
         })}
       </View>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  marginH: {
     marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 4,
   },
   skeleton: {
     height: 220,
-    backgroundColor: "#f4f4f8",
-    borderColor: "#f4f4f8",
+    backgroundColor: Colors.muted,
+    shadowOpacity: 0,
   },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
-    marginBottom: 8,
+    marginBottom: 10,
   },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#1a1a2e",
+    color: Colors.foreground,
+    letterSpacing: -0.2,
   },
   headerValue: {
     fontSize: 12,
-    color: "#8888a0",
+    color: Colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
   },
   list: {
-    gap: 10,
+    gap: 12,
   },
   row: {
-    gap: 5,
+    gap: 6,
   },
   rowTop: {
     flexDirection: "row",
@@ -132,39 +129,39 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: "600",
-    color: "#1a1a2e",
+    color: Colors.foreground,
   },
   delta: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#8888a0",
+    color: Colors.placeholder,
     fontVariant: ["tabular-nums"],
   },
   deltaGood: {
-    color: "#16a34a",
+    color: Colors.success,
   },
   deltaBad: {
-    color: "#dc2626",
+    color: Colors.error,
   },
   visits: {
     fontSize: 13,
-    color: "#55556b",
+    color: Colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
   },
   track: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#f4f4f8",
+    backgroundColor: Colors.muted,
     overflow: "hidden",
   },
   fill: {
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#533afd",
+    backgroundColor: Colors.primary,
   },
   empty: {
     fontSize: 13,
-    color: "#8888a0",
+    color: Colors.placeholder,
     paddingVertical: 16,
   },
 });

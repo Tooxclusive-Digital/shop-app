@@ -1,16 +1,11 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { Review } from "../types/review.type";
 
 function StatusBadge({ approved }: { approved: boolean }) {
   return (
-    <View
-      style={[
-        styles.badge,
-        { backgroundColor: approved ? Colors.paidBg : Colors.warningLight },
-      ]}
-    >
+    <View style={styles.badge}>
       <Text
         style={[
           styles.badgeText,
@@ -27,10 +22,10 @@ function StarRating({ rating }: { rating: number }) {
   return (
     <View style={styles.stars}>
       {Array.from({ length: 5 }).map((_, i) => (
-        <Ionicons
+        <Feather
           key={i}
-          name={i < rating ? "star" : "star-outline"}
-          size={12}
+          name="star"
+          size={13}
           color={i < rating ? "#f59e0b" : Colors.border}
         />
       ))}
@@ -38,9 +33,15 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase();
+}
+
 type Props = {
   review: Review;
-  onPress: () => void;
+  onPress?: () => void;
 };
 
 export function ReviewRow({ review, onPress }: Props) {
@@ -49,15 +50,19 @@ export function ReviewRow({ review, onPress }: Props) {
     : "—";
 
   const clipped =
-    (review.review ?? "").length > 80
-      ? `${(review.review ?? "").slice(0, 80)}…`
+    (review.review ?? "").length > 90
+      ? `${(review.review ?? "").slice(0, 90)}…`
       : (review.review ?? "—");
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       onPress={onPress}
     >
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{initials(review.authorName)}</Text>
+      </View>
+
       <View style={styles.info}>
         <View style={styles.topRow}>
           <Text style={styles.author} numberOfLines={1}>
@@ -65,15 +70,16 @@ export function ReviewRow({ review, onPress }: Props) {
           </Text>
           <StatusBadge approved={review.isApproved} />
         </View>
-        <StarRating rating={review.rating} />
+
+        <View style={styles.ratingRow}>
+          <StarRating rating={review.rating} />
+          <Text style={styles.date}>{date}</Text>
+        </View>
+
         <Text style={styles.reviewText} numberOfLines={2}>
           {clipped}
         </Text>
-        <Text style={styles.meta}>
-          {review.authorEmail} · {date}
-        </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color={Colors.subtle} />
     </Pressable>
   );
 }
@@ -81,13 +87,22 @@ export function ReviewRow({ review, onPress }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    alignItems: "flex-start",
+    paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 12,
   },
-  pressed: { backgroundColor: Colors.muted },
+  rowPressed: { backgroundColor: Colors.muted },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  avatarText: { fontSize: 14, fontWeight: "700", color: Colors.primary },
   info: { flex: 1, gap: 4 },
   topRow: {
     flexDirection: "row",
@@ -96,14 +111,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   author: {
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 15,
+    fontWeight: "700",
     color: Colors.foreground,
     flex: 1,
   },
+  ratingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   stars: { flexDirection: "row", gap: 2 },
-  reviewText: { fontSize: 12, color: Colors.foregroundMuted, lineHeight: 18 },
-  meta: { fontSize: 11, color: Colors.placeholder },
+  date: { fontSize: 12, color: Colors.foregroundMuted },
+  reviewText: { fontSize: 13, color: Colors.foreground, lineHeight: 19 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: "600" },
+  badgeText: { fontSize: 11, fontWeight: "700" },
 });

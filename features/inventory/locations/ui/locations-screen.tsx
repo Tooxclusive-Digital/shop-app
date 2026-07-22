@@ -9,13 +9,20 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useGetLocations, useDeleteLocation } from "../hooks/use-locations";
 import { LocationSheet } from "./location-sheet";
 import { InventoryLocation } from "../types/location.type";
+import { EmptyState } from "@/shared/ui/empty-state";
+import DogJumpIllustration from "@/assets/illustrations/dog-jump.svg";
 
 function LocationRow({
   location,
@@ -23,8 +30,8 @@ function LocationRow({
   onDelete,
 }: {
   location: InventoryLocation;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   const address = [location.city, location.region, location.country]
     .filter(Boolean)
@@ -44,11 +51,11 @@ function LocationRow({
           },
         ]}
       >
-        <Ionicons
+        <Feather
           name={
             location.type === "warehouse"
-              ? "cube-outline"
-              : "storefront-outline"
+              ? "box"
+              : "shopping-bag"
           }
           size={18}
           color={location.type === "warehouse" ? Colors.primary : "#16a34a"}
@@ -60,12 +67,7 @@ function LocationRow({
           <Text style={styles.rowName} numberOfLines={1}>
             {location.name}
           </Text>
-          <View
-            style={[
-              styles.statusBadge,
-              location.isActive ? styles.activeBadge : styles.inactiveBadge,
-            ]}
-          >
+          <View style={styles.statusBadge}>
             <Text
               style={[
                 styles.statusText,
@@ -86,6 +88,7 @@ function LocationRow({
       </View>
 
       <View style={styles.rowActions}>
+        {onDelete && (
         <Pressable
           onPress={onDelete}
           hitSlop={8}
@@ -94,15 +97,17 @@ function LocationRow({
             pressed && { opacity: 0.6 },
           ]}
         >
-          <Ionicons name="trash-outline" size={16} color={Colors.error} />
+          <Feather name="trash-2" size={16} color={Colors.error} />
         </Pressable>
-        <Ionicons name="chevron-forward" size={16} color={Colors.subtle} />
+        )}
+        <Feather name="chevron-right" size={16} color={Colors.subtle} />
       </View>
     </Pressable>
   );
 }
 
 export function LocationsScreen() {
+  const contentWidth = useContentWidth();
   const {
     data: locations = [],
     isLoading,
@@ -113,6 +118,10 @@ export function LocationsScreen() {
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [selected, setSelected] = useState<InventoryLocation | null>(null);
+
+  const { permissions } = useAuthPermissions();
+  const { canCreateLocation, canUpdateLocation, canDeleteLocation } =
+    useInventoryPermissions(permissions);
 
   const openCreate = () => {
     setSelected(null);
@@ -144,11 +153,20 @@ export function LocationsScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Locations"
-        actionIcon="add-circle-outline"
-        onAction={openCreate}
+        right={
+          canCreateLocation ? (
+            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
+              <Feather name="plus" size={20} color="#fff" />
+            </Pressable>
+          ) : undefined
+        }
       />
+
 
       {isLoading ? (
         <SkeletonList
@@ -156,28 +174,29 @@ export function LocationsScreen() {
           RowComponent={() => <SkeletonListRow lines={3} />}
         />
       ) : locations.length === 0 ? (
-        <View style={styles.empty}>
-          <Ionicons name="cube-outline" size={48} color={Colors.border} />
-          <Text style={styles.emptyTitle}>No locations yet</Text>
-          <Text style={styles.emptySub}>
-            Create a warehouse or retail location to track inventory.
-          </Text>
-          <Pressable style={styles.emptyBtn} onPress={openCreate}>
-            <Text style={styles.emptyBtnText}>Create location</Text>
-          </Pressable>
-        </View>
+        <EmptyState
+          illustration={DogJumpIllustration}
+          title="No locations yet"
+          description="Create a warehouse or retail location to track inventory."
+          primaryAction={
+            canCreateLocation
+              ? { label: "Create location", onPress: openCreate }
+              : undefined
+          }
+        />
       ) : (
         <FlatList
           data={locations}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <LocationRow
-              location={item}
-              onEdit={() => openEdit(item)}
-              onDelete={() => handleDelete(item)}
-            />
+            <RowCard>
+              <LocationRow
+                location={item}
+                onEdit={canUpdateLocation ? () => openEdit(item) : undefined}
+                onDelete={canDeleteLocation ? () => handleDelete(item) : undefined}
+              />
+            </RowCard>
           )}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={isRefetching}
@@ -202,18 +221,27 @@ export function LocationsScreen() {
         onClose={() => setSheetOpen(false)}
         location={selected}
       />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  list: { paddingBottom: 40 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  list: { paddingTop: 4, paddingBottom: 40 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 14,
     gap: 12,
   },
@@ -237,40 +265,11 @@ const styles = StyleSheet.create({
   rowCode: { fontSize: 11, color: Colors.placeholder, fontFamily: "monospace" },
   rowAddress: { fontSize: 12, color: Colors.placeholder },
   statusBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  activeBadge: { backgroundColor: Colors.paidBg },
-  inactiveBadge: {
-    backgroundColor: Colors.muted,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
   statusText: { fontSize: 10, fontWeight: "700" },
   activeText: { color: Colors.paidText },
   inactiveText: { color: Colors.placeholder },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   deleteBtn: { padding: 4 },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 68 },
-  empty: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingHorizontal: 32,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySub: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-    lineHeight: 19,
-  },
-  emptyBtn: {
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 11,
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-  },
-  emptyBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   footer: { padding: 16, alignItems: "center" },
   footerText: { fontSize: 12, color: Colors.placeholder },
 });

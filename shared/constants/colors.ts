@@ -1,12 +1,12 @@
 export const Colors = {
-  // Brand — Stripe HDS scale
-  primary: "#4032c8",       // brand-700
-  primaryHover: "#2e2b8c",  // brand-800
-  primaryLight: "#f5f5ff",  // brand-25
-  primaryMuted: "#e8e9ff",  // brand-50
+  // Brand — deep blue, matching the admin dashboard's brand scale
+  primary: "#0050a3",
+  primaryHover: "#003369",
+  primaryLight: "#f1f4f7",
+  primaryMuted: "#e6edf5",
 
   // Backgrounds
-  background: "#f6f9fc",    // Stripe's icy page background
+  background: "#f4f5f7",
   card: "#ffffff",
   muted: "#f6f9fc",
 
@@ -44,7 +44,7 @@ export const Colors = {
   refundedText: "#dc2626",
 
   // Charts
-  chart1: "#4032c8",        // brand-700
+  chart1: "#0050a3",
   chart2: "#0891b2",
   chart3: "#16a34a",
   chart4: "#d97706",

@@ -11,8 +11,13 @@ import {
 } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { Feather } from "@expo/vector-icons";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useTeamPermissions } from "../hooks/use-team-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCard } from "@/shared/ui/row-card";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -23,6 +28,7 @@ import {
   useInviteUser,
   type CompanyUser,
 } from "../hooks/use-team";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function initials(u: CompanyUser) {
   const f = (u.firstName ?? "").trim();
@@ -90,10 +96,10 @@ function InviteSheet({
       reset();
       onClose();
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: { message?: string } } } })
-          ?.response?.data?.error?.message ?? "Could not send the invite";
-      Alert.alert("Invite failed", message);
+      Alert.alert(
+        "Invite failed",
+        getApiErrorMessage(err) ?? "Could not send the invite",
+      );
     }
   };
 
@@ -108,7 +114,7 @@ function InviteSheet({
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>Invite team member</Text>
           <Pressable onPress={onClose} hitSlop={12}>
-            <Ionicons name="close" size={22} color="#55556b" />
+            <Feather name="x" size={22} color="#55556b" />
           </Pressable>
         </View>
 
@@ -170,6 +176,9 @@ function InviteSheet({
 }
 
 export function TeamScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canManagePermissions } = useTeamPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { data, isLoading, refetch } = useCompanyUsers();
   const [refreshing, setRefreshing] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -182,16 +191,26 @@ export function TeamScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Team"
-        onAction={() => setInviteOpen(true)}
-        actionIcon="person-add-outline"
+        right={
+          canManagePermissions ? (
+            <Pressable
+              style={styles.headerAddBtn}
+              onPress={() => setInviteOpen(true)}
+            >
+              <Feather name="user-plus" size={20} color="#fff" />
+            </Pressable>
+          ) : undefined
+        }
       />
 
+
       {isLoading ? (
-        <View style={styles.pad}>
-          <SkeletonList RowComponent={() => <SkeletonListRow hasAvatar />} />
-        </View>
+        <SkeletonList RowComponent={() => <SkeletonListRow hasAvatar />} />
       ) : !data?.length ? (
         <EmptyState
           title="Just you so far"
@@ -201,7 +220,11 @@ export function TeamScreen() {
         <FlatList
           data={data}
           keyExtractor={(u) => u.id}
-          renderItem={({ item }) => <UserRow user={item} />}
+          renderItem={({ item }) => (
+            <RowCard>
+              <UserRow user={item} />
+            </RowCard>
+          )}
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -210,26 +233,32 @@ export function TeamScreen() {
       )}
 
       <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   container: {
     flex: 1,
     backgroundColor: Colors.background ?? "#f7f7fa",
   },
   pad: { padding: 12 },
-  listContent: { padding: 12, gap: 8 },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
   userRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 12,
+    padding: 14,
   },
   avatar: {
     width: 36,

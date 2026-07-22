@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type {
@@ -11,34 +16,82 @@ function useEnabled() {
   return Boolean(session?.backendTokens?.accessToken);
 }
 
-export function useGetCustomers(params: {
+const CUSTOMERS_PAGE_SIZE = 50;
+
+export type CustomerListType = "all" | "customer" | "subscriber";
+
+/**
+ * Server-paged people list: 50 rows per page with the tab filter applied
+ * by the backend (`type`), fetched incrementally on scroll — instead of
+ * one 500-row fetch filtered client-side.
+ */
+export function useInfiniteCustomers(params: {
   storeId?: string | null;
   search?: string;
-  limit?: number;
-  offset?: number;
-  includeInactive?: boolean;
+  type?: CustomerListType;
 }) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
 
-  return useQuery({
-    queryKey: ["admin", "customers", params.storeId, params],
+  return useInfiniteQuery({
+    queryKey: ["admin", "customers", "infinite", params],
     enabled: enabled && !!params.storeId,
-    queryFn: async (): Promise<{ rows: AdminCustomerRow[]; count: number }> => {
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
       const sp = new URLSearchParams();
       if (params.storeId) sp.set("storeId", params.storeId);
       if (params.search) sp.set("search", params.search);
-      if (typeof params.includeInactive === "boolean")
-        sp.set("includeInactive", String(params.includeInactive));
-      sp.set("limit", String(params.limit ?? 50));
-      sp.set("offset", String(params.offset ?? 0));
+      if (params.type) sp.set("type", params.type);
+      sp.set("limit", String(CUSTOMERS_PAGE_SIZE));
+      sp.set("offset", String(pageParam));
 
       const res = await axios.get(`/api/admin/customers?${sp.toString()}`);
       const raw = res.data.data;
-      const rows = Array.isArray(raw) ? raw : (raw?.rows ?? []);
-      return { rows, count: raw?.count ?? rows.length };
+      const rows = (Array.isArray(raw) ? raw : (raw?.rows ?? [])) as AdminCustomerRow[];
+      return { rows, offset: pageParam as number };
+    },
+    getNextPageParam: (lastPage) =>
+      lastPage.rows.length === CUSTOMERS_PAGE_SIZE
+        ? lastPage.offset + CUSTOMERS_PAGE_SIZE
+        : undefined,
+  });
+}
+
+/**
+ * Tab badge counts from the aggregate endpoint — one request instead of
+ * counting a fully-loaded list client-side.
+ */
+export function useCustomerCounts(params: {
+  storeId?: string | null;
+  search?: string;
+}) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  const query = useQuery({
+    queryKey: ["admin", "customers", "status-counts", params],
+    enabled: enabled && !!params.storeId,
+    staleTime: 10_000,
+    queryFn: async (): Promise<{
+      all: number;
+      customers: number;
+      subscribers: number;
+    }> => {
+      const sp = new URLSearchParams();
+      if (params.storeId) sp.set("storeId", params.storeId);
+      if (params.search) sp.set("search", params.search);
+      const res = await axios.get(
+        `/api/admin/customers/status-counts?${sp.toString()}`,
+      );
+      return res.data.data ?? res.data;
     },
   });
+
+  return {
+    all: query.data?.all ?? 0,
+    customers: query.data?.customers ?? 0,
+    subscribers: query.data?.subscribers ?? 0,
+  };
 }
 
 export function useGetCustomerDetail(customerId?: string | null) {

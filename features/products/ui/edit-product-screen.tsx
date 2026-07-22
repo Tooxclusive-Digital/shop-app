@@ -12,22 +12,26 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect, useRef } from "react";
 import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import {
   RichEditor,
   RichToolbar,
   actions,
 } from "react-native-pell-rich-editor";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { useGetProduct, useUpdateProduct } from "../hooks/use-products";
 import {
   usePickProductImages,
   useUploadProductImages,
 } from "../hooks/use-product-images";
 import { ProductImages } from "./product-images";
+import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import type { ProductStatus } from "../types/product.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -212,19 +216,25 @@ const richStyles = StyleSheet.create({
 type Props = { productId: string };
 
 export function EditProductScreen({ productId }: Props) {
+  const contentWidth = useContentWidth();
   const { data: product, isLoading } = useGetProduct(productId);
   const updateMutation = useUpdateProduct(productId);
   const { upload } = useUploadProductImages();
 
   const isSimple = product?.productType === "simple";
   const maxImages = isSimple ? 9 : 3;
+  // New picks are limited by what's left after the saved images.
+  const savedImageCount = product?.images?.length ?? 0;
+  const maxNewImages = Math.max(0, maxImages - savedImageCount);
 
   const {
     images: localImages,
     pick,
+    addFromLibrary,
     remove,
     clear,
-  } = usePickProductImages(maxImages);
+  } = usePickProductImages(maxNewImages);
+  const [imagePickerOpen, setImagePickerOpen] = useState(false);
 
   // Rich editor refs
   const descEditor = useRef<RichEditor>(null);
@@ -299,7 +309,20 @@ export function EditProductScreen({ productId }: Props) {
     try {
       let imagesDto: any[] | undefined;
       if (localImages.length > 0) {
-        imagesDto = await upload(localImages, name.trim());
+        // The backend replaces the whole image set — saved images must be
+        // re-submitted (by url) ahead of the new ones or they'd be deleted.
+        const saved = (product?.images ?? []).map((img: any, idx: number) => ({
+          url: img.url,
+          fileName: img.fileName ?? undefined,
+          mimeType: img.mimeType ?? "image/jpeg",
+          altText: img.altText ?? name.trim(),
+          position: idx,
+        }));
+        const fresh = await upload(localImages, name.trim());
+        imagesDto = [
+          ...saved,
+          ...fresh.map((f) => ({ ...f, position: saved.length + f.position })),
+        ];
       }
 
       const md: Record<string, string> = {};
@@ -337,7 +360,7 @@ export function EditProductScreen({ productId }: Props) {
       clear();
       router.back();
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? e?.message ?? "Failed to save");
+      setError(getApiErrorMessage(e) ?? "Could not save — please try again.");
     } finally {
       setSaving(false);
     }
@@ -346,12 +369,17 @@ export function EditProductScreen({ productId }: Props) {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Edit Product" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Edit Product" />
+
         <ScrollView contentContainerStyle={styles.content}>
           <SkeletonDetailCard rows={4} />
           <SkeletonDetailCard rows={3} />
           <SkeletonDetailCard rows={4} />
         </ScrollView>
+        </View>
       </SafeAreaView>
     );
   }
@@ -362,7 +390,8 @@ export function EditProductScreen({ productId }: Props) {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader
+        <HeaderWash />
+        <WashHeader
           title="Edit Product"
           right={
             <Pressable
@@ -454,7 +483,7 @@ export function EditProductScreen({ productId }: Props) {
                 savedImages={product?.images ?? []}
                 maxImages={maxImages}
                 defaultIndex={defaultIndex}
-                onPick={pick}
+                onPick={() => setImagePickerOpen(true)}
                 onRemove={remove}
                 onSetDefault={setDefaultIndex}
               />
@@ -601,7 +630,7 @@ export function EditProductScreen({ productId }: Props) {
 
             {/* SEO */}
             <View style={styles.card}>
-              <Section title="SEO">
+              <Section title="Search & sharing (SEO)">
                 <Field
                   label="SEO Title"
                   value={seoTitle}
@@ -640,8 +669,7 @@ export function EditProductScreen({ productId }: Props) {
                 }
               >
                 <View style={styles.variantsBtnLeft}>
-                  <Ionicons
-                    name="git-branch-outline"
+                  <Feather name="git-branch"
                     size={20}
                     color={Colors.primary}
                   />
@@ -654,8 +682,7 @@ export function EditProductScreen({ productId }: Props) {
                     </Text>
                   </View>
                 </View>
-                <Ionicons
-                  name="chevron-forward"
+                <Feather name="chevron-right"
                   size={16}
                   color={Colors.subtle}
                 />
@@ -671,12 +698,21 @@ export function EditProductScreen({ productId }: Props) {
             <View style={{ height: 40 }} />
           </ScrollView>
         </KeyboardAvoidingView>
+
+        <MediaPickerSheet
+          open={imagePickerOpen}
+          onClose={() => setImagePickerOpen(false)}
+          onSelect={addFromLibrary}
+          multiple
+          title="Product images"
+        />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },

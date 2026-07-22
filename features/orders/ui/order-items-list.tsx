@@ -10,12 +10,13 @@ import {
   Platform,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useUpdateOrderItem, useRemoveOrderItem } from "../hooks/use-orders";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { EditItemPriceSheet } from "./edit-item-price-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   orderId: string;
@@ -67,7 +68,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
       setPendingId(item.id);
       removeItem
         .mutateAsync({ orderId, itemId: item.id })
-        .catch((e: any) => window.alert(e.message ?? "Failed to remove item"))
+        .catch((e: any) => window.alert(getApiErrorMessage(e) ?? "Could not remove item — please try again."))
         .finally(() => setPendingId(null));
       return;
     }
@@ -113,7 +114,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
               <Image source={{ uri: item.imageUrl }} style={styles.image} />
             ) : (
               <View style={styles.imagePlaceholder}>
-                <Ionicons name="cube-outline" size={20} color={Colors.border} />
+                <Feather name="box" size={20} color={Colors.border} />
               </View>
             )}
 
@@ -158,7 +159,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     onPress={() => handleQty(item, item.quantity - 1)}
                     disabled={isBusy || item.quantity <= 1}
                   >
-                    <Ionicons name="remove" size={14} color={Colors.primary} />
+                    <Feather name="minus" size={14} color={Colors.primary} />
                   </Pressable>
 
                   {isEditingThisQty ? (
@@ -193,7 +194,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     onPress={() => handleQty(item, item.quantity + 1)}
                     disabled={isBusy}
                   >
-                    <Ionicons name="add" size={14} color={Colors.primary} />
+                    <Feather name="plus" size={14} color={Colors.primary} />
                   </Pressable>
 
                   <Pressable
@@ -208,8 +209,8 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                         style={{ marginLeft: 4 }}
                       />
                     ) : (
-                      <Ionicons
-                        name="trash-outline"
+                      <Feather
+                        name="trash-2"
                         size={16}
                         color={Colors.error}
                       />

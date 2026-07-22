@@ -1,17 +1,16 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   ActivityIndicator,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -48,29 +47,23 @@ export function ConfirmActionSheet({
       setTyped("");
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Something went wrong");
+      setError(getApiErrorMessage(e) ?? "Something went wrong — please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      showHandle={true}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-
+      <View style={styles.content}>
         <View style={styles.iconBox}>
-          <Ionicons
-            name={destructive ? "warning-outline" : "help-circle-outline"}
+          <Feather
+            name={destructive ? "alert-triangle" : "help-circle"}
             size={32}
             color={destructive ? Colors.error : Colors.primary}
           />
@@ -127,8 +120,8 @@ export function ConfirmActionSheet({
             )}
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+    </SheetModal>
   );
 }
 
@@ -150,6 +143,9 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginBottom: 8,
   },
+  // The old bespoke sheet had gap on its container; the SheetModal
+  // migration lost it — this wrapper restores the vertical rhythm.
+  content: { gap: 12 },
   iconBox: { alignItems: "center" },
   title: {
     fontSize: 18,

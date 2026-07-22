@@ -8,12 +8,16 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 
-const IOS_APP_ID = "YOUR_APP_STORE_ID"; // replace with real App Store ID
-const ANDROID_PACKAGE = "com.mycenta.app"; // replace with real package name
+// TODO: set once the app is live on the App Store (app.json has no iOS
+// App Store ID yet since it's assigned at first submission).
+const IOS_APP_ID = "YOUR_APP_STORE_ID";
+const ANDROID_PACKAGE = "com.salescenta.app"; // matches app.json android.package
 
 const IOS_URL = `https://apps.apple.com/app/id${IOS_APP_ID}?action=write-review`;
 const ANDROID_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}&showAllReviews=true`;
@@ -21,6 +25,7 @@ const ANDROID_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PAC
 const STARS = [1, 2, 3, 4, 5];
 
 export function RateScreen() {
+  const contentWidth = useContentWidth();
   const [selected, setSelected] = useState(0);
   const [submitted, setSubmitted] = useState(false);
 
@@ -35,13 +40,16 @@ export function RateScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title="Rate Our App" />
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader title="Rate Our App" />
 
       <View style={styles.container}>
         {submitted ? (
           <View style={styles.thankYou}>
             <View style={styles.thankYouIcon}>
-              <Ionicons name="heart" size={48} color={Colors.primary} />
+              <Feather name="heart" size={48} color={Colors.primary} />
             </View>
             <Text style={styles.thankYouTitle}>Thank you!</Text>
             <Text style={styles.thankYouSub}>
@@ -53,7 +61,7 @@ export function RateScreen() {
           <>
             <View style={styles.card}>
               <View style={styles.appIcon}>
-                <Ionicons name="storefront" size={40} color={Colors.primary} />
+                <Feather name="shopping-bag" size={40} color={Colors.primary} />
               </View>
               <Text style={styles.appName}>MyCenta</Text>
               <Text style={styles.prompt}>Enjoying the app? Let us know!</Text>
@@ -69,8 +77,8 @@ export function RateScreen() {
                     onPress={() => setSelected(star)}
                     hitSlop={8}
                   >
-                    <Ionicons
-                      name={star <= selected ? "star" : "star-outline"}
+                    <Feather
+                      name="star"
                       size={40}
                       color={star <= selected ? "#f59e0b" : Colors.border}
                     />
@@ -100,8 +108,7 @@ export function RateScreen() {
                 onPress={handleRate}
                 disabled={selected === 0}
               >
-                <Ionicons
-                  name={
+                <Ionicons name={
                     Platform.OS === "ios"
                       ? "logo-apple"
                       : "logo-google-playstore"
@@ -152,11 +159,13 @@ export function RateScreen() {
           </>
         )}
       </View>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: {
     flex: 1,

@@ -1,8 +1,12 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { router } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { differenceInDays } from "date-fns";
 import type { CompanySubscription } from "../types/subscriptions.types";
+import { isEnterprisePlan } from "../config/plan-features.map";
+import { EnterpriseBankDetailsSheet } from "./enterprise-bank-details-sheet";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -26,11 +30,14 @@ function getStatusLabel(status: string) {
 type Props = {
   subscription: CompanySubscription;
   onUpgrade: (planId: string) => void;
+  companyName?: string;
 };
 
-export function PlanCard({ subscription, onUpgrade }: Props) {
+export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
   const { plan, status, currentPeriodEnd, trialEndsAt, billingCycle } =
     subscription;
+
+  const [bankDetailsOpen, setBankDetailsOpen] = useState(false);
 
   const endDate = trialEndsAt ?? currentPeriodEnd;
   const daysLeft = endDate
@@ -40,20 +47,23 @@ export function PlanCard({ subscription, onUpgrade }: Props) {
   const isTrialing = status === "trialing";
   const isExpired = ["expired", "cancelled"].includes(status);
   const isPastDue = status === "past_due";
+  const isCustom = isEnterprisePlan(plan.name);
   const statusColor = getStatusColor(status);
 
   return (
     <View style={styles.planCard}>
       <View style={styles.planTop}>
-        <View>
-          <Text style={styles.planName}>{plan.name}</Text>
+        <View style={styles.planNameCol}>
+          <Text style={styles.planName} numberOfLines={1}>
+            {plan.name}
+          </Text>
           {plan.description && (
-            <Text style={styles.planDesc}>{plan.description}</Text>
+            <Text style={styles.planDesc} numberOfLines={2}>
+              {plan.description}
+            </Text>
           )}
         </View>
-        <View
-          style={[styles.statusBadge, { backgroundColor: statusColor + "20" }]}
-        >
+        <View style={styles.statusBadge}>
           <Text style={[styles.statusText, { color: statusColor }]}>
             {getStatusLabel(status)}
           </Text>
@@ -71,7 +81,7 @@ export function PlanCard({ subscription, onUpgrade }: Props) {
 
       {daysLeft !== null && daysLeft >= 0 && (
         <View style={styles.planDaysRow}>
-          <Ionicons name="time-outline" size={13} color={Colors.placeholder} />
+          <Feather name="clock" size={13} color={Colors.placeholder} />
           <Text style={styles.planDaysText}>
             {isTrialing
               ? `Trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`
@@ -80,25 +90,57 @@ export function PlanCard({ subscription, onUpgrade }: Props) {
         </View>
       )}
 
-      {(!isTrialing || !isExpired || !isPastDue) && (
-        <Pressable
-          style={({ pressed }) => [
-            styles.upgradeBtn,
-            isPastDue && { backgroundColor: Colors.error },
-            pressed && { opacity: 0.85 },
-          ]}
-          onPress={() => onUpgrade(plan.id)}
-        >
-          <Text style={styles.upgradeBtnText}>
-            {isPastDue
-              ? "Fix payment"
-              : isExpired
-                ? "Resubscribe"
-                : "Upgrade now"}
-          </Text>
-          <Ionicons name="arrow-forward" size={16} color="#fff" />
-        </Pressable>
+      {isCustom ? (
+        isPastDue && (
+          <Pressable
+            style={({ pressed }) => [
+              styles.upgradeBtn,
+              { backgroundColor: Colors.error },
+              pressed && { opacity: 0.85 },
+            ]}
+            onPress={() => setBankDetailsOpen(true)}
+          >
+            <Text style={styles.upgradeBtnText}>View bank details</Text>
+            <Feather name="arrow-right" size={16} color="#fff" />
+          </Pressable>
+        )
+      ) : (
+        (!isTrialing || !isExpired || !isPastDue) && (
+          <Pressable
+            style={({ pressed }) => [
+              styles.upgradeBtn,
+              isPastDue && { backgroundColor: Colors.error },
+              pressed && { opacity: 0.85 },
+            ]}
+            onPress={() =>
+              isPastDue || isExpired
+                ? onUpgrade(plan.id)
+                : router.push("/(screens)/billing/plans" as any)
+            }
+          >
+            <Text style={styles.upgradeBtnText}>
+              {isPastDue
+                ? "Fix payment"
+                : isExpired
+                  ? "Resubscribe"
+                  : "Upgrade now"}
+            </Text>
+            <Feather name="arrow-right" size={16} color="#fff" />
+          </Pressable>
+        )
       )}
+
+      {isCustom && !isPastDue && (
+        <Text style={styles.customNote}>
+          You are on a custom enterprise plan. Contact us to make changes.
+        </Text>
+      )}
+
+      <EnterpriseBankDetailsSheet
+        open={bankDetailsOpen}
+        onClose={() => setBankDetailsOpen(false)}
+        companyName={companyName}
+      />
     </View>
   );
 }
@@ -116,10 +158,16 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
+    gap: 8,
   },
+  planNameCol: { flexShrink: 1, flexGrow: 1 },
   planName: { fontSize: 18, fontWeight: "700", color: Colors.foreground },
   planDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
-  statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  statusBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    flexShrink: 0,
+  },
   statusText: { fontSize: 12, fontWeight: "600" },
   planPriceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   planPrice: { fontSize: 28, fontWeight: "700", color: Colors.foreground },
@@ -137,4 +185,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   upgradeBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  customNote: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    textAlign: "center",
+  },
 });

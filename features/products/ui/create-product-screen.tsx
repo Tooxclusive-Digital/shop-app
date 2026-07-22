@@ -13,10 +13,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { useCreateProduct } from "../hooks/use-products";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ProductStatus } from "../types/product.type";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function slugify(v: string) {
   return v
@@ -44,7 +48,8 @@ const STATUSES: { value: ProductStatus; label: string }[] = [
   { value: "active", label: "Published" },
 ];
 
-export function CreateProductScreen() {
+function CreateProductScreenInner() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const createMutation = useCreateProduct();
 
@@ -71,7 +76,7 @@ export function CreateProductScreen() {
       router.replace(`/(screens)/products/${product.id}/edit` as any);
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ?? e?.message ?? "Failed to create product",
+        getApiErrorMessage(e) ?? "Could not create product — please try again.",
       );
     }
   };
@@ -82,7 +87,10 @@ export function CreateProductScreen() {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="New Product"
           right={
             <Pressable
@@ -101,6 +109,7 @@ export function CreateProductScreen() {
             </Pressable>
           }
         />
+
 
         <ScrollView
           style={styles.scroll}
@@ -186,12 +195,14 @@ export function CreateProductScreen() {
 
           <View style={{ height: 40 }} />
         </ScrollView>
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
@@ -274,3 +285,11 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: 13, color: Colors.error },
 });
+
+export function CreateProductScreen() {
+  return (
+    <PermissionScreenGate anyOf={["products.create"]} name="Add Product">
+      <CreateProductScreenInner />
+    </PermissionScreenGate>
+  );
+}

@@ -12,14 +12,18 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { useGetCompany, useUpdateBillingEmail } from "../hooks/use-business";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type InfoRowProps = {
-  icon: React.ComponentProps<typeof Ionicons>["name"];
+  icon: React.ComponentProps<typeof Feather>["name"];
   label: string;
   value: string;
 };
@@ -28,7 +32,7 @@ function InfoRow({ icon, label, value }: InfoRowProps) {
   return (
     <View style={styles.infoRow}>
       <View style={styles.infoIconWrap}>
-        <Ionicons name={icon} size={16} color={Colors.placeholder} />
+        <Feather name={icon} size={16} color={Colors.placeholder} />
       </View>
       <View style={styles.infoContent}>
         <Text style={styles.infoLabel}>{label}</Text>
@@ -53,7 +57,8 @@ function SectionCard({
   );
 }
 
-export function BusinessScreen() {
+function BusinessScreenInner() {
+  const contentWidth = useContentWidth();
   const { data: company, isLoading } = useGetCompany();
   const updateMutation = useUpdateBillingEmail();
 
@@ -75,7 +80,7 @@ export function BusinessScreen() {
       await updateMutation.mutateAsync(billingEmail.trim());
       setEditingEmail(false);
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? e?.message ?? "Failed to update");
+      setError(getApiErrorMessage(e) ?? "Could not update — please try again.");
     }
   };
 
@@ -84,19 +89,6 @@ export function BusinessScreen() {
     setEditingEmail(false);
     setError(null);
   };
-
-  if (isLoading) {
-    return (
-      <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Business Details" />
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <SkeletonDetailCard rows={4} />
-          <SkeletonDetailCard rows={3} />
-          <SkeletonDetailCard rows={2} />
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
 
   const planLabel = company?.plan
     ? company.plan.charAt(0).toUpperCase() + company.plan.slice(1)
@@ -111,8 +103,19 @@ export function BusinessScreen() {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Business Details" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Business Details" />
 
+
+        {isLoading ? (
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            <SkeletonDetailCard rows={4} />
+            <SkeletonDetailCard rows={3} />
+            <SkeletonDetailCard rows={2} />
+          </ScrollView>
+        ) : (
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
@@ -122,7 +125,7 @@ export function BusinessScreen() {
           {/* Trial banner */}
           {trialBanner && (
             <View style={styles.trialBanner}>
-              <Ionicons name="time-outline" size={16} color="#b45309" />
+              <Feather name="clock" size={16} color="#b45309" />
               <Text style={styles.trialText}>
                 Trial ends{" "}
                 {new Date(company!.trialEndsAt!).toLocaleDateString("en-GB", {
@@ -137,21 +140,21 @@ export function BusinessScreen() {
           {/* Identity */}
           <SectionCard title="Company">
             <InfoRow
-              icon="business-outline"
+              icon="briefcase"
               label="Company name"
               value={company?.name ?? "—"}
             />
             <View style={styles.divider} />
             <InfoRow
-              icon="link-outline"
-              label="Slug"
+              icon="link"
+              label="Website address name"
               value={company?.slug ?? "—"}
             />
             {company?.legalName ? (
               <>
                 <View style={styles.divider} />
                 <InfoRow
-                  icon="document-text-outline"
+                  icon="file-text"
                   label="Legal name"
                   value={company.legalName}
                 />
@@ -161,7 +164,7 @@ export function BusinessScreen() {
               <>
                 <View style={styles.divider} />
                 <InfoRow
-                  icon="flag-outline"
+                  icon="flag"
                   label="Country"
                   value={company.country}
                 />
@@ -171,7 +174,7 @@ export function BusinessScreen() {
               <>
                 <View style={styles.divider} />
                 <InfoRow
-                  icon="receipt-outline"
+                  icon="file-text"
                   label="VAT / Tax number"
                   value={company.vatNumber}
                 />
@@ -182,19 +185,19 @@ export function BusinessScreen() {
           {/* Localisation */}
           <SectionCard title="Localisation">
             <InfoRow
-              icon="cash-outline"
+              icon="credit-card"
               label="Currency"
               value={company?.defaultCurrency ?? "—"}
             />
             <View style={styles.divider} />
             <InfoRow
-              icon="time-outline"
+              icon="clock"
               label="Timezone"
               value={company?.timezone ?? "—"}
             />
             <View style={styles.divider} />
             <InfoRow
-              icon="language-outline"
+              icon="globe"
               label="Locale"
               value={company?.defaultLocale ?? "—"}
             />
@@ -204,8 +207,8 @@ export function BusinessScreen() {
           <SectionCard title="Billing">
             <View style={styles.infoRow}>
               <View style={styles.infoIconWrap}>
-                <Ionicons
-                  name="card-outline"
+                <Feather
+                  name="credit-card"
                   size={16}
                   color={Colors.placeholder}
                 />
@@ -221,8 +224,8 @@ export function BusinessScreen() {
             {/* Billing email — editable */}
             <View style={styles.infoRow}>
               <View style={styles.infoIconWrap}>
-                <Ionicons
-                  name="mail-outline"
+                <Feather
+                  name="mail"
                   size={16}
                   color={Colors.placeholder}
                 />
@@ -278,8 +281,8 @@ export function BusinessScreen() {
                       onPress={() => setEditingEmail(true)}
                       style={styles.editEmailBtn}
                     >
-                      <Ionicons
-                        name="create-outline"
+                      <Feather
+                        name="edit-2"
                         size={14}
                         color={Colors.primary}
                       />
@@ -292,8 +295,8 @@ export function BusinessScreen() {
           </SectionCard>
 
           <View style={styles.note}>
-            <Ionicons
-              name="information-circle-outline"
+            <Feather
+              name="info"
               size={14}
               color={Colors.placeholder}
             />
@@ -305,12 +308,15 @@ export function BusinessScreen() {
 
           <View style={{ height: 40 }} />
         </ScrollView>
+        )}
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
@@ -439,3 +445,11 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 });
+
+export function BusinessScreen() {
+  return (
+    <PermissionScreenGate anyOf={["stores.read"]} name="Business Details">
+      <BusinessScreenInner />
+    </PermissionScreenGate>
+  );
+}

@@ -9,10 +9,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import * as LocalAuthentication from "expo-local-authentication";
 import { Colors } from "@/shared/constants/colors";
 import { useBiometricAuth } from "@/shared/hooks/use-biometric-auth";
+import { HeaderWash } from "@/shared/ui/header-wash";
 
 export function BiometricScreen() {
   const { authenticate, signOut, session } = useBiometricAuth();
@@ -66,6 +67,7 @@ export function BiometricScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      <HeaderWash />
       <View style={styles.container}>
         {/* Avatar / greeting */}
         <View style={styles.top}>
@@ -105,11 +107,11 @@ export function BiometricScreen() {
             {loading ? (
               <ActivityIndicator size="large" color={Colors.primary} />
             ) : (
-              <Ionicons
+              <Feather
                 name={
                   biometricType === "face"
-                    ? "scan-outline"
-                    : "finger-print-outline"
+                    ? "maximize"
+                    : "unlock"
                 }
                 size={48}
                 color={Colors.primary}

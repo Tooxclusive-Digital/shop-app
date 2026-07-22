@@ -62,14 +62,6 @@ export type CreditBundle = {
   label: string;
 };
 
-export type InitiateTopupResponse = {
-  reference: string;
-  authorizationUrl: string;
-  accessCode: string;
-  credits: number;
-  amountNGN: number;
-};
-
 export type CreditTopupRequest = {
   id: string;
   companyId: string;

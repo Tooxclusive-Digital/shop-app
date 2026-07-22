@@ -1,7 +1,9 @@
 import { View, Text, StyleSheet } from "react-native";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { Colors } from "@/shared/constants/colors";
 import type { OrderWithItems } from "../types/order.type";
 import { FormattedDate } from "@/shared/utils/format-date";
+import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
@@ -12,10 +14,33 @@ function SummaryRow({ label, value }: { label: string; value: string }) {
   );
 }
 
+function StatusBadge({ status }: { status: string }) {
+  const cfg = ORDER_STATUS_CONFIG[status] ?? {
+    label: status,
+    bg: "transparent",
+    color: Colors.cancelledText,
+  };
+  return (
+    <View style={[badgeStyles.badge, { backgroundColor: cfg.bg }]}>
+      <Text style={[badgeStyles.badgeText, { color: cfg.color }]}>
+        {cfg.label}
+      </Text>
+    </View>
+  );
+}
+
+const badgeStyles = StyleSheet.create({
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  badgeText: { fontSize: 11, fontWeight: "600" },
+});
+
 export function OrderSummaryCard({ order }: { order: OrderWithItems }) {
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Order Summary</Text>
+      <View style={styles.titleRow}>
+        <Text style={styles.title}>Order Summary</Text>
+        <StatusBadge status={order.status} />
+      </View>
 
       <View style={styles.metaGrid}>
         {[
@@ -77,6 +102,11 @@ const styles = StyleSheet.create({
     borderColor: "#e2e2ef",
     padding: 16,
     gap: 10,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   title: { fontSize: 15, fontWeight: "700", color: "#1a1a2e" },
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },

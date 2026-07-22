@@ -1,19 +1,21 @@
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
 
 const STATUS_CONFIG = {
-  pending: { label: "Pending", bg: Colors.warningLight, color: Colors.warning },
-  in_transit: { label: "In Transit", bg: Colors.infoLight, color: Colors.info },
-  completed: { label: "Completed", bg: Colors.paidBg, color: Colors.paidText },
+  pending: { label: "Pending", bg: "transparent", color: Colors.warning },
+  in_transit: { label: "In Transit", bg: "transparent", color: Colors.info },
+  completed: { label: "Completed", bg: "transparent", color: Colors.paidText },
   cancelled: {
     label: "Cancelled",
-    bg: Colors.cancelledBg,
+    bg: "transparent",
     color: Colors.cancelledText,
   },
 };
@@ -21,7 +23,7 @@ const STATUS_CONFIG = {
 function StatusBadge({ status }: { status: string }) {
   const cfg = STATUS_CONFIG[status as keyof typeof STATUS_CONFIG] ?? {
     label: status,
-    bg: Colors.muted,
+    bg: "transparent",
     color: Colors.placeholder,
   };
   return (
@@ -45,6 +47,7 @@ type Props = {
 };
 
 export function TransferDetailScreen({ transfer }: Props) {
+  const contentWidth = useContentWidth();
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
 
   const isTerminal =
@@ -59,7 +62,10 @@ export function TransferDetailScreen({ transfer }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+      <WashHeader
         title="Transfer"
         right={
           !isTerminal ? (
@@ -76,7 +82,7 @@ export function TransferDetailScreen({ transfer }: Props) {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
       >
         {/* Status + route card */}
@@ -90,8 +96,8 @@ export function TransferDetailScreen({ transfer }: Props) {
             </View>
 
             <View style={styles.routeArrow}>
-              <Ionicons
-                name="arrow-forward"
+              <Feather
+                name="arrow-right"
                 size={20}
                 color={Colors.placeholder}
               />
@@ -112,8 +118,8 @@ export function TransferDetailScreen({ transfer }: Props) {
                 style={styles.updateBtnInline}
                 onPress={() => setStatusSheetOpen(true)}
               >
-                <Ionicons
-                  name="create-outline"
+                <Feather
+                  name="edit-2"
                   size={14}
                   color={Colors.primary}
                 />
@@ -199,11 +205,13 @@ export function TransferDetailScreen({ transfer }: Props) {
         onClose={() => setStatusSheetOpen(false)}
         transfer={transfer}
       />
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 12 },

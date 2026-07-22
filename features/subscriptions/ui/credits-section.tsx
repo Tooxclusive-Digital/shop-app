@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type {
   CreditBundle,
@@ -28,7 +28,7 @@ export function CreditsSection({
       <View style={styles.creditsCard}>
         <View style={styles.creditsLeft}>
           <View style={styles.creditsIconWrap}>
-            <Ionicons name="flash" size={20} color={Colors.primary} />
+            <Feather name="zap" size={20} color={Colors.primary} />
           </View>
           <View>
             <Text style={styles.creditsBalance}>
@@ -41,7 +41,7 @@ export function CreditsSection({
           style={({ pressed }) => [styles.buyBtn, pressed && { opacity: 0.8 }]}
           onPress={onToggleBuy}
         >
-          <Ionicons name="add" size={16} color="#fff" />
+          <Feather name="plus" size={16} color="#fff" />
           <Text style={styles.buyBtnText}>Top up</Text>
         </Pressable>
       </View>
@@ -51,7 +51,7 @@ export function CreditsSection({
           <View style={styles.bundlesHeader}>
             <Text style={styles.bundlesTitle}>Buy credits</Text>
             <Pressable onPress={onToggleBuy} hitSlop={8}>
-              <Ionicons name="close" size={20} color={Colors.placeholder} />
+              <Feather name="x" size={20} color={Colors.placeholder} />
             </Pressable>
           </View>
           <Text style={styles.bundlesSubtext}>1 credit = 1 email or 1 SMS</Text>
@@ -67,8 +67,8 @@ export function CreditsSection({
                 onPress={() => onBuy(bundle.credits)}
                 disabled={isPending}
               >
-                <Ionicons
-                  name="flash-outline"
+                <Feather
+                  name="zap"
                   size={16}
                   color={Colors.primary}
                 />

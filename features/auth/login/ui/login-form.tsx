@@ -1,15 +1,10 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Text, ScrollView, StyleSheet, Pressable } from "react-native";
+import { useState } from "react";
+import { useRouter } from "expo-router";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { loginSchema } from "../model/login.schema";
 import { useLogin } from "../hooks/use-login";
 import { Button } from "@/shared/ui/button";
@@ -21,7 +16,9 @@ import { Colors } from "@/shared/constants/colors";
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginForm() {
+  const router = useRouter();
   const { login, error, loading } = useLogin();
+  const [keepLoggedIn, setKeepLoggedIn] = useState(true);
 
   const {
     control,
@@ -41,17 +38,13 @@ export default function LoginForm() {
       style={styles.scroll}
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets
       showsVerticalScrollIndicator={false}
     >
-      <KeyboardAvoidingView
-        style={styles.inner}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      <View style={styles.inner}>
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.iconBox}>
-            <Ionicons name="storefront" size={28} color="#fff" />
-          </View>
           <Text style={styles.title}>Welcome back</Text>
           <Text style={styles.subtitle}>
             Log in to your account to continue
@@ -67,7 +60,7 @@ export default function LoginForm() {
               <Input
                 label="Email Address"
                 required
-                leftIcon="mail-outline"
+                leftIcon="mail"
                 placeholder="you@example.com"
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -87,7 +80,7 @@ export default function LoginForm() {
               <Input
                 label="Password"
                 required
-                leftIcon="lock-closed-outline"
+                leftIcon="lock"
                 placeholder="••••••••"
                 isPassword
                 onBlur={onBlur}
@@ -98,13 +91,44 @@ export default function LoginForm() {
             )}
           />
 
+          <View style={styles.optionsRow}>
+            <Pressable
+              style={styles.keepLoggedInRow}
+              onPress={() => setKeepLoggedIn((v) => !v)}
+              hitSlop={8}
+            >
+              <View
+                style={[
+                  styles.checkbox,
+                  keepLoggedIn && styles.checkboxChecked,
+                ]}
+              >
+                {keepLoggedIn && (
+                  <Feather name="check" size={14} color="#fff" />
+                )}
+              </View>
+              <Text style={styles.keepLoggedInText}>Keep me logged in</Text>
+            </Pressable>
+
+            <Pressable onPress={() => router.push("/(auth)/forgot-password")}>
+              <Text style={styles.forgotPasswordLink}>Forgot password?</Text>
+            </Pressable>
+          </View>
+
           {error && <FormError message={error} />}
 
           <Button onPress={handleSubmit(onSubmit)} loading={loading}>
             Log In
           </Button>
         </View>
-      </KeyboardAvoidingView>
+
+        <View style={styles.signupRow}>
+          <Text style={styles.signupText}>Don&apos;t have an account? </Text>
+          <Pressable onPress={() => router.push("/(auth)/signup")}>
+            <Text style={styles.signupLink}>Sign up</Text>
+          </Pressable>
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -112,7 +136,6 @@ export default function LoginForm() {
 const styles = StyleSheet.create({
   scroll: {
     flex: 1,
-    backgroundColor: "#f9f9fb",
   },
   scrollContent: {
     flexGrow: 1,
@@ -129,15 +152,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 36,
   },
-  iconBox: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
   title: {
     fontSize: 24,
     fontFamily: Fonts.bold,
@@ -151,5 +165,53 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 16,
+  },
+  optionsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  keepLoggedInRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  forgotPasswordLink: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+    color: Colors.primary,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  keepLoggedInText: {
+    fontSize: 14,
+    fontFamily: Fonts.regular,
+    color: "#4a4a5e",
+  },
+  signupRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: 24,
+  },
+  signupText: {
+    fontSize: 14,
+    fontFamily: Fonts.regular,
+    color: "#8888a0",
+  },
+  signupLink: {
+    fontSize: 14,
+    fontFamily: Fonts.semiBold,
+    color: Colors.primary,
   },
 });

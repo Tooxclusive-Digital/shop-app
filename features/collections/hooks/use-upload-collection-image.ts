@@ -91,6 +91,45 @@ export function useUploadCollectionImage(collectionId: string) {
     }
   };
 
+  /** Attach an existing library image — media rows link by id directly. */
+  const setFromLibrary = async (item: {
+    id: string;
+    url: string;
+    fileName: string;
+    mimeType: string;
+    source?: "media" | "product-image";
+  }): Promise<string | null> => {
+    setError(null);
+    setUploading(true);
+    try {
+      if (item.source === "product-image") {
+        const res = await axios.post("/api/media/copy-to-product", {
+          id: item.id,
+          source: "product-image",
+        });
+        const copied = res.data?.data ?? res.data;
+        await axios.patch(`/api/catalog/categories/${collectionId}`, {
+          uploadKey: copied.key,
+          uploadUrl: copied.url,
+          imageFileName: copied.fileName ?? item.fileName,
+          imageMimeType: copied.mimeType ?? item.mimeType,
+          imageAltText: "Collection image",
+        });
+      } else {
+        await axios.patch(`/api/catalog/categories/${collectionId}`, {
+          imageMediaId: item.id,
+        });
+      }
+      qc.invalidateQueries({ queryKey: ["collections"] });
+      return item.url;
+    } catch (e: any) {
+      setError(e.message ?? "Could not use that image");
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const remove = async (): Promise<void> => {
     setError(null);
     setUploading(true);
@@ -106,5 +145,5 @@ export function useUploadCollectionImage(collectionId: string) {
     }
   };
 
-  return { upload, remove, uploading, error };
+  return { upload, remove, setFromLibrary, uploading, error };
 }

@@ -10,10 +10,12 @@ import {
   ScrollView,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import { useRecordOrderPayment } from "../hooks/use-orders";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type PaymentMethod = "bank_transfer" | "cash" | "card_manual" | "other";
 
@@ -72,30 +74,26 @@ export function RecordPaymentSheet({
           onClose();
         },
         onError: (e: any) => {
-          setError(e.message ?? "Failed to record payment");
+          setError(getApiErrorMessage(e) ?? "Could not record payment — please try again.");
         },
       },
     );
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
+      onClose={onClose}
       onShow={handleOpen}
-      onRequestClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
+      sheetStyle={{ maxHeight: "80%" }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Record Payment</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color={Colors.foregroundMuted} />
+            <Feather name="x" size={22} color={Colors.foregroundMuted} />
           </Pressable>
         </View>
 
@@ -168,8 +166,7 @@ export function RecordPaymentSheet({
             Record Payment
           </Button>
         </ScrollView>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

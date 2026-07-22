@@ -1,5 +1,5 @@
 import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -21,7 +21,7 @@ export function TabScreenHeader({
   onSearchChange,
   searchPlaceholder = "Search...",
   onAction,
-  actionIcon = "add",
+  actionIcon = "plus",
   right,
 }: Props) {
   const hasSearch = onSearchChange !== undefined;
@@ -34,7 +34,7 @@ export function TabScreenHeader({
         {right ??
           (onAction && (
             <Pressable style={styles.actionBtn} onPress={onAction} hitSlop={8}>
-              <Ionicons name={actionIcon as any} size={20} color="#fff" />
+              <Feather name={actionIcon as any} size={20} color="#fff" />
             </Pressable>
           ))}
       </View>
@@ -43,8 +43,7 @@ export function TabScreenHeader({
       {hasSearch && (
         <View style={styles.searchRow}>
           <View style={styles.searchBox}>
-            <Ionicons
-              name="search-outline"
+            <Feather name="search"
               size={16}
               color={Colors.placeholder}
             />
@@ -59,8 +58,7 @@ export function TabScreenHeader({
             />
             {search && search.length > 0 && (
               <Pressable onPress={() => onSearchChange("")} hitSlop={8}>
-                <Ionicons
-                  name="close-circle"
+                <Feather name="x-circle"
                   size={16}
                   color={Colors.placeholder}
                 />

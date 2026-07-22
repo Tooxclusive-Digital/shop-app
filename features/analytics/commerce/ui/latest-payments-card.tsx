@@ -5,14 +5,14 @@ import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
-  paid: { bg: "#dcfce7", color: "#16a34a" },
-  pending: { bg: "#fef9c3", color: "#ca8a04" },
-  failed: { bg: "#fee2e2", color: "#dc2626" },
+  paid: { bg: "transparent", color: "#16a34a" },
+  pending: { bg: "transparent", color: "#ca8a04" },
+  failed: { bg: "transparent", color: "#dc2626" },
 };
 
 function StatusBadge({ status }: { status: string }) {
   const style = STATUS_STYLES[status?.toLowerCase()] ?? {
-    bg: "#f3f4f6",
+    bg: "transparent",
     color: "#6b7280",
   };
   return (

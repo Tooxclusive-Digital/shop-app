@@ -7,7 +7,7 @@ import {
   FlatList,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { minorToMajor } from "../utils/invoice.utils";
 import { useUpdateInvoiceLine } from "../hooks/use-invoices";
@@ -64,7 +64,7 @@ function TaxSelector({
     <>
       <Pressable style={styles.taxSelector} onPress={() => setOpen(true)}>
         <Text style={styles.taxSelectorText}>{label}</Text>
-        <Ionicons name="chevron-down" size={12} color={Colors.placeholder} />
+        <Feather name="chevron-down" size={12} color={Colors.placeholder} />
       </Pressable>
 
       <Modal
@@ -79,7 +79,7 @@ function TaxSelector({
           <View style={styles.pickerHeader}>
             <Text style={styles.pickerTitle}>Select Tax</Text>
             <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-              <Ionicons name="close" size={20} color={Colors.placeholder} />
+              <Feather name="x" size={20} color={Colors.placeholder} />
             </Pressable>
           </View>
 
@@ -97,7 +97,7 @@ function TaxSelector({
               No tax
             </Text>
             {!line.taxId && (
-              <Ionicons name="checkmark" size={18} color={Colors.primary} />
+              <Feather name="check" size={18} color={Colors.primary} />
             )}
           </Pressable>
 
@@ -126,7 +126,7 @@ function TaxSelector({
                   </Text>
                 </View>
                 {line.taxId === tax.id && (
-                  <Ionicons name="checkmark" size={18} color={Colors.primary} />
+                  <Feather name="check" size={18} color={Colors.primary} />
                 )}
               </Pressable>
             )}

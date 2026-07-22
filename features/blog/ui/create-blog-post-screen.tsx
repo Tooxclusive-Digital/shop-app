@@ -18,12 +18,16 @@ import {
   actions,
 } from "react-native-pell-rich-editor";
 import { Colors } from "@/shared/constants/colors";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { Button } from "@/shared/ui/button";
 import { useCreateBlogPost } from "../hooks/use-blog-posts";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 export function CreateBlogPostScreen() {
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const createMutation = useCreateBlogPost();
   const richEditor = useRef<RichEditor>(null);
@@ -53,7 +57,7 @@ export function CreateBlogPostScreen() {
       router.replace(`/(screens)/blog/${post.id}/edit` as any);
     } catch (e: any) {
       setError(
-        e?.response?.data?.message ?? e?.message ?? "Failed to create post",
+        getApiErrorMessage(e) ?? "Could not create post — please try again.",
       );
     }
   };
@@ -64,7 +68,10 @@ export function CreateBlogPostScreen() {
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
           title="New Blog Post"
           right={
             <Pressable
@@ -83,6 +90,7 @@ export function CreateBlogPostScreen() {
             </Pressable>
           }
         />
+
 
         <ScrollView
           style={styles.scroll}
@@ -196,12 +204,14 @@ export function CreateBlogPostScreen() {
 
           {/* <View style={{ height: 40 }} /> */}
         </ScrollView>
+        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   flex: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },

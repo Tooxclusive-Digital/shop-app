@@ -1,18 +1,17 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { useUpdateShippingFee } from "../hooks/use-orders";
 import { Button } from "@/shared/ui/button";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   open: boolean;
@@ -45,27 +44,22 @@ export function EditShippingSheet({
       setValue("");
       onClose();
     } catch (e: any) {
-      setError(e.message ?? "Failed to update shipping");
+      setError(getApiErrorMessage(e) ?? "Could not update shipping — please try again.");
     }
   };
 
   return (
-    <Modal
+    <SheetModal
       visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
+      onClose={onClose}
+      keyboardAvoiding
+      padded={false}
+      showHandle={true}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <View style={styles.handle} />
-        <View style={styles.header}>
+<View style={styles.header}>
           <Text style={styles.title}>Edit Shipping Fee</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={22} color="#8888a0" />
+            <Feather name="x" size={22} color="#8888a0" />
           </Pressable>
         </View>
 
@@ -99,8 +93,7 @@ export function EditShippingSheet({
             Save
           </Button>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </SheetModal>
   );
 }
 

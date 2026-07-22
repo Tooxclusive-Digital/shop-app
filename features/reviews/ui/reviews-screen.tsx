@@ -3,34 +3,45 @@ import {
   Text,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
   FlatList,
+  TextInput,
+  Pressable,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
-import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Feather } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetReviews, useReviewCounts } from "../hooks/use-reviews";
-import { FilterChips } from "@/shared/ui/filter-chips";
 import { ReviewRow } from "./review-row";
 import { ModerateReviewSheet } from "./moderate-review-sheet";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useReviewPermissions } from "../hooks/use-review-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import type { Review } from "../types/review.type";
 import { SkeletonList, SkeletonReviewRow } from "@/shared/ui/skeleton";
+import { EmptyState } from "@/shared/ui/empty-state";
+import ChillingIllustration from "@/assets/illustrations/chilling.svg";
 
 type Tab = "pending" | "approved" | "all";
 
 const TABS: { label: string; value: Tab }[] = [
+  { label: "All", value: "all" },
   { label: "Pending", value: "pending" },
   { label: "Approved", value: "approved" },
-  { label: "All", value: "all" },
 ];
 
 export function ReviewsScreen() {
+  const { permissions } = useAuthPermissions();
+  const { canModerate } = useReviewPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
-  const [tab, setTab] = useState<Tab>("pending");
+  const [tab, setTab] = useState<Tab>("all");
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);
@@ -45,7 +56,7 @@ export function ReviewsScreen() {
       isApproved,
       search: debouncedSearch.trim() || undefined,
       storeId: activeStoreId ?? undefined,
-      limit: 50,
+      limit: 500,
       offset: 0,
     }),
     [tab, debouncedSearch, activeStoreId],
@@ -77,30 +88,52 @@ export function ReviewsScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: Review }) => (
-      <ReviewRow review={item} onPress={() => setSelectedReview(item)} />
+      <RowCard>
+        <ReviewRow
+          review={item}
+          onPress={canModerate ? () => setSelectedReview(item) : undefined}
+        />
+      </RowCard>
     ),
     [],
   );
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={styles.container}>
-        <ScreenHeader
-          title="Reviews"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search by name, email..."
-        />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Reviews" />
 
         <View style={styles.tabsWrapper}>
-          <FilterChips chips={chips} value={tab} onChange={setTab} />
+          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
+        </View>
+
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <Feather name="search" size={16} color={Colors.placeholder} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name, email..."
+              placeholderTextColor={Colors.placeholder}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            {search.length > 0 && (
+              <Pressable onPress={() => setSearch("")} hitSlop={8}>
+                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
         </View>
 
         <FlatList
           data={isLoading ? [] : reviews}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -118,15 +151,15 @@ export function ReviewsScreen() {
             isLoading ? (
               <SkeletonList count={6} RowComponent={SkeletonReviewRow} />
             ) : (
-              <View style={styles.emptyBox}>
-                <Ionicons name="star-outline" size={48} color={Colors.border} />
-                <Text style={styles.emptyTitle}>No reviews found</Text>
-                <Text style={styles.emptySubtitle}>
-                  {tab === "pending"
+              <EmptyState
+                illustration={ChillingIllustration}
+                title="No reviews found"
+                description={
+                  tab === "pending"
                     ? "No reviews pending moderation"
-                    : "Reviews will appear here"}
-                </Text>
-              </View>
+                    : "Reviews will appear here"
+                }
+              />
             )
           }
         />
@@ -137,32 +170,30 @@ export function ReviewsScreen() {
           review={selectedReview}
         />
       </View>
+        </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: Colors.card },
-  container: { flex: 1, backgroundColor: Colors.card },
-  tabsWrapper: {
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-    backgroundColor: Colors.card,
-  },
-  listContent: { paddingBottom: 40 },
-  emptyContainer: { flex: 1 },
-  separator: { height: 1, backgroundColor: Colors.borderFaint, marginLeft: 16 },
-  loadingBox: { paddingTop: 80, alignItems: "center" },
-  emptyBox: {
-    paddingTop: 80,
+  contentColumn: { flex: 1 },
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  searchRow: { paddingHorizontal: 16, paddingBottom: 10 },
+  searchBox: {
+    flexDirection: "row",
     alignItems: "center",
+    backgroundColor: Colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 12,
+    height: 40,
     gap: 8,
-    paddingHorizontal: 32,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  emptySubtitle: {
-    fontSize: 13,
-    color: Colors.placeholder,
-    textAlign: "center",
-  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  listContent: { paddingTop: 4, paddingBottom: 40 },
+  emptyContainer: { flex: 1 },
+  loadingBox: { paddingTop: 80, alignItems: "center" },
 });

@@ -1,9 +1,14 @@
-import { View, Text, ScrollView, StyleSheet, Dimensions } from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+} from "react-native";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { Colors } from "@/shared/constants/colors";
 
-const WIDTH = Dimensions.get("window").width - 64;
 const BAR_HEIGHT = 180;
 
 const COLORS = {
@@ -18,6 +23,9 @@ export function NewVsReturning({
   data?: NewVsReturningRow[];
   isLoading: boolean;
 }) {
+  // Live width — stays correct through rotation/Split View.
+  const { width: windowWidth } = useWindowDimensions();
+  const WIDTH = windowWidth - 64;
   if (isLoading) {
     return (
       <View style={styles.wrapper}>

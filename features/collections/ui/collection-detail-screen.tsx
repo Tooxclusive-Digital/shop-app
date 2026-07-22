@@ -7,14 +7,18 @@ import {
   Alert,
 } from "react-native";
 import { useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import {
   useGetCollection,
   useDeleteCollection,
 } from "../hooks/use-collections";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useCollectionPermissions } from "../hooks/use-collection-permissions";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { EditCollectionSheet } from "./edit-collection-sheet";
 import { CollectionProductsList } from "./collection-products-list";
 import { Colors } from "@/shared/constants/colors";
@@ -24,12 +28,17 @@ import {
   SkeletonList,
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
   collectionId: string;
 };
 
 export function CollectionDetailScreen({ collectionId }: Props) {
+  const { permissions } = useAuthPermissions();
+  const { canUpdate: canUpdateCollection, canDelete: canDeleteCollection } =
+    useCollectionPermissions(permissions);
+  const contentWidth = useContentWidth();
   const { data, isLoading } = useGetCollection(collectionId);
   const deleteCollection = useDeleteCollection();
   const [editOpen, setEditOpen] = useState(false);
@@ -57,7 +66,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
                       await deleteCollection.mutateAsync(collectionId);
                       router.back();
                     } catch (e: any) {
-                      Alert.alert("Error", e.message ?? "Failed to delete");
+                      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not delete — please try again.");
                     }
                   },
                 },
@@ -71,9 +80,12 @@ export function CollectionDetailScreen({ collectionId }: Props) {
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Collection" />
+        <HeaderWash />
+        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+        <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Collection" />
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, contentWidth]}
           showsVerticalScrollIndicator={false}
         >
           {/* Info card */}
@@ -103,6 +115,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
             />
           </View>
         </ScrollView>
+        </View>
       </SafeAreaView>
     );
   }
@@ -110,7 +123,8 @@ export function CollectionDetailScreen({ collectionId }: Props) {
   if (!data) {
     return (
       <SafeAreaView style={styles.safe} edges={["top"]}>
-        <ScreenHeader title="Collection" />
+        <HeaderWash />
+        <WashHeader title="Collection" />
         <View style={styles.emptyBox}>
           <Text style={styles.emptyTitle}>Collection not found</Text>
         </View>
@@ -125,28 +139,29 @@ export function CollectionDetailScreen({ collectionId }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader
+      <HeaderWash />
+      <WashHeader
         title={data.name}
         right={
           <View style={styles.headerActions}>
-            <Pressable
-              style={styles.headerBtn}
-              onPress={() => setEditOpen(true)}
-              hitSlop={8}
-            >
-              <Ionicons
-                name="create-outline"
-                size={20}
-                color={Colors.foreground}
-              />
-            </Pressable>
-            <Pressable
-              style={styles.headerBtn}
-              onPress={handleDelete}
-              hitSlop={8}
-            >
-              <Ionicons name="trash-outline" size={20} color={Colors.error} />
-            </Pressable>
+            {canUpdateCollection && (
+              <Pressable
+                style={styles.headerBtn}
+                onPress={() => setEditOpen(true)}
+                hitSlop={8}
+              >
+                <Feather name="edit-2" size={20} color={Colors.foreground} />
+              </Pressable>
+            )}
+            {canDeleteCollection && (
+              <Pressable
+                style={styles.headerBtn}
+                onPress={handleDelete}
+                hitSlop={8}
+              >
+                <Feather name="trash-2" size={20} color={Colors.error} />
+              </Pressable>
+            )}
           </View>
         }
       />
@@ -240,6 +255,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
 }
 
 const styles = StyleSheet.create({
+  contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 12 },

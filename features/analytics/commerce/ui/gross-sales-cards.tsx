@@ -1,5 +1,5 @@
 import { View, Text, ScrollView, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import { fmtCompactMajor } from "@/shared/utils/format-naira";
 import { CommerceGrossSalesCards } from "../types/commerce-analytics.type";
 
@@ -26,7 +26,7 @@ function DeltaBadge({
   return (
     <View style={styles.deltaRow}>
       {!isZero && (
-        <Ionicons
+        <Feather
           name={good ? "arrow-up" : "arrow-down"}
           size={10}
           color={color}
@@ -66,21 +66,21 @@ export function GrossSalesCards({
       label: "Total Orders",
       value: new Intl.NumberFormat().format(data.totalOrders),
       delta: data.deltas.totalOrders,
-      icon: "bag-outline" as const,
+      icon: "shopping-bag" as const,
       iconColor: "#2563eb",
     },
     {
       label: "Fulfilled",
       value: new Intl.NumberFormat().format(data.fulfilledOrders),
       delta: data.deltas.fulfilledOrders,
-      icon: "checkmark-circle-outline" as const,
+      icon: "check-circle" as const,
       iconColor: "#16a34a",
     },
     {
       label: "On Hold",
       value: new Intl.NumberFormat().format(data.onHoldOrders),
       delta: data.deltas.onHoldOrders,
-      icon: "pause-circle-outline" as const,
+      icon: "pause-circle" as const,
       iconColor: "#d97706",
       invertGood: true,
     },
@@ -98,7 +98,7 @@ export function GrossSalesCards({
             <Text style={styles.cardLabel} numberOfLines={1}>
               {c.label}
             </Text>
-            <Ionicons name={c.icon} size={14} color={c.iconColor} />
+            <Feather name={c.icon} size={14} color={c.iconColor} />
           </View>
           <Text style={styles.cardValue} numberOfLines={1}>
             {c.value}

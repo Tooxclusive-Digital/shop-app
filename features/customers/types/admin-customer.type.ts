@@ -35,6 +35,7 @@ export type CustomerAddress = {
 
 export type CustomerDetail = {
   id: string;
+  entityType?: "customer" | "subscriber";
   email: string;
   firstName: string | null;
   lastName: string | null;

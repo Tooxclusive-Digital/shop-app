@@ -1,10 +1,12 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { View, Text, StyleSheet } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { fmtCompactMajor } from "@/shared/utils/format-naira";
 import type {
   Delta,
   ExtendedSalesCards,
 } from "../types/extended-analytics.type";
+import { Card } from "@/shared/ui/card";
+import { Colors } from "@/shared/constants/colors";
 
 function fmtPct(p: number | null) {
   if (p === null) return "—";
@@ -25,14 +27,14 @@ function DeltaBadge({
 
   const good = invertGood ? pct < 0 : pct > 0;
   const isZero = pct === 0;
-  const color = isZero ? "#8888a0" : good ? "#16a34a" : "#dc2626";
+  const color = isZero ? Colors.placeholder : good ? Colors.success : Colors.error;
 
   return (
     <View style={styles.deltaRow}>
       {!isZero && (
-        <Ionicons
+        <Feather
           name={good ? "arrow-up" : "arrow-down"}
-          size={9}
+          size={10}
           color={color}
         />
       )}
@@ -43,14 +45,33 @@ function DeltaBadge({
   );
 }
 
+export type SalesCardKey =
+  | "grossSales"
+  | "netSales"
+  | "avgOrder"
+  | "discounts"
+  | "refunds"
+  | "refundRate";
+
+const ALL_SALES_CARD_KEYS: SalesCardKey[] = [
+  "grossSales",
+  "netSales",
+  "avgOrder",
+  "discounts",
+  "refunds",
+  "refundRate",
+];
+
 type CardConfig = {
+  metricKey: SalesCardKey;
   label: string;
   value: string;
   delta: Delta;
   iconName: string;
   iconColor: string;
+  iconBg: string;
   invertGood?: boolean;
-  prevLabel: string;
+  periodLabel: string;
 };
 
 function MetricCard({
@@ -59,166 +80,190 @@ function MetricCard({
   delta,
   iconName,
   iconColor,
+  iconBg,
   invertGood,
-  prevLabel,
+  periodLabel,
 }: CardConfig) {
   return (
-    <View style={styles.card}>
-      {/* Label + icon */}
-      <View style={styles.cardTop}>
-        <Text style={styles.cardLabel} numberOfLines={1}>
-          {label}
+    <Card style={styles.card} padded={false}>
+      <View style={styles.cardInner}>
+        {/* Icon badge + label */}
+        <View style={styles.cardTop}>
+          <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
+            <Feather name={iconName as any} size={12} color={iconColor} />
+          </View>
+          <Text style={styles.cardLabel} numberOfLines={1}>
+            {label}
+          </Text>
+        </View>
+
+        {/* Value */}
+        <Text
+          style={styles.cardValue}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+        >
+          {value}
         </Text>
-        <Ionicons name={iconName as any} size={13} color={iconColor} />
+
+        {/* Delta + period */}
+        <View style={styles.cardBottomRow}>
+          <DeltaBadge delta={delta} invertGood={invertGood} />
+          <Text style={styles.cardPeriod} numberOfLines={1}>
+            {periodLabel}
+          </Text>
+        </View>
       </View>
-
-      {/* Value */}
-      <Text
-        style={styles.cardValue}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.7}
-      >
-        {value}
-      </Text>
-
-      {/* Delta */}
-      <DeltaBadge delta={delta} invertGood={invertGood} />
-
-      {/* Prev */}
-      <Text style={styles.cardPrev} numberOfLines={1}>
-        vs {prevLabel}
-      </Text>
-    </View>
+    </Card>
   );
 }
 
 function SkeletonCard() {
-  return <View style={styles.skeleton} />;
+  return <Card style={styles.skeleton} />;
 }
 
 export function SalesCards({
   data,
   isLoading,
+  periodLabel = "Last 30 days",
+  metricKeys = ALL_SALES_CARD_KEYS,
 }: {
   data?: ExtendedSalesCards;
   isLoading: boolean;
+  periodLabel?: string;
+  metricKeys?: SalesCardKey[];
 }) {
   if (isLoading || !data) {
     return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.row}
-      >
-        {Array.from({ length: 6 }).map((_, i) => (
+      <View style={styles.grid}>
+        {metricKeys.map((_, i) => (
           <SkeletonCard key={i} />
         ))}
-      </ScrollView>
+      </View>
     );
   }
 
-  const cards: CardConfig[] = [
+  const allCards: CardConfig[] = [
     {
+      metricKey: "grossSales",
       label: "Gross Sales",
       value: fmtCompactMajor(data.grossSalesMinor.current / 100),
       delta: data.grossSalesMinor,
-      iconName: "cash-outline",
-      iconColor: "#7c3aed",
-      prevLabel: fmtCompactMajor(data.grossSalesMinor.previous / 100),
+      iconName: "bar-chart-2",
+      iconColor: Colors.primary,
+      iconBg: Colors.primaryMuted,
+      periodLabel,
     },
     {
+      metricKey: "netSales",
       label: "Net Sales",
       value: fmtCompactMajor(data.netSalesMinor.current / 100),
       delta: data.netSalesMinor,
-      iconName: "bag-outline",
-      iconColor: "#2563eb",
-      prevLabel: fmtCompactMajor(data.netSalesMinor.previous / 100),
+      iconName: "shopping-bag",
+      iconColor: Colors.chart2,
+      iconBg: Colors.infoLight,
+      periodLabel,
     },
     {
+      metricKey: "avgOrder",
       label: "Avg Order",
       value: fmtCompactMajor(data.aov.current / 100),
       delta: data.aov,
-      iconName: "trending-up-outline",
-      iconColor: "#0891b2",
-      prevLabel: fmtCompactMajor(data.aov.previous / 100),
+      iconName: "trending-up",
+      iconColor: Colors.success,
+      iconBg: Colors.successLight,
+      periodLabel,
     },
     {
+      metricKey: "discounts",
       label: "Discounts",
       value: fmtCompactMajor(data.discountTotalMinor.current / 100),
       delta: data.discountTotalMinor,
-      iconName: "pricetag-outline",
-      iconColor: "#d97706",
+      iconName: "tag",
+      iconColor: Colors.warning,
+      iconBg: Colors.warningLight,
       invertGood: true,
-      prevLabel: fmtCompactMajor(data.discountTotalMinor.previous / 100),
+      periodLabel,
     },
     {
+      metricKey: "refunds",
       label: "Refunds",
       value: new Intl.NumberFormat().format(data.refundedOrdersCount.current),
       delta: data.refundedOrdersCount,
-      iconName: "alert-circle-outline",
-      iconColor: "#e11d48",
+      iconName: "alert-circle",
+      iconColor: Colors.error,
+      iconBg: Colors.errorLight,
       invertGood: true,
-      prevLabel: new Intl.NumberFormat().format(
-        data.refundedOrdersCount.previous,
-      ),
+      periodLabel,
     },
     {
+      metricKey: "refundRate",
       label: "Refund Rate",
       value: `${(data.refundRate.current * 100).toFixed(1)}%`,
       delta: data.refundRate,
-      iconName: "refresh-outline",
-      iconColor: "#db2777",
+      iconName: "refresh-cw",
+      iconColor: Colors.error,
+      iconBg: Colors.errorLight,
       invertGood: true,
-      prevLabel: `${(data.refundRate.previous * 100).toFixed(1)}%`,
+      periodLabel,
     },
   ];
 
+  const cards = allCards.filter((c) => metricKeys.includes(c.metricKey));
+
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
+    <View style={styles.grid}>
       {cards.map((c) => (
         <MetricCard key={c.label} {...c} />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
     paddingHorizontal: 16,
     gap: 10,
-    paddingVertical: 4,
   },
   card: {
-    width: 155,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 12,
-    gap: 4,
+    flexBasis: "47%",
+    flexGrow: 1,
+  },
+  cardInner: {
+    padding: 14,
+    gap: 8,
   },
   cardTop: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 2,
+    gap: 8,
+  },
+  iconBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
   },
   cardLabel: {
-    fontSize: 10,
-    color: "#8888a0",
+    fontSize: 11,
+    color: Colors.foregroundMuted,
     fontWeight: "500",
     flex: 1,
-    marginRight: 4,
   },
   cardValue: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "700",
-    color: "#1a1a2e",
+    color: Colors.foreground,
+    letterSpacing: -0.2,
+  },
+  cardBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   deltaRow: {
     flexDirection: "row",
@@ -226,21 +271,22 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   deltaText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
   },
   neutral: {
-    fontSize: 10,
-    color: "#8888a0",
+    fontSize: 11,
+    color: Colors.placeholder,
   },
-  cardPrev: {
-    fontSize: 9,
-    color: "#8888a0",
+  cardPeriod: {
+    fontSize: 10,
+    color: Colors.placeholder,
   },
   skeleton: {
-    width: 155,
+    flexBasis: "47%",
+    flexGrow: 1,
     height: 100,
-    backgroundColor: "#f4f4f8",
-    borderRadius: 8,
+    backgroundColor: Colors.muted,
+    shadowOpacity: 0,
   },
 });
