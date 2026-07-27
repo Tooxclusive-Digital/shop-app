@@ -53,8 +53,11 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
 }
 
 async function getPushToken(): Promise<string | null> {
-  // Push tokens require real hardware; simulators can't receive them.
-  if (!Device.isDevice) return null;
+  // iOS simulators have no APNs connection, so a token can never work
+  // there. Android emulators running a Google Play system image DO
+  // receive real FCM pushes, so they're allowed through — otherwise
+  // there'd be no way to test push without physical hardware.
+  if (!Device.isDevice && Platform.OS !== "android") return null;
 
   const existing = await Notifications.getPermissionsAsync();
   let status = existing.status;
@@ -160,7 +163,9 @@ export async function unregisterPushToken(
   axios: ReturnType<typeof useAxiosAuth>,
 ): Promise<void> {
   try {
-    if (!Device.isDevice) return;
+    // Mirrors the guard in getPushToken — an Android emulator can hold a
+    // real token, so it needs to be able to release it on sign-out too.
+    if (!Device.isDevice && Platform.OS !== "android") return;
     const projectId =
       Constants.expoConfig?.extra?.eas?.projectId ??
       Constants.easConfig?.projectId;

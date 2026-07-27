@@ -40,3 +40,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase / FCM
+# google-services.json holds the Firebase project + app id and is
+# compiled into the Android build — not secret, but kept out of the repo.
+google-services.json
+
+# Service account keys ARE secret: anyone holding one can send push
+# notifications as us, and they can't be re-downloaded. Never commit.
+*firebase-adminsdk*.json
+*service-account*.json

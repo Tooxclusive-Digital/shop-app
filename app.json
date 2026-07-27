@@ -30,7 +30,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.salescenta.app"
+      "package": "com.salescenta.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
