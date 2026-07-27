@@ -73,7 +73,11 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
  * Tiny schematic previews so non-technical merchants pick layouts by
  * picture, not by words like "rail" or "stacked".
  */
-function ChoiceDiagram({ kind }: { kind: "rail" | "grid" | "stacked" | "tabs" }) {
+function ChoiceDiagram({
+  kind,
+}: {
+  kind: "rail" | "grid" | "stacked" | "tabs";
+}) {
   switch (kind) {
     case "rail":
       return (
@@ -118,7 +122,11 @@ function ChoiceCards<T extends string>({
   value,
   onChange,
 }: {
-  options: { value: T; label: string; diagram: "rail" | "grid" | "stacked" | "tabs" }[];
+  options: {
+    value: T;
+    label: string;
+    diagram: "rail" | "grid" | "stacked" | "tabs";
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -291,11 +299,7 @@ const SECTION_META: Record<string, { label: string; toggleable: boolean }> = {
 // The three product rails and productTabs are two PRESENTATIONS of the same
 // content: productTabs shows New/Deals/Best-sellers as tabs in one section;
 // the rails show them stacked. The editor exposes this as a single choice.
-const RAIL_TYPES = [
-  "latestProducts",
-  "onSaleProducts",
-  "bestSellersProducts",
-];
+const RAIL_TYPES = ["latestProducts", "onSaleProducts", "bestSellersProducts"];
 
 type HomeSection = {
   type?: string;
@@ -347,11 +351,14 @@ function CustomiserLiteInner() {
         (get(r, ["pages", "home", "hero", "bottomStrip", "enabled"]) as
           | boolean
           | undefined) ?? false,
-      heroStripText: str(get(r, ["pages", "home", "hero", "bottomStrip", "text"])),
+      heroStripText: str(
+        get(r, ["pages", "home", "hero", "bottomStrip", "text"]),
+      ),
       menuAbout:
         (get(r, ["ui", "headerMenu", "about"]) as boolean | undefined) ?? true,
       menuContact:
-        (get(r, ["ui", "headerMenu", "contact"]) as boolean | undefined) ?? true,
+        (get(r, ["ui", "headerMenu", "contact"]) as boolean | undefined) ??
+        true,
       menuBlog:
         (get(r, ["ui", "headerMenu", "blog"]) as boolean | undefined) ?? true,
       footerBlurb: str(get(r, ["footer", "brand", "blurb"])),
@@ -417,9 +424,7 @@ function CustomiserLiteInner() {
         mode === "grid" &&
         !next.some((sec) => sec.type === "productCategoryGrid")
       ) {
-        const railIdx = next.findIndex(
-          (sec) => sec.type === "topCategories",
-        );
+        const railIdx = next.findIndex((sec) => sec.type === "topCategories");
         const rail = next[railIdx];
         if (rail) {
           const grid: HomeSection = {
@@ -533,7 +538,10 @@ function CustomiserLiteInner() {
           ...(o.header?.topBar ?? {}),
           enabled: form.announcementEnabled,
           slides: form.announcementText.trim()
-            ? [{ text: form.announcementText.trim() }, ...existingSlides.slice(1)]
+            ? [
+                { text: form.announcementText.trim() },
+                ...existingSlides.slice(1),
+              ]
             : existingSlides,
         },
       },
@@ -686,7 +694,7 @@ function CustomiserLiteInner() {
   const presentationSwitcher = (
     <View style={styles.presentationBlock}>
       <Text style={styles.fieldLabel}>
-        How New arrivals, Deals &amp; Best sellers are shown
+        How New arrivals, Sales &amp; Best sellers are shown
       </Text>
       <ChoiceCards
         options={[
@@ -716,7 +724,11 @@ function CustomiserLiteInner() {
                 style={styles.visitBtn}
                 onPress={() => Linking.openURL(`https://${siteDomain}`)}
               >
-                <Feather name="external-link" size={13} color={Colors.primary} />
+                <Feather
+                  name="external-link"
+                  size={13}
+                  color={Colors.primary}
+                />
                 <Text style={styles.visitBtnText}>Visit website</Text>
               </Pressable>
             ) : undefined
@@ -820,7 +832,10 @@ function CustomiserLiteInner() {
               {/* Hero */}
               <Text style={styles.sectionLabel}>Homepage hero</Text>
               <View style={styles.card}>
-                <Pressable style={styles.imagePicker} onPress={() => pickImage("heroImageUrl")}>
+                <Pressable
+                  style={styles.imagePicker}
+                  onPress={() => pickImage("heroImageUrl")}
+                >
                   {form.heroImageUrl ? (
                     <Image
                       source={{ uri: form.heroImageUrl }}
@@ -846,7 +861,9 @@ function CustomiserLiteInner() {
                   </View>
                 </Pressable>
 
-                <Text style={styles.fieldLabel}>Small text above the headline</Text>
+                <Text style={styles.fieldLabel}>
+                  Small text above the headline
+                </Text>
                 <TextInput
                   style={styles.input}
                   placeholder="e.g. New season"
@@ -931,7 +948,10 @@ function CustomiserLiteInner() {
                   ) {
                     return null;
                   }
-                  if (presentationMode === "stacked" && sec.type === "productTabs") {
+                  if (
+                    presentationMode === "stacked" &&
+                    sec.type === "productTabs"
+                  ) {
                     return null;
                   }
                   // Category display: only the active presentation's row shows.
@@ -1213,10 +1233,7 @@ function CustomiserLiteInner() {
             >
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Brand color</Text>
-                <Pressable
-                  onPress={() => setColorSheetOpen(false)}
-                  hitSlop={8}
-                >
+                <Pressable onPress={() => setColorSheetOpen(false)} hitSlop={8}>
                   <Feather name="x" size={22} color={Colors.placeholder} />
                 </Pressable>
               </View>
@@ -1417,7 +1434,11 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   imageOverlayText: { fontSize: 12, fontWeight: "600", color: "#fff" },
-  divider: { height: 1, backgroundColor: Colors.borderFaint, marginVertical: 4 },
+  divider: {
+    height: 1,
+    backgroundColor: Colors.borderFaint,
+    marginVertical: 4,
+  },
   sectionRow: {
     flexDirection: "row",
     alignItems: "center",

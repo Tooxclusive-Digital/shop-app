@@ -33,11 +33,11 @@ export function BarcodeScannerSheet({
   const [scanned, setScanned] = useState(false);
   const cooldownRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    if (open && !permission?.granted) {
-      requestPermission();
-    }
-  }, [open]);
+  // Only auto-fire the OS prompt when permission was already granted in a
+  // previous session (so a return visit stays instant) — otherwise show
+  // our own rationale first and let the user trigger the real prompt via
+  // "Enable Camera", instead of an unexplained system dialog the moment
+  // the sheet opens.
 
   useEffect(() => {
     if (!open) {
@@ -76,12 +76,22 @@ export function BarcodeScannerSheet({
           <View style={styles.center}>
             <ActivityIndicator color="#fff" />
           </View>
+        ) : !permission.granted && !permission.canAskAgain ? (
+          <View style={styles.center}>
+            <Feather name="camera-off" size={48} color="#fff" />
+            <Text style={styles.permText}>
+              Camera access is turned off for this app. Enable it in your
+              device settings to scan barcodes.
+            </Text>
+          </View>
         ) : !permission.granted ? (
           <View style={styles.center}>
             <Feather name="camera" size={48} color="#fff" />
-            <Text style={styles.permText}>Camera permission required</Text>
+            <Text style={styles.permText}>
+              SalesCenta needs camera access to scan product barcodes.
+            </Text>
             <Pressable style={styles.permBtn} onPress={requestPermission}>
-              <Text style={styles.permBtnText}>Grant Permission</Text>
+              <Text style={styles.permBtnText}>Enable Camera</Text>
             </Pressable>
           </View>
         ) : (

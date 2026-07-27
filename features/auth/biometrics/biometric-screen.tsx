@@ -16,9 +16,10 @@ import { useBiometricAuth } from "@/shared/hooks/use-biometric-auth";
 import { HeaderWash } from "@/shared/ui/header-wash";
 
 export function BiometricScreen() {
-  const { authenticate, signOut, session } = useBiometricAuth();
+  const { authenticate, isAvailable, signOut, session } = useBiometricAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [biometricType, setBiometricType] = useState<
     "face" | "fingerprint" | null
   >(null);
@@ -39,8 +40,17 @@ export function BiometricScreen() {
       }
     });
 
-    // Auto-prompt on mount
-    handleAuthenticate();
+    // Check availability before auto-prompting — prompting when there's no
+    // hardware/enrollment would just fail every time, and the old flow
+    // silently signed the user out (destroying a still-valid session) with
+    // no explanation of why. Only auto-prompt when it can actually work.
+    isAvailable().then((available) => {
+      if (available) {
+        handleAuthenticate();
+      } else {
+        setUnavailable(true);
+      }
+    });
   }, []);
 
   const handleAuthenticate = async () => {
@@ -51,6 +61,8 @@ export function BiometricScreen() {
     if (result === "success") {
       // useAuthStore status is now "authenticated"
       // app router will redirect automatically
+    } else if (result === "unavailable") {
+      setUnavailable(true);
     } else if (result === "fallback") {
       signOut();
     } else {
@@ -95,44 +107,51 @@ export function BiometricScreen() {
 
         {/* Biometric button */}
         <View style={styles.middle}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.biometricBtn,
-              pressed && { opacity: 0.8 },
-              loading && { opacity: 0.6 },
-            ]}
-            onPress={handleAuthenticate}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator size="large" color={Colors.primary} />
-            ) : (
-              <Feather
-                name={
-                  biometricType === "face"
-                    ? "maximize"
-                    : "unlock"
-                }
-                size={48}
-                color={Colors.primary}
-              />
-            )}
-          </Pressable>
-
-          <Text style={styles.biometricLabel}>
-            {loading
-              ? "Verifying…"
-              : biometricType === "face"
-                ? "Tap to use Face ID"
-                : biometricType === "fingerprint"
-                  ? "Tap to use Touch ID"
-                  : "Tap to authenticate"}
-          </Text>
-
-          {error && (
+          {unavailable ? (
             <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
+              <Text style={styles.errorText}>
+                Biometric unlock isn't set up on this device. Sign in with
+                your password to continue.
+              </Text>
             </View>
+          ) : (
+            <>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.biometricBtn,
+                  pressed && { opacity: 0.8 },
+                  loading && { opacity: 0.6 },
+                ]}
+                onPress={handleAuthenticate}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator size="large" color={Colors.primary} />
+                ) : (
+                  <Feather
+                    name={biometricType === "face" ? "maximize" : "unlock"}
+                    size={48}
+                    color={Colors.primary}
+                  />
+                )}
+              </Pressable>
+
+              <Text style={styles.biometricLabel}>
+                {loading
+                  ? "Verifying…"
+                  : biometricType === "face"
+                    ? "Tap to use Face ID"
+                    : biometricType === "fingerprint"
+                      ? "Tap to use Touch ID"
+                      : "Tap to authenticate"}
+              </Text>
+
+              {error && (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              )}
+            </>
           )}
         </View>
 

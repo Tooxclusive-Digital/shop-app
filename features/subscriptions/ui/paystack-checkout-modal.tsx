@@ -7,6 +7,18 @@ import { Colors } from "@/shared/constants/colors";
 
 const ADMIN_URL = process.env.EXPO_PUBLIC_ADMIN_URL;
 
+// The WebView only ever needs to load our own /mobile-checkout page —
+// Paystack's inline.js renders its own UI as an iframe inside that page,
+// which originWhitelist doesn't affect (it only governs the WebView's own
+// top-level navigation). Scoping this to our origin is defense in depth:
+// even if something tried to navigate the WebView itself elsewhere, it
+// can't. This is also why forging a postMessage from here can't actually
+// grant a subscription — success/cancel/error just tell the app "check
+// with your backend", and the backend re-verifies the reference directly
+// with Paystack's API (see SubscriptionPaymentService.verifyAndConfirm)
+// before confirming anything.
+const ALLOWED_ORIGINS = ADMIN_URL ? [`${ADMIN_URL}/*`] : [];
+
 type CheckoutMessage =
   | { type: "success"; reference: string }
   | { type: "cancel" }
@@ -62,6 +74,13 @@ export function PaystackCheckoutModal({
   // checkout page.
   const handleMessage = (event: WebViewMessageEvent) => {
     if (resolvedRef.current) return;
+
+    // Belt-and-suspenders: only trust postMessage from our own checkout
+    // page. The real trust boundary is server-side (the backend
+    // re-verifies with Paystack directly on "success"), so this can't be
+    // bypassed to actually grant anything — it just avoids acting on a
+    // message from an unexpected page at all.
+    if (ADMIN_URL && !event.nativeEvent.url.startsWith(ADMIN_URL)) return;
 
     let payload: CheckoutMessage;
     try {
@@ -125,8 +144,7 @@ export function PaystackCheckoutModal({
                 domStorageEnabled
                 thirdPartyCookiesEnabled
                 sharedCookiesEnabled
-                originWhitelist={["*"]}
-                mixedContentMode="always"
+                originWhitelist={ALLOWED_ORIGINS}
               />
 
               {loading && (

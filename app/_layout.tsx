@@ -20,6 +20,12 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import { StoreScopeProvider } from "@/shared/providers/store-scope-provider";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate";
+import { OfflineBanner } from "@/shared/ui/offline-banner";
+import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
+// Importing this starts the connectivity poller that drives React Query's
+// onlineManager as a module-level side effect (see the file for why) —
+// must run before any query fires, so it's imported here at the app root.
+import "@/shared/hooks/use-network-status";
 
 export { ErrorBoundary } from "expo-router";
 
@@ -36,6 +42,15 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       gcTime: 24 * 60 * 60 * 1000,
+      // Without this, every remount refetches even data that rarely
+      // changes; 30s avoids redundant round-trips on quick tab flips while
+      // still keeping a live storefront's data fresh.
+      staleTime: 30 * 1000,
+      // Default (3 retries, exponential backoff) means a dead connection
+      // takes ~4x the axios timeout before an error can render. One retry
+      // still tolerates a single flaky request without that multi-attempt
+      // hang.
+      retry: 1,
     },
   },
 });
@@ -45,6 +60,13 @@ const queryPersister = createAsyncStoragePersister({
   key: "salescenta-admin-query-cache",
   throttleTime: 2000,
 });
+
+// Renders nothing — exists so the push hook runs inside the query
+// provider, which it needs for cache invalidation on incoming pushes.
+function PushNotificationsBridge() {
+  usePushNotifications();
+  return null;
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -57,8 +79,14 @@ export default function RootLayout() {
 
   const { hydrate, status } = useAuthStore();
 
+  // A font that fails to load is not worth crashing over — text falls back
+  // to the system font and everything still works. Throwing here sent the
+  // whole app to the ErrorBoundary; worse, `loaded` never flips on error,
+  // so without treating error as "ready" the splash screen never hides.
+  const fontsReady = loaded || !!error;
+
   useEffect(() => {
-    if (error) throw error;
+    if (error) console.warn("Font loading failed, using system fonts:", error);
   }, [error]);
 
   useEffect(() => {
@@ -68,10 +96,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (loaded && status !== "loading") {
+    if (fontsReady && status !== "loading") {
       SplashScreen.hideAsync();
     }
-  }, [loaded, status]);
+  }, [fontsReady, status]);
 
   // Wipe every cached query on sign-out — otherwise the next login on
   // this device (e.g. a different staff member) briefly sees the previous
@@ -82,7 +110,7 @@ export default function RootLayout() {
     }
   }, [status]);
 
-  if (!loaded || status === "loading") return null;
+  if (!fontsReady || status === "loading") return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -97,6 +125,8 @@ export default function RootLayout() {
           }}
         >
           <StoreScopeProvider>
+            <PushNotificationsBridge />
+            <OfflineBanner />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="(screens)" />

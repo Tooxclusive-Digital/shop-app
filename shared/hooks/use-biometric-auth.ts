@@ -12,10 +12,12 @@ export function useBiometricAuth() {
     return compatible && enrolled;
   };
 
-  const authenticate = async (): Promise<"success" | "fallback" | "failed"> => {
+  const authenticate = async (): Promise<
+    "success" | "fallback" | "failed" | "unavailable"
+  > => {
     try {
       const available = await isAvailable();
-      if (!available) return "fallback";
+      if (!available) return "unavailable";
 
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: "Verify your identity to continue",

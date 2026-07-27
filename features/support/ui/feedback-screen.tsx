@@ -90,7 +90,7 @@ export function FeedbackScreen() {
           <Text style={styles.successTitle}>Feedback sent!</Text>
           <Text style={styles.successSub}>
             Thanks for taking the time. We read every piece of feedback and use
-            it to improve MyCenta.
+            it to improve SalesCenta.
           </Text>
           <Pressable
             style={({ pressed }) => [

@@ -58,18 +58,12 @@ const FAQS = [
 
 const CONTACT = [
   {
-    label: "Email support",
+    label: "Contact support",
     icon: "mail" as const,
     color: Colors.primary,
     bg: Colors.primaryLight,
-    onPress: () => Linking.openURL("mailto:support@salescenta.com"),
-  },
-  {
-    label: "WhatsApp",
-    icon: "message-circle" as const,
-    color: "#25D366",
-    bg: "#f0fdf4",
-    onPress: () => Linking.openURL("https://wa.me/2348000000000"),
+    onPress: () =>
+      Linking.openURL("https://www.salescenta.com/contact-one"),
   },
 ];
 

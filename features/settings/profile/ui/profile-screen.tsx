@@ -19,6 +19,8 @@ import { ProfileHeaderActions } from "./profile-header-actions";
 import { ProfileSkeleton } from "./profile-skeleton";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
 
 function getInitials(firstName?: string, lastName?: string, email?: string) {
   if (firstName && lastName)
@@ -34,6 +36,7 @@ export function ProfileScreen() {
   const updateMutation = useUpdateProfile();
   const { base64, pick, clear } = usePickAvatar();
   const { signOut } = useAuthStore();
+  const axios = useAxiosAuth();
 
   const [isEditing, setIsEditing] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -100,6 +103,9 @@ export function ProfileScreen() {
         text: "Sign out",
         style: "destructive",
         onPress: async () => {
+          // Before the token is cleared — otherwise this device keeps
+          // receiving the signed-out user's notifications.
+          await unregisterPushToken(axios);
           await signOut();
           // Clear the whole stack, not just swap the current screen —
           // otherwise (tabs) (and any other authenticated screens visited

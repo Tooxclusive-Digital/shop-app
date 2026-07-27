@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
+  Linking,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -191,7 +192,24 @@ export default function RegisterForm() {
                     )}
                   </View>
                   <Text style={styles.checkText}>
-                    I accept the Terms and Privacy Policy
+                    I accept the{" "}
+                    <Text
+                      style={styles.checkLink}
+                      onPress={() =>
+                        Linking.openURL("https://www.salescenta.com/terms")
+                      }
+                    >
+                      Terms
+                    </Text>{" "}
+                    and{" "}
+                    <Text
+                      style={styles.checkLink}
+                      onPress={() =>
+                        Linking.openURL("https://www.salescenta.com/privacy")
+                      }
+                    >
+                      Privacy Policy
+                    </Text>
                   </Text>
                 </Pressable>
               )}
@@ -366,6 +384,10 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular,
     color: "#4a4a5e",
     lineHeight: 18,
+  },
+  checkLink: {
+    color: Colors.primary,
+    textDecorationLine: "underline",
   },
   stageActions: {
     flexDirection: "row",

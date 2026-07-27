@@ -30,6 +30,7 @@ import type { Order } from "../types/order.type";
 import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { ErrorState } from "@/shared/ui/error-state";
 import RunningIllustration from "@/assets/illustrations/running.svg";
 
 const TABS: { label: string; value: OrderTab }[] = [
@@ -123,6 +124,7 @@ export function OrdersScreen() {
   const {
     data,
     isLoading,
+    isError,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -239,6 +241,12 @@ export function OrdersScreen() {
 
         {isLoading ? (
           <SkeletonList count={8} RowComponent={SkeletonOrderRow} />
+        ) : isError ? (
+          <ErrorState
+            title="Couldn't load orders"
+            description="Check your connection and try again."
+            onRetry={refetch}
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             illustration={RunningIllustration}

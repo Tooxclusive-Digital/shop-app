@@ -4,7 +4,7 @@ import {
   StyleSheet,
   Pressable,
   Linking,
-  Platform,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
@@ -14,12 +14,12 @@ import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 
-// TODO: set once the app is live on the App Store (app.json has no iOS
-// App Store ID yet since it's assigned at first submission).
-const IOS_APP_ID = "YOUR_APP_STORE_ID";
+// The Play Store URL is derivable from the package name, so it works
+// before the app is even published. An App Store link can't exist yet —
+// Apple assigns the numeric app ID at first submission — so the iOS
+// review path is omitted until there's a real ID to point at.
 const ANDROID_PACKAGE = "com.salescenta.app"; // matches app.json android.package
 
-const IOS_URL = `https://apps.apple.com/app/id${IOS_APP_ID}?action=write-review`;
 const ANDROID_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}&showAllReviews=true`;
 
 const STARS = [1, 2, 3, 4, 5];
@@ -30,10 +30,9 @@ export function RateScreen() {
   const [submitted, setSubmitted] = useState(false);
 
   const handleRate = async () => {
-    const url = Platform.OS === "ios" ? IOS_URL : ANDROID_URL;
-    const supported = await Linking.canOpenURL(url);
+    const supported = await Linking.canOpenURL(ANDROID_URL);
     if (supported) {
-      await Linking.openURL(url);
+      await Linking.openURL(ANDROID_URL);
       setSubmitted(true);
     }
   };
@@ -54,16 +53,18 @@ export function RateScreen() {
             <Text style={styles.thankYouTitle}>Thank you!</Text>
             <Text style={styles.thankYouSub}>
               Your review means a lot to us and helps other merchants discover
-              MyCenta.
+              SalesCenta.
             </Text>
           </View>
         ) : (
           <>
             <View style={styles.card}>
-              <View style={styles.appIcon}>
-                <Feather name="shopping-bag" size={40} color={Colors.primary} />
-              </View>
-              <Text style={styles.appName}>MyCenta</Text>
+              <Image
+                source={require("@/assets/images/icon.png")}
+                style={styles.appIcon}
+                resizeMode="cover"
+              />
+              <Text style={styles.appName}>SalesCenta</Text>
               <Text style={styles.prompt}>Enjoying the app? Let us know!</Text>
               <Text style={styles.sub}>
                 Your rating helps us improve and reach more merchants.
@@ -108,53 +109,13 @@ export function RateScreen() {
                 onPress={handleRate}
                 disabled={selected === 0}
               >
-                <Ionicons name={
-                    Platform.OS === "ios"
-                      ? "logo-apple"
-                      : "logo-google-playstore"
-                  }
+                <Ionicons
+                  name="logo-google-playstore"
                   size={20}
                   color="#fff"
                 />
-                <Text style={styles.storeBtnText}>
-                  {Platform.OS === "ios"
-                    ? "Rate on App Store"
-                    : "Rate on Play Store"}
-                </Text>
+                <Text style={styles.storeBtnText}>Rate on Play Store</Text>
               </Pressable>
-
-              {/* Show both store links */}
-              <View style={styles.bothStores}>
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.storeLink,
-                    pressed && { opacity: 0.7 },
-                  ]}
-                  onPress={() => Linking.openURL(IOS_URL)}
-                >
-                  <Ionicons
-                    name="logo-apple"
-                    size={16}
-                    color={Colors.placeholder}
-                  />
-                  <Text style={styles.storeLinkText}>App Store</Text>
-                </Pressable>
-                <View style={styles.storeLinkDivider} />
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.storeLink,
-                    pressed && { opacity: 0.7 },
-                  ]}
-                  onPress={() => Linking.openURL(ANDROID_URL)}
-                >
-                  <Ionicons
-                    name="logo-google-playstore"
-                    size={16}
-                    color={Colors.placeholder}
-                  />
-                  <Text style={styles.storeLinkText}>Play Store</Text>
-                </Pressable>
-              </View>
             </View>
           </>
         )}
@@ -186,9 +147,6 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 18,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
     borderWidth: 1,
     borderColor: Colors.border,
   },
@@ -236,34 +194,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
     color: "#fff",
-  },
-  bothStores: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
-  storeLink: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 12,
-  },
-  storeLinkDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: Colors.border,
-  },
-  storeLinkText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.placeholder,
   },
   thankYou: {
     alignItems: "center",

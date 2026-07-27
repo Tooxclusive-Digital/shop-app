@@ -252,6 +252,12 @@ function buildSections(pendingDispatchCount: number): MoreSection[] {
           route: "/(screens)/settings/audit",
           permissions: ["audit.logs.read"],
         },
+        {
+          label: "Delete Account",
+          icon: "trash-2",
+          route: "/(screens)/settings/delete-account",
+          destructive: true,
+        },
       ],
     },
     {

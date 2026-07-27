@@ -146,7 +146,7 @@ function PlansScreenInner() {
 
   const handleGetPlan = async (plan: SubscriptionPlan) => {
     if (isEnterprisePlan(plan.name)) {
-      Linking.openURL("https://wa.me/2348000000000");
+      Linking.openURL("https://www.salescenta.com/contact-one");
       return;
     }
 
