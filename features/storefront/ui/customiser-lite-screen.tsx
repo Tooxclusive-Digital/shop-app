@@ -24,6 +24,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { SheetModal } from "@/shared/ui/sheet-modal";
+import { NavItemsEditor } from "./nav-items-editor";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import {
@@ -49,10 +50,20 @@ type FormState = {
   menuAbout: boolean;
   menuContact: boolean;
   menuBlog: boolean;
+  navItems: { label: string; href: string }[];
   footerBlurb: string;
   newsletterEnabled: boolean;
   newsletterTitle: string;
   newsletterDescription: string;
+  socialFacebook: string;
+  socialInstagram: string;
+  socialTwitter: string;
+  socialLinkedin: string;
+  socialYoutube: string;
+  footerWhatsappEnabled: boolean;
+  footerWhatsappPhone: string;
+  footerContactsTitle: string;
+  footerContactsLines: string[];
   seoTitle: string;
   seoDescription: string;
   ogImageUrl: string;
@@ -68,6 +79,21 @@ const get = (obj: unknown, path: string[]): unknown =>
   );
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/**
+ * footer.social is stored as a {platform, href} array (matching the
+ * admin editor), so each field reads its own entry out by platform
+ * rather than by a fixed key.
+ */
+function socialHref(root: unknown, platform: string): string {
+  const list = get(root, ["footer", "social"]);
+  if (!Array.isArray(list)) return "";
+  const hit = list.find(
+    (s) =>
+      s && typeof s === "object" && (s as Record<string, unknown>).platform === platform,
+  );
+  return hit ? str((hit as Record<string, unknown>).href) : "";
+}
 
 /**
  * Tiny schematic previews so non-technical merchants pick layouts by
@@ -361,6 +387,15 @@ function CustomiserLiteInner() {
         true,
       menuBlog:
         (get(r, ["ui", "headerMenu", "blog"]) as boolean | undefined) ?? true,
+      navItems: Array.isArray(get(r, ["header", "nav", "items"]))
+        ? (get(r, ["header", "nav", "items"]) as unknown[])
+            .filter(
+              (i): i is Record<string, unknown> =>
+                !!i && typeof i === "object",
+            )
+            .map((i) => ({ label: str(i.label), href: str(i.href) }))
+            .filter((i) => i.label && i.href)
+        : [],
       footerBlurb: str(get(r, ["footer", "brand", "blurb"])),
       newsletterEnabled:
         (get(r, ["footer", "newsletter", "enabled"]) as boolean | undefined) ??
@@ -369,6 +404,22 @@ function CustomiserLiteInner() {
       newsletterDescription: str(
         get(r, ["footer", "newsletter", "description"]),
       ),
+      socialFacebook: socialHref(r, "facebook"),
+      socialInstagram: socialHref(r, "instagram"),
+      socialTwitter: socialHref(r, "twitter"),
+      socialLinkedin: socialHref(r, "linkedin"),
+      socialYoutube: socialHref(r, "youtube"),
+      footerWhatsappEnabled:
+        (get(r, ["footer", "whatsapp", "enabled"]) as boolean | undefined) ??
+        false,
+      footerWhatsappPhone: str(
+        get(r, ["footer", "whatsapp", "agents", "0", "phone"]),
+      ),
+      footerContactsTitle:
+        str(get(r, ["footer", "contacts", "title"])) || "Contact",
+      footerContactsLines: Array.isArray(get(r, ["footer", "contacts", "lines"]))
+        ? (get(r, ["footer", "contacts", "lines"]) as unknown[]).map(str)
+        : [],
       seoTitle: str(get(r, ["seo", "title"])),
       seoDescription: str(get(r, ["seo", "description"])),
       ogImageUrl: str(get(r, ["seo", "ogImage", "url"])),
@@ -544,6 +595,15 @@ function CustomiserLiteInner() {
               ]
             : existingSlides,
         },
+        // enabled/icons round-trip because the backend replaces `nav`
+        // rather than deep-merging it — omitting them would wipe the
+        // merchant's icon settings.
+        nav: {
+          ...(o.header?.nav ?? {}),
+          enabled: o.header?.nav?.enabled ?? true,
+          icons: o.header?.nav?.icons,
+          items: form.navItems,
+        },
       },
       seo: {
         ...(o.seo ?? {}),
@@ -598,6 +658,32 @@ function CustomiserLiteInner() {
           enabled: form.newsletterEnabled,
           title: form.newsletterTitle,
           description: form.newsletterDescription,
+        },
+        // Empty fields are dropped rather than stored as blanks, so the
+        // storefront only renders icons the merchant actually filled in.
+        social: [
+          { platform: "facebook", href: form.socialFacebook },
+          { platform: "instagram", href: form.socialInstagram },
+          { platform: "twitter", href: form.socialTwitter },
+          { platform: "linkedin", href: form.socialLinkedin },
+          { platform: "youtube", href: form.socialYoutube },
+        ].filter((s) => s.href.trim()),
+        whatsapp: {
+          ...(o.footer?.whatsapp ?? {}),
+          enabled: form.footerWhatsappEnabled,
+          agents: [
+            {
+              ...((o.footer?.whatsapp?.agents?.[0] ?? {}) as object),
+              phone: form.footerWhatsappPhone.trim(),
+            },
+          ],
+        },
+        contacts: {
+          ...(o.footer?.contacts ?? {}),
+          title: form.footerContactsTitle.trim() || "Contact",
+          lines: form.footerContactsLines
+            .map((l) => l.trim())
+            .filter(Boolean),
         },
       },
       pages: {
@@ -1065,6 +1151,45 @@ function CustomiserLiteInner() {
                               patchSection(i, { subtitle: v })
                             }
                           />
+
+                          {/* Product count applies to rails only —
+                              category sections show every category. */}
+                          {RAIL_TYPES.includes(sec.type ?? "") && (
+                            <>
+                              <Text style={styles.fieldLabel}>
+                                Products to show
+                              </Text>
+                              <TextInput
+                                style={styles.input}
+                                placeholder="6"
+                                placeholderTextColor={Colors.placeholder}
+                                value={
+                                  typeof sec.limit === "number"
+                                    ? String(sec.limit)
+                                    : ""
+                                }
+                                keyboardType="number-pad"
+                                onChangeText={(v) => {
+                                  // Clamped on commit rather than per
+                                  // keystroke so the field stays usable
+                                  // while typing.
+                                  const digits = v.replace(/[^0-9]/g, "");
+                                  patchSection(i, {
+                                    limit: digits ? Number(digits) : undefined,
+                                  });
+                                }}
+                                onBlur={() => {
+                                  const n = Number(sec.limit);
+                                  patchSection(i, {
+                                    limit: Number.isFinite(n)
+                                      ? Math.max(1, Math.min(24, n))
+                                      : 6,
+                                  });
+                                }}
+                              />
+                              <Text style={styles.hint}>Between 1 and 24.</Text>
+                            </>
+                          )}
                         </View>
                       )}
 
@@ -1131,6 +1256,20 @@ function CustomiserLiteInner() {
                 </Text>
               </View>
 
+              {/* Menu items */}
+              <Text style={styles.sectionLabel}>Menu items</Text>
+              <View style={styles.card}>
+                <NavItemsEditor
+                  items={form.navItems}
+                  headerMenu={{
+                    about: form.menuAbout,
+                    contact: form.menuContact,
+                    blog: form.menuBlog,
+                  }}
+                  onChange={(next) => set({ navItems: next })}
+                />
+              </View>
+
               {/* Footer */}
               <Text style={styles.sectionLabel}>Footer</Text>
               <View style={styles.card}>
@@ -1166,6 +1305,112 @@ function CustomiserLiteInner() {
                   onChangeText={(v) => set({ newsletterDescription: v })}
                   multiline
                 />
+              </View>
+
+              {/* Social links */}
+              <Text style={styles.sectionLabel}>Social links</Text>
+              <View style={styles.card}>
+                <Text style={styles.helpText}>
+                  Leave a field empty to hide that icon.
+                </Text>
+                {(
+                  [
+                    ["Facebook", "socialFacebook", "https://facebook.com/…"],
+                    ["Instagram", "socialInstagram", "https://instagram.com/…"],
+                    ["Twitter / X", "socialTwitter", "https://x.com/…"],
+                    ["LinkedIn", "socialLinkedin", "https://linkedin.com/…"],
+                    ["YouTube", "socialYoutube", "https://youtube.com/…"],
+                  ] as const
+                ).map(([label, key, placeholder]) => (
+                  <View key={key}>
+                    <Text style={styles.fieldLabel}>{label}</Text>
+                    <TextInput
+                      style={styles.input}
+                      placeholder={placeholder}
+                      placeholderTextColor={Colors.placeholder}
+                      value={form[key]}
+                      onChangeText={(v) => set({ [key]: v } as Partial<FormState>)}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      keyboardType="url"
+                    />
+                  </View>
+                ))}
+              </View>
+
+              {/* WhatsApp + contact details */}
+              <Text style={styles.sectionLabel}>Contact</Text>
+              <View style={styles.card}>
+                <View style={styles.switchRow}>
+                  <Text style={styles.fieldLabel}>WhatsApp button</Text>
+                  <Switch
+                    value={form.footerWhatsappEnabled}
+                    onValueChange={(v) => set({ footerWhatsappEnabled: v })}
+                    trackColor={{ true: Colors.primary, false: Colors.border }}
+                  />
+                </View>
+                <TextInput
+                  style={styles.input}
+                  placeholder="WhatsApp number, e.g. +2348012345678"
+                  placeholderTextColor={Colors.placeholder}
+                  value={form.footerWhatsappPhone}
+                  onChangeText={(v) => set({ footerWhatsappPhone: v })}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="phone-pad"
+                />
+
+                <Text style={styles.fieldLabel}>Contact heading</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Contact"
+                  placeholderTextColor={Colors.placeholder}
+                  value={form.footerContactsTitle}
+                  onChangeText={(v) => set({ footerContactsTitle: v })}
+                />
+
+                <Text style={styles.fieldLabel}>Address / contact lines</Text>
+                <Text style={styles.helpText}>
+                  One per line — address, phone, email.
+                </Text>
+                {form.footerContactsLines.map((line, i) => (
+                  <View key={i} style={styles.lineRow}>
+                    <TextInput
+                      style={[styles.input, styles.lineInput]}
+                      placeholder="e.g. 12 Adeola Odeku St, Lagos"
+                      placeholderTextColor={Colors.placeholder}
+                      value={line}
+                      onChangeText={(v) => {
+                        const next = [...form.footerContactsLines];
+                        next[i] = v;
+                        set({ footerContactsLines: next });
+                      }}
+                    />
+                    <Pressable
+                      hitSlop={8}
+                      onPress={() =>
+                        set({
+                          footerContactsLines: form.footerContactsLines.filter(
+                            (_, idx) => idx !== i,
+                          ),
+                        })
+                      }
+                    >
+                      <Feather name="x" size={18} color={Colors.error} />
+                    </Pressable>
+                  </View>
+                ))}
+                <Pressable
+                  style={styles.addLineBtn}
+                  onPress={() =>
+                    set({
+                      footerContactsLines: [...form.footerContactsLines, ""],
+                    })
+                  }
+                >
+                  <Feather name="plus" size={16} color={Colors.primary} />
+                  <Text style={styles.addLineText}>Add line</Text>
+                </Pressable>
               </View>
 
               {/* SEO */}
@@ -1389,6 +1634,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 4,
+  },
+  helpText: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    marginBottom: 8,
+  },
+  lineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  lineInput: { flex: 1 },
+  addLineBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+  },
+  addLineText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.primary,
   },
   fieldLabel: {
     fontSize: 12,
