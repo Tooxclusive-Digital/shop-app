@@ -48,14 +48,14 @@ export type Product = {
   // simple product fields
   sku?: string | null;
   barcode?: string | null;
-  regularPrice?: string | null;
-  salePrice?: string | null;
-  stockQuantity?: string | null;
-  lowStockThreshold?: string | null;
-  weight?: string | null;
-  length?: string | null;
-  width?: string | null;
-  height?: string | null;
+  regularPrice?: string | number | null;
+  salePrice?: string | number | null;
+  stockQuantity?: string | number | null;
+  lowStockThreshold?: string | number | null;
+  weight?: string | number | null;
+  length?: string | number | null;
+  width?: string | number | null;
+  height?: string | number | null;
   categoryIds?: string[];
   links?: {
     related: string[];

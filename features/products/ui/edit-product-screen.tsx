@@ -23,6 +23,13 @@ import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { useGetProduct, useUpdateProduct } from "../hooks/use-products";
+import { useGenerateProductContent } from "../hooks/use-generate-product-content";
+import { useGetCollections } from "@/features/collections/hooks/use-collections";
+import { CategoryPicker } from "./category-picker";
+import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
+import { GenerateWithAiButton } from "./generate-with-ai-button";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import {
   usePickProductImages,
   useUploadProductImages,
@@ -220,6 +227,19 @@ export function EditProductScreen({ productId }: Props) {
   const { data: product, isLoading } = useGetProduct(productId);
   const updateMutation = useUpdateProduct(productId);
   const { upload } = useUploadProductImages();
+  const { activeStoreId } = useStoreScope();
+  const { data: collections } = useGetCollections();
+  const { permissions } = useAuthPermissions();
+  // Backend gates both AI endpoints on products.update — see
+  // ProductsController#generateContent / SeoController relies on the plan
+  // guard only, but the product-content endpoint additionally requires
+  // this. There's no screen-level PermissionScreenGate on the edit screen
+  // (unlike create), so this button-level check is the only guard.
+  const canGenerate = permissions.includes("products.update");
+  const { generate: generateSeo, isGenerating: isGeneratingSeo } =
+    useGenerateSeo();
+  const { generate: generateContent, isGenerating: isGeneratingContent } =
+    useGenerateProductContent();
 
   const isSimple = product?.productType === "simple";
   const maxImages = isSimple ? 9 : 3;
@@ -253,6 +273,10 @@ export function EditProductScreen({ productId }: Props) {
   const [howItFeels, setHowItFeels] = useState("");
   const [whyLove, setWhyLove] = useState("");
   const [details, setDetails] = useState("");
+  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+  const selectedCategoryNames = (collections ?? [])
+    .filter((c) => categoryIds.includes(c.id))
+    .map((c) => c.name);
   const [moq, setMoq] = useState("1");
   // Simple fields
   const [sku, setSku] = useState("");
@@ -276,17 +300,29 @@ export function EditProductScreen({ productId }: Props) {
     setHowItFeels((product.metadata as any)?.how_it_feels_and_looks ?? "");
     setWhyLove((product.metadata as any)?.why_you_will_love_it ?? "");
     setDetails((product.metadata as any)?.details ?? "");
+    setCategoryIds(product.categoryIds ?? []);
     setMoq(String(product.moq ?? "1"));
     setSku(product.sku ?? "");
     setBarcode(product.barcode ?? "");
-    setRegularPrice(product.regularPrice ?? "0");
-    setSalePrice(product.salePrice ?? "");
-    setStockQuantity(product.stockQuantity ?? "");
-    setLowStockThreshold(product.lowStockThreshold ?? "");
-    setWeight(product.weight ?? "");
-    setLength(product.length ?? "");
-    setWidth(product.width ?? "");
-    setHeight(product.height ?? "");
+    // These arrive as numbers for some products despite the string|null
+    // type — String(...) instead of trusting the declared type, since a
+    // bare number in state breaks the .trim() calls in handleSave.
+    setRegularPrice(
+      product.regularPrice != null ? String(product.regularPrice) : "0",
+    );
+    setSalePrice(product.salePrice != null ? String(product.salePrice) : "");
+    setStockQuantity(
+      product.stockQuantity != null ? String(product.stockQuantity) : "",
+    );
+    setLowStockThreshold(
+      product.lowStockThreshold != null
+        ? String(product.lowStockThreshold)
+        : "",
+    );
+    setWeight(product.weight != null ? String(product.weight) : "");
+    setLength(product.length != null ? String(product.length) : "");
+    setWidth(product.width != null ? String(product.width) : "");
+    setHeight(product.height != null ? String(product.height) : "");
     setDefaultIndex(product.defaultImageIndex ?? 0);
 
     // Set rich editor content after mount
@@ -297,6 +333,50 @@ export function EditProductScreen({ productId }: Props) {
       );
     }, 300);
   }, [product]);
+
+  const handleGenerateSeo = async () => {
+    if (!activeStoreId || !name.trim()) {
+      setError("Add a product name first");
+      return;
+    }
+    setError(null);
+    const result = await generateSeo({
+      entityType: "product",
+      storeId: activeStoreId,
+      name: name.trim(),
+      description: description || undefined,
+    });
+    if (result) {
+      setSeoTitle(result.seoTitle);
+      setSeoDescription(result.seoDescription);
+    } else {
+      setError("Failed to generate SEO copy");
+    }
+  };
+
+  const handleGenerateContent = async () => {
+    if (!activeStoreId || !name.trim()) {
+      setError("Add a product name first");
+      return;
+    }
+    setError(null);
+    const result = await generateContent({
+      storeId: activeStoreId,
+      name: name.trim(),
+      description: description || undefined,
+      categoryNames: selectedCategoryNames,
+    });
+    if (result) {
+      setDescription(result.description);
+      descEditor.current?.setContentHTML(result.description);
+      setDetails(result.details);
+      detailsEditor.current?.setContentHTML(result.details);
+      setHowItFeels(result.howItFeelsAndLooks);
+      setWhyLove(result.whyYouWillLoveIt);
+    } else {
+      setError("Failed to generate product content");
+    }
+  };
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -336,6 +416,7 @@ export function EditProductScreen({ productId }: Props) {
         status,
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
+        categoryIds,
         metadata: md,
         moq: moq || "1",
         defaultImageIndex: isSimple ? defaultIndex : 0,
@@ -372,13 +453,13 @@ export function EditProductScreen({ productId }: Props) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Edit Product" />
+          <WashHeader title="Edit Product" />
 
-        <ScrollView contentContainerStyle={styles.content}>
-          <SkeletonDetailCard rows={4} />
-          <SkeletonDetailCard rows={3} />
-          <SkeletonDetailCard rows={4} />
-        </ScrollView>
+          <ScrollView contentContainerStyle={styles.content}>
+            <SkeletonDetailCard rows={4} />
+            <SkeletonDetailCard rows={3} />
+            <SkeletonDetailCard rows={4} />
+          </ScrollView>
         </View>
       </SafeAreaView>
     );
@@ -431,6 +512,14 @@ export function EditProductScreen({ productId }: Props) {
                   onChangeText={setName}
                   placeholder="Product name"
                 />
+                {canGenerate && (
+                  <GenerateWithAiButton
+                    label="Generate content with AI"
+                    onGenerate={handleGenerateContent}
+                    isGenerating={isGeneratingContent}
+                    disabled={!name.trim()}
+                  />
+                )}
                 <RichField
                   label="Description"
                   editorRef={descEditor}
@@ -446,6 +535,16 @@ export function EditProductScreen({ productId }: Props) {
                   placeholder="1"
                   keyboardType="numeric"
                   hint="Minimum order quantity"
+                />
+              </Section>
+            </View>
+
+            {/* Categories */}
+            <View style={styles.card}>
+              <Section title="Categories">
+                <CategoryPicker
+                  selectedIds={categoryIds}
+                  onChange={setCategoryIds}
                 />
               </Section>
             </View>
@@ -631,6 +730,14 @@ export function EditProductScreen({ productId }: Props) {
             {/* SEO */}
             <View style={styles.card}>
               <Section title="Search & sharing (SEO)">
+                {canGenerate && (
+                  <GenerateWithAiButton
+                    label="Generate SEO copy with AI"
+                    onGenerate={handleGenerateSeo}
+                    isGenerating={isGeneratingSeo}
+                    disabled={!name.trim()}
+                  />
+                )}
                 <Field
                   label="SEO Title"
                   value={seoTitle}
@@ -669,10 +776,7 @@ export function EditProductScreen({ productId }: Props) {
                 }
               >
                 <View style={styles.variantsBtnLeft}>
-                  <Feather name="git-branch"
-                    size={20}
-                    color={Colors.primary}
-                  />
+                  <Feather name="git-branch" size={20} color={Colors.primary} />
                   <View>
                     <Text style={styles.variantsBtnTitle}>
                       Options & Variants
@@ -682,10 +786,7 @@ export function EditProductScreen({ productId }: Props) {
                     </Text>
                   </View>
                 </View>
-                <Feather name="chevron-right"
-                  size={16}
-                  color={Colors.subtle}
-                />
+                <Feather name="chevron-right" size={16} color={Colors.subtle} />
               </Pressable>
             )}
 
