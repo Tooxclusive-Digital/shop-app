@@ -10,7 +10,7 @@ export const onboardingTaskLabels: Record<
   },
   online_store_customization: {
     label: "Customize your online store",
-    route: "/(screens)/online-store/settings",
+    route: "/(screens)/online-store/customise",
   },
   shipping_setup: {
     label: "Set up shipping",
