@@ -7,7 +7,6 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
-  Switch,
   Image,
   Alert,
   ActivityIndicator,
@@ -15,6 +14,7 @@ import {
   Linking,
   Platform,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { Feather } from "@expo/vector-icons";
@@ -33,6 +33,10 @@ import {
   usePublishStorefront,
   useUploadStorefrontImage,
 } from "../hooks/use-customiser-lite";
+import {
+  usePublishedStorefrontOverride,
+  useStoreThemeStatus,
+} from "../hooks/use-storefront";
 
 type FormState = {
   logoUrl: string;
@@ -90,7 +94,9 @@ function socialHref(root: unknown, platform: string): string {
   if (!Array.isArray(list)) return "";
   const hit = list.find(
     (s) =>
-      s && typeof s === "object" && (s as Record<string, unknown>).platform === platform,
+      s &&
+      typeof s === "object" &&
+      (s as Record<string, unknown>).platform === platform,
   );
   return hit ? str((hit as Record<string, unknown>).href) : "";
 }
@@ -342,6 +348,8 @@ function CustomiserLiteInner() {
   const save = useSaveStorefrontDraft(activeStoreId);
   const publish = usePublishStorefront(activeStoreId);
   const upload = useUploadStorefrontImage();
+  const { data: publishedOverride } = usePublishedStorefrontOverride();
+  const { data: themeStatus } = useStoreThemeStatus();
 
   const [form, setForm] = useState<FormState | null>(null);
   const [colorSheetOpen, setColorSheetOpen] = useState(false);
@@ -375,8 +383,7 @@ function CustomiserLiteInner() {
       heroImageUrl: str(get(r, ["pages", "home", "hero", "image", "src"])),
       heroStripEnabled:
         (get(r, ["pages", "home", "hero", "bottomStrip", "enabled"]) as
-          | boolean
-          | undefined) ?? false,
+          boolean | undefined) ?? false,
       heroStripText: str(
         get(r, ["pages", "home", "hero", "bottomStrip", "text"]),
       ),
@@ -390,8 +397,7 @@ function CustomiserLiteInner() {
       navItems: Array.isArray(get(r, ["header", "nav", "items"]))
         ? (get(r, ["header", "nav", "items"]) as unknown[])
             .filter(
-              (i): i is Record<string, unknown> =>
-                !!i && typeof i === "object",
+              (i): i is Record<string, unknown> => !!i && typeof i === "object",
             )
             .map((i) => ({ label: str(i.label), href: str(i.href) }))
             .filter((i) => i.label && i.href)
@@ -417,7 +423,9 @@ function CustomiserLiteInner() {
       ),
       footerContactsTitle:
         str(get(r, ["footer", "contacts", "title"])) || "Contact",
-      footerContactsLines: Array.isArray(get(r, ["footer", "contacts", "lines"]))
+      footerContactsLines: Array.isArray(
+        get(r, ["footer", "contacts", "lines"]),
+      )
         ? (get(r, ["footer", "contacts", "lines"]) as unknown[]).map(str)
         : [],
       seoTitle: str(get(r, ["seo", "title"])),
@@ -681,9 +689,7 @@ function CustomiserLiteInner() {
         contacts: {
           ...(o.footer?.contacts ?? {}),
           title: form.footerContactsTitle.trim() || "Contact",
-          lines: form.footerContactsLines
-            .map((l) => l.trim())
-            .filter(Boolean),
+          lines: form.footerContactsLines.map((l) => l.trim()).filter(Boolean),
         },
       },
       pages: {
@@ -836,6 +842,46 @@ function CustomiserLiteInner() {
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
+              {/* Status */}
+              <View style={styles.statusCard}>
+                <View style={styles.statusLeft}>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      {
+                        backgroundColor: themeStatus?.isLive
+                          ? Colors.success
+                          : Colors.warning,
+                      },
+                    ]}
+                  />
+                  <View>
+                    <Text style={styles.statusTitle}>
+                      {themeStatus?.isLive ? "Live" : "Not Published"}
+                    </Text>
+                    <Text style={styles.statusDesc}>
+                      Last updated{" "}
+                      {publishedOverride?.updatedAt
+                        ? new Date(
+                            publishedOverride.updatedAt,
+                          ).toLocaleDateString()
+                        : "—"}
+                      {" · "}Last published{" "}
+                      {publishedOverride?.publishedAt
+                        ? new Date(
+                            publishedOverride.publishedAt,
+                          ).toLocaleDateString()
+                        : "Never"}
+                    </Text>
+                  </View>
+                </View>
+                {publishedOverride?.status === "draft" && (
+                  <View style={styles.draftBadge}>
+                    <Text style={styles.draftBadgeText}>Draft pending</Text>
+                  </View>
+                )}
+              </View>
+
               {/* Brand */}
               <Text style={styles.sectionLabel}>Brand</Text>
               <View style={styles.card}>
@@ -900,10 +946,9 @@ function CustomiserLiteInner() {
               <View style={styles.card}>
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>Show announcement</Text>
-                  <Switch
+                  <Toggle
                     value={form.announcementEnabled}
                     onValueChange={(v) => set({ announcementEnabled: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <TextInput
@@ -1001,10 +1046,9 @@ function CustomiserLiteInner() {
 
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>Strip under hero</Text>
-                  <Switch
+                  <Toggle
                     value={form.heroStripEnabled}
                     onValueChange={(v) => set({ heroStripEnabled: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <TextInput
@@ -1117,15 +1161,11 @@ function CustomiserLiteInner() {
                           )}
 
                         {meta?.toggleable && (
-                          <Switch
+                          <Toggle
                             value={sec.enabled !== false}
                             onValueChange={(v) =>
                               patchSection(i, { enabled: v })
                             }
-                            trackColor={{
-                              true: Colors.primary,
-                              false: Colors.border,
-                            }}
                             style={styles.sectionSwitch}
                           />
                         )}
@@ -1229,26 +1269,23 @@ function CustomiserLiteInner() {
               <View style={styles.card}>
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>About page</Text>
-                  <Switch
+                  <Toggle
                     value={form.menuAbout}
                     onValueChange={(v) => set({ menuAbout: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>Contact page</Text>
-                  <Switch
+                  <Toggle
                     value={form.menuContact}
                     onValueChange={(v) => set({ menuContact: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>Blog</Text>
-                  <Switch
+                  <Toggle
                     value={form.menuBlog}
                     onValueChange={(v) => set({ menuBlog: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <Text style={styles.hint}>
@@ -1284,10 +1321,9 @@ function CustomiserLiteInner() {
                 />
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>Newsletter signup</Text>
-                  <Switch
+                  <Toggle
                     value={form.newsletterEnabled}
                     onValueChange={(v) => set({ newsletterEnabled: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <TextInput
@@ -1329,7 +1365,9 @@ function CustomiserLiteInner() {
                       placeholder={placeholder}
                       placeholderTextColor={Colors.placeholder}
                       value={form[key]}
-                      onChangeText={(v) => set({ [key]: v } as Partial<FormState>)}
+                      onChangeText={(v) =>
+                        set({ [key]: v } as Partial<FormState>)
+                      }
                       autoCapitalize="none"
                       autoCorrect={false}
                       keyboardType="url"
@@ -1343,10 +1381,9 @@ function CustomiserLiteInner() {
               <View style={styles.card}>
                 <View style={styles.switchRow}>
                   <Text style={styles.fieldLabel}>WhatsApp button</Text>
-                  <Switch
+                  <Toggle
                     value={form.footerWhatsappEnabled}
                     onValueChange={(v) => set({ footerWhatsappEnabled: v })}
-                    trackColor={{ true: Colors.primary, false: Colors.border }}
                   />
                 </View>
                 <TextInput
@@ -1463,10 +1500,6 @@ function CustomiserLiteInner() {
                 </View>
               </View>
 
-              <Text style={styles.webNote}>
-                Layout, sections, colors and page editing live in the web
-                dashboard&apos;s customiser.
-              </Text>
               <View style={{ height: 20 }} />
             </ScrollView>
 
@@ -1612,6 +1645,28 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { paddingVertical: 48, alignItems: "center" },
   content: { paddingHorizontal: 16, paddingBottom: 16 },
+  statusCard: {
+    backgroundColor: Colors.card,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 4,
+  },
+  statusLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  statusDot: { width: 10, height: 10, borderRadius: 5 },
+  statusTitle: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  statusDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
+  draftBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    backgroundColor: Colors.warningLight,
+    borderRadius: 8,
+  },
+  draftBadgeText: { fontSize: 11, fontWeight: "600", color: Colors.warning },
   sectionLabel: {
     fontSize: 11,
     fontWeight: "700",
@@ -1717,9 +1772,10 @@ const styles = StyleSheet.create({
   sectionNameOff: { color: Colors.placeholder },
   sectionSub: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   arrowBtn: { padding: 4 },
+  // No transform here: Toggle already scales itself, and a second scale
+  // would compound into a visibly smaller switch than the rest.
   sectionSwitch: {
     marginLeft: 6,
-    transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }],
   },
   sectionEdit: { paddingBottom: 10, gap: 4 },
   presentationBlock: { gap: 6, paddingVertical: 4 },
@@ -1788,13 +1844,6 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   smallBtnText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
-  webNote: {
-    marginTop: 16,
-    fontSize: 12,
-    color: Colors.placeholder,
-    textAlign: "center",
-    lineHeight: 17,
-  },
   footerBar: {
     flexDirection: "row",
     gap: 10,

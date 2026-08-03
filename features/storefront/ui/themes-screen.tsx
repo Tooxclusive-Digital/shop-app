@@ -154,12 +154,11 @@ function ThemesScreenInner() {
 
   const handleThemePress = (theme: ThemeGalleryItem) => {
     if (theme.disabled) return;
-    // Navigate to customiser — adjust route as needed
-    Alert.alert(theme.name, "Go to Theme Settings to customize this theme.", [
+    Alert.alert(theme.name, "Go to Edit Website to customize this theme.", [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Open Settings",
-        onPress: () => router.push("/(screens)/online-store/settings" as any),
+        text: "Edit Website",
+        onPress: () => router.push("/(screens)/online-store/customise" as any),
       },
     ]);
   };

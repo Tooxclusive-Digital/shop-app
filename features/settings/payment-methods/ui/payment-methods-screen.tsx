@@ -3,7 +3,6 @@ import {
   View,
   Text,
   Image,
-  Switch,
   Pressable,
   StyleSheet,
   ScrollView,
@@ -12,6 +11,7 @@ import {
   Platform,
   Linking,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, FontAwesome } from "@expo/vector-icons";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -22,7 +22,10 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import { PAYMENT_METHODS, type PaymentMethodConfigDef } from "../config/payment-methods.config";
+import {
+  PAYMENT_METHODS,
+  type PaymentMethodConfigDef,
+} from "../config/payment-methods.config";
 import { PaymentMethodType } from "../types/payment-method.type";
 import type { StorePaymentMethodRow } from "../types/payment-method.type";
 import {
@@ -52,25 +55,37 @@ function MethodCard({
   toggling?: boolean;
   canWrite: boolean;
 }) {
-  const isEnabled = row?.isEnabled ?? false;
+  const comingSoon = !!def.comingSoon;
+  const isEnabled = comingSoon ? false : (row?.isEnabled ?? false);
   const isConnected = row?.status === "connected";
   const whatsappPhone =
-    def.method === PaymentMethodType.whatsapp ? row?.config?.phoneNumber ?? "" : "";
+    def.method === PaymentMethodType.whatsapp
+      ? (row?.config?.phoneNumber ?? "")
+      : "";
   const canTestWhatsApp = !!whatsappPhone;
   // WhatsApp can't be turned on until a number has been saved — but Settings
   // must stay open regardless, otherwise there'd be no way to save one.
   const isWhatsApp = def.method === PaymentMethodType.whatsapp;
-  const canToggle = canWrite && (isWhatsApp ? !!whatsappPhone : true);
+  const canToggle = !comingSoon && canWrite && (isWhatsApp ? !!whatsappPhone : true);
   const settingsLocked = isWhatsApp ? false : !isEnabled;
+  const hasSettings = !comingSoon && def.hasSettings;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, comingSoon && styles.cardComingSoon]}>
       <View style={styles.cardTop}>
         <View style={styles.cardIconWrap}>
           {def.iconUrl ? (
-            <Image source={{ uri: def.iconUrl }} style={styles.cardIconImage} resizeMode="contain" />
+            <Image
+              source={{ uri: def.iconUrl }}
+              style={styles.cardIconImage}
+              resizeMode="contain"
+            />
           ) : def.brandIcon ? (
-            <FontAwesome name={def.brandIcon.name as any} size={28} color={def.brandIcon.color} />
+            <FontAwesome
+              name={def.brandIcon.name as any}
+              size={28}
+              color={def.brandIcon.color}
+            />
           ) : (
             <Feather name={def.icon as any} size={26} color={Colors.primary} />
           )}
@@ -83,10 +98,18 @@ function MethodCard({
               <Text
                 style={[
                   styles.statusBadgeText,
-                  isConnected ? styles.statusBadgeTextConnected : styles.statusBadgeTextMuted,
+                  comingSoon
+                    ? styles.statusBadgeTextMuted
+                    : isConnected
+                      ? styles.statusBadgeTextConnected
+                      : styles.statusBadgeTextMuted,
                 ]}
               >
-                {isConnected ? "Connected" : "Not connected"}
+                {comingSoon
+                  ? "Coming soon"
+                  : isConnected
+                    ? "Connected"
+                    : "Not connected"}
               </Text>
             </View>
           </View>
@@ -102,50 +125,67 @@ function MethodCard({
           )}
         </View>
 
-        <Switch
+        <Toggle
           value={isEnabled}
           onValueChange={onToggle}
           disabled={toggling || !canToggle}
-          trackColor={{ false: Colors.border, true: Colors.primary }}
           thumbColor={
-            Platform.OS === "android" ? (isEnabled ? Colors.primary : "#f4f3f4") : undefined
+            Platform.OS === "android"
+              ? isEnabled
+                ? Colors.primary
+                : "#f4f3f4"
+              : undefined
           }
           ios_backgroundColor={Colors.border}
         />
       </View>
 
-      {(def.hasSettings || canTestWhatsApp) && (
+      {comingSoon ? (
         <View style={styles.actionsRow}>
-          {def.hasSettings && (
-            <Pressable
-              style={[styles.settingsBtn, settingsLocked && styles.settingsBtnDisabled]}
-              onPress={onOpenSettings}
-              disabled={settingsLocked}
-            >
-              <Feather
-                name="settings"
-                size={14}
-                color={settingsLocked ? Colors.placeholder : Colors.foreground}
-              />
-              <Text
-                style={[styles.settingsBtnText, settingsLocked && styles.settingsBtnTextDisabled]}
-              >
-                Settings
-              </Text>
-            </Pressable>
-          )}
-          {canTestWhatsApp && (
-            <Pressable
-              style={styles.settingsBtn}
-              onPress={() =>
-                Linking.openURL(`https://wa.me/${whatsappPhone.replace(/[^0-9]/g, "")}`)
-              }
-            >
-              <FontAwesome name="whatsapp" size={14} color="#25d366" />
-              <Text style={styles.settingsBtnText}>Test number</Text>
-            </Pressable>
-          )}
+          <Text style={styles.settingsBtnTextDisabled}>Not available yet</Text>
         </View>
+      ) : (
+        (hasSettings || canTestWhatsApp) && (
+          <View style={styles.actionsRow}>
+            {hasSettings && (
+              <Pressable
+                style={[
+                  styles.settingsBtn,
+                  settingsLocked && styles.settingsBtnDisabled,
+                ]}
+                onPress={onOpenSettings}
+                disabled={settingsLocked}
+              >
+                <Feather
+                  name="settings"
+                  size={14}
+                  color={settingsLocked ? Colors.placeholder : Colors.foreground}
+                />
+                <Text
+                  style={[
+                    styles.settingsBtnText,
+                    settingsLocked && styles.settingsBtnTextDisabled,
+                  ]}
+                >
+                  Settings
+                </Text>
+              </Pressable>
+            )}
+            {canTestWhatsApp && (
+              <Pressable
+                style={styles.settingsBtn}
+                onPress={() =>
+                  Linking.openURL(
+                    `https://wa.me/${whatsappPhone.replace(/[^0-9]/g, "")}`,
+                  )
+                }
+              >
+                <FontAwesome name="whatsapp" size={14} color="#25d366" />
+                <Text style={styles.settingsBtnText}>Test number</Text>
+              </Pressable>
+            )}
+          </View>
+        )
       )}
     </View>
   );
@@ -158,10 +198,15 @@ export function PaymentMethodsScreen() {
   const { permissions } = useAuthPermissions();
   const { canWrite } = usePaymentMethodPermissions(permissions);
   const { activeStoreId } = useStoreScope();
-  const { data: rows = [], isLoading, refetch } = useGetPaymentMethods(activeStoreId);
+  const {
+    data: rows = [],
+    isLoading,
+    refetch,
+  } = useGetPaymentMethods(activeStoreId);
   const { mutateAsync: toggle } = useTogglePaymentMethod();
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
-  const { mutateAsync: upsertGateway, isPending: savingGateway } = useUpsertGatewayConfig();
+  const { mutateAsync: upsertGateway, isPending: savingGateway } =
+    useUpsertGatewayConfig();
   const { mutateAsync: upsertBankTransfer, isPending: savingBankTransfer } =
     useUpsertBankTransferConfig();
   const { mutateAsync: upsertWhatsApp, isPending: savingWhatsApp } =
@@ -171,7 +216,11 @@ export function PaymentMethodsScreen() {
   const [sheetDef, setSheetDef] = useState<PaymentMethodConfigDef | null>(null);
 
   const findRow = (def: PaymentMethodConfigDef) =>
-    rows.find((r) => r.method === def.method && (r.provider ?? null) === (def.provider ?? null));
+    rows.find(
+      (r) =>
+        r.method === def.method &&
+        (r.provider ?? null) === (def.provider ?? null),
+    );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -182,7 +231,11 @@ export function PaymentMethodsScreen() {
   const handleToggle = async (def: PaymentMethodConfigDef, value: boolean) => {
     setTogglingKey(def.key);
     try {
-      await toggle({ method: def.method, provider: def.provider ?? undefined, enabled: value });
+      await toggle({
+        method: def.method,
+        provider: def.provider ?? undefined,
+        enabled: value,
+      });
     } catch (e: any) {
       Alert.alert("Error", getPaymentMethodErrorMessage(e));
     } finally {
@@ -190,7 +243,10 @@ export function PaymentMethodsScreen() {
     }
   };
 
-  const handleSaveConfig = async (def: PaymentMethodConfigDef, config: Record<string, any>) => {
+  const handleSaveConfig = async (
+    def: PaymentMethodConfigDef,
+    config: Record<string, any>,
+  ) => {
     try {
       if (def.method === "bank_transfer") {
         await upsertBankTransfer({ enabled: true, config });
@@ -214,64 +270,70 @@ export function PaymentMethodsScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Payment Methods" />
+        <WashHeader title="Payment Methods" />
 
-
-      {isLoading ? (
-        <SkeletonList count={5} RowComponent={() => <SkeletonListRow lines={2} />} />
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
-          }
-        >
-          <Text style={styles.sectionTitle}>Online</Text>
-          <View style={styles.cardsGroup}>
-            {onlineMethods.map((def) => (
-              <MethodCard
-                key={def.key}
-                def={def}
-                row={findRow(def)}
-                toggling={togglingKey === def.key}
-                onToggle={(v) => handleToggle(def, v)}
-                onOpenSettings={() => setSheetDef(def)}
-                canWrite={canWrite}
+        {isLoading ? (
+          <SkeletonList
+            count={5}
+            RowComponent={() => <SkeletonListRow lines={2} />}
+          />
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
               />
-            ))}
-          </View>
+            }
+          >
+            <Text style={styles.sectionTitle}>Manual</Text>
+            <View style={styles.cardsGroup}>
+              {manualMethods.map((def) => (
+                <MethodCard
+                  key={def.key}
+                  def={def}
+                  row={findRow(def)}
+                  toggling={togglingKey === def.key}
+                  onToggle={(v) => handleToggle(def, v)}
+                  onOpenSettings={() => setSheetDef(def)}
+                  canWrite={canWrite}
+                />
+              ))}
+            </View>
 
-          <Text style={styles.sectionTitle}>Manual</Text>
-          <View style={styles.cardsGroup}>
-            {manualMethods.map((def) => (
-              <MethodCard
-                key={def.key}
-                def={def}
-                row={findRow(def)}
-                toggling={togglingKey === def.key}
-                onToggle={(v) => handleToggle(def, v)}
-                onOpenSettings={() => setSheetDef(def)}
-                canWrite={canWrite}
-              />
-            ))}
-          </View>
+            <Text style={styles.sectionTitle}>Online</Text>
+            <View style={styles.cardsGroup}>
+              {onlineMethods.map((def) => (
+                <MethodCard
+                  key={def.key}
+                  def={def}
+                  row={findRow(def)}
+                  toggling={togglingKey === def.key}
+                  onToggle={(v) => handleToggle(def, v)}
+                  onOpenSettings={() => setSheetDef(def)}
+                  canWrite={canWrite}
+                />
+              ))}
+            </View>
 
-          <View style={{ height: 40 }} />
-        </ScrollView>
-      )}
+            <View style={{ height: 40 }} />
+          </ScrollView>
+        )}
 
-      <PaymentMethodConfigSheet
-        open={!!sheetDef}
-        onClose={() => setSheetDef(null)}
-        methodDef={sheetDef}
-        row={sheetRow ?? null}
-        isSubmitting={savingGateway || savingBankTransfer || savingWhatsApp}
-        onSubmit={(config) => {
-          if (!sheetDef) return Promise.resolve();
-          return handleSaveConfig(sheetDef, config);
-        }}
-      />
+        <PaymentMethodConfigSheet
+          open={!!sheetDef}
+          onClose={() => setSheetDef(null)}
+          methodDef={sheetDef}
+          row={sheetRow ?? null}
+          isSubmitting={savingGateway || savingBankTransfer || savingWhatsApp}
+          onSubmit={(config) => {
+            if (!sheetDef) return Promise.resolve();
+            return handleSaveConfig(sheetDef, config);
+          }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -297,6 +359,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 14,
   },
+  cardComingSoon: { opacity: 0.7 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   cardIconWrap: {
     width: 44,
@@ -306,7 +369,12 @@ const styles = StyleSheet.create({
   },
   cardIconImage: { width: 40, height: 40 },
   cardInfo: { flex: 1, gap: 3 },
-  cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  cardNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexWrap: "wrap",
+  },
   cardName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
   cardDescription: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
   cardError: { fontSize: 11, color: Colors.error, lineHeight: 15 },
@@ -334,6 +402,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   settingsBtnDisabled: { opacity: 0.5 },
-  settingsBtnText: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
+  settingsBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
   settingsBtnTextDisabled: { color: Colors.placeholder },
 });
