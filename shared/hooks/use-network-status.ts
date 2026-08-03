@@ -12,7 +12,7 @@ const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 // care about: our own backend, over the same network stack the real API
 // calls use. Any HTTP response (even a 404) proves the network path works;
 // only a network-level failure/timeout counts as offline.
-const POLL_MS = 20000;
+const POLL_MS = 30000;
 const PROBE_TIMEOUT_MS = 4000;
 
 async function probeBackend(): Promise<boolean> {
