@@ -411,6 +411,7 @@ export function EditProductScreen({ productId }: Props) {
       if (details.trim()) md.details = details.trim();
 
       const payload: any = {
+        storeId: activeStoreId,
         name: name.trim(),
         description: description.trim() || null,
         status,
