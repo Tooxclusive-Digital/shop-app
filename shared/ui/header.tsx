@@ -59,7 +59,6 @@ export function Header({ transparent }: HeaderProps) {
   // cache-busting needed since the URL itself changes on each upload.
   const avatarUrl = profile?.avatar ?? null;
 
-
   return (
     <View
       style={[
@@ -81,10 +80,7 @@ export function Header({ transparent }: HeaderProps) {
           onPress={() => router.push("/(screens)/notifications" as any)}
         >
           <View>
-            <Feather name="bell"
-              size={26}
-              color={Colors.foreground}
-            />
+            <Feather name="bell" size={26} color={Colors.foreground} />
             {unreadCount > 0 && (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>
@@ -124,6 +120,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    // Stays pinned right even when StoreSwitcher renders nothing (single
+    // store) — space-between alone would pull it to the left edge.
+    marginLeft: "auto",
   },
   pressed: { opacity: 0.7 },
   iconBtn: {
@@ -172,7 +171,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#fff",
   },
 });

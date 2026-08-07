@@ -6,6 +6,7 @@ import type {
   ExtendedSalesCards,
 } from "../types/extended-analytics.type";
 import { Card } from "@/shared/ui/card";
+import { ErrorState } from "@/shared/ui/error-state";
 import { Colors } from "@/shared/constants/colors";
 
 function fmtPct(p: number | null) {
@@ -27,14 +28,18 @@ function DeltaBadge({
 
   const good = invertGood ? pct < 0 : pct > 0;
   const isZero = pct === 0;
-  const color = isZero ? Colors.placeholder : good ? Colors.success : Colors.error;
+  const color = isZero
+    ? Colors.placeholder
+    : good
+      ? Colors.success
+      : Colors.error;
 
   return (
     <View style={styles.deltaRow}>
       {!isZero && (
         <Feather
           name={good ? "arrow-up" : "arrow-down"}
-          size={10}
+          size={9}
           color={color}
         />
       )}
@@ -71,7 +76,6 @@ type CardConfig = {
   iconColor: string;
   iconBg: string;
   invertGood?: boolean;
-  periodLabel: string;
 };
 
 function MetricCard({
@@ -82,12 +86,13 @@ function MetricCard({
   iconColor,
   iconBg,
   invertGood,
-  periodLabel,
 }: CardConfig) {
   return (
     <Card style={styles.card} padded={false}>
       <View style={styles.cardInner}>
-        {/* Icon badge + label */}
+        {/* Two levels, not three: the period ("Last 30 days") was identical on
+            every card and already stated by the range selector above, so the
+            delta moves up here and that row disappears. */}
         <View style={styles.cardTop}>
           <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
             <Feather name={iconName as any} size={12} color={iconColor} />
@@ -97,22 +102,16 @@ function MetricCard({
           </Text>
         </View>
 
-        {/* Value */}
-        <Text
-          style={styles.cardValue}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-        >
-          {value}
-        </Text>
-
-        {/* Delta + period */}
         <View style={styles.cardBottomRow}>
-          <DeltaBadge delta={delta} invertGood={invertGood} />
-          <Text style={styles.cardPeriod} numberOfLines={1}>
-            {periodLabel}
+          <Text
+            style={styles.cardValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {value}
           </Text>
+          <DeltaBadge delta={delta} invertGood={invertGood} />
         </View>
       </View>
     </Card>
@@ -123,18 +122,31 @@ function SkeletonCard() {
   return <Card style={styles.skeleton} />;
 }
 
+/** True when there's anything worth showing — used by the parent to decide
+ * whether to render the section at all. */
+export function hasSalesData(data?: ExtendedSalesCards): boolean {
+  if (!data) return false;
+  return (
+    data.grossSalesMinor.current !== 0 ||
+    data.netSalesMinor.current !== 0 ||
+    data.aov.current !== 0
+  );
+}
+
 export function SalesCards({
   data,
   isLoading,
-  periodLabel = "Last 30 days",
+  isError,
+  onRetry,
   metricKeys = ALL_SALES_CARD_KEYS,
 }: {
   data?: ExtendedSalesCards;
   isLoading: boolean;
-  periodLabel?: string;
+  isError?: boolean;
+  onRetry?: () => void;
   metricKeys?: SalesCardKey[];
 }) {
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <View style={styles.grid}>
         {metricKeys.map((_, i) => (
@@ -143,6 +155,24 @@ export function SalesCards({
       </View>
     );
   }
+
+  // A failed fetch used to fall through to the skeleton branch, leaving the
+  // grid stuck in a permanent loading state that looked identical to a slow
+  // network.
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title="Couldn't load revenue"
+        description="Check your connection and try again."
+        onRetry={onRetry}
+      />
+    );
+  }
+
+  // Nothing sold yet: render nothing rather than four ₦0.00 cards or an
+  // empty-state panel. hasSalesData() lets the parent drop the section
+  // heading too, so there's no orphaned label left behind.
+  if (!hasSalesData(data)) return null;
 
   const allCards: CardConfig[] = [
     {
@@ -153,7 +183,6 @@ export function SalesCards({
       iconName: "bar-chart-2",
       iconColor: Colors.primary,
       iconBg: Colors.primaryMuted,
-      periodLabel,
     },
     {
       metricKey: "netSales",
@@ -163,7 +192,6 @@ export function SalesCards({
       iconName: "shopping-bag",
       iconColor: Colors.chart2,
       iconBg: Colors.infoLight,
-      periodLabel,
     },
     {
       metricKey: "avgOrder",
@@ -173,7 +201,6 @@ export function SalesCards({
       iconName: "trending-up",
       iconColor: Colors.success,
       iconBg: Colors.successLight,
-      periodLabel,
     },
     {
       metricKey: "discounts",
@@ -184,7 +211,6 @@ export function SalesCards({
       iconColor: Colors.warning,
       iconBg: Colors.warningLight,
       invertGood: true,
-      periodLabel,
     },
     {
       metricKey: "refunds",
@@ -195,7 +221,6 @@ export function SalesCards({
       iconColor: Colors.error,
       iconBg: Colors.errorLight,
       invertGood: true,
-      periodLabel,
     },
     {
       metricKey: "refundRate",
@@ -206,7 +231,6 @@ export function SalesCards({
       iconColor: Colors.error,
       iconBg: Colors.errorLight,
       invertGood: true,
-      periodLabel,
     },
   ];
 
@@ -234,7 +258,7 @@ const styles = StyleSheet.create({
   },
   cardInner: {
     padding: 14,
-    gap: 8,
+    gap: 6,
   },
   cardTop: {
     flexDirection: "row",
@@ -254,16 +278,22 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     flex: 1,
   },
+  // Clear of its 11px label so revenue reads as the headline, without
+  // running to the card edge on longer figures like ₦233.0K.
   cardValue: {
-    fontSize: 16,
-    fontWeight: "700",
+    flexShrink: 1,
+    fontSize: 18,
+    fontWeight: "500",
     color: Colors.foreground,
     letterSpacing: -0.2,
   },
   cardBottomRow: {
     flexDirection: "row",
+    // Baseline-ish alignment: the value is much larger than the delta, so
+    // centering keeps the arrow visually tied to the number.
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 6,
   },
   deltaRow: {
     flexDirection: "row",
@@ -271,21 +301,19 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   deltaText: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 9,
+    fontWeight: "500",
   },
   neutral: {
-    fontSize: 11,
-    color: Colors.placeholder,
-  },
-  cardPeriod: {
-    fontSize: 10,
+    fontSize: 9,
     color: Colors.placeholder,
   },
   skeleton: {
     flexBasis: "47%",
     flexGrow: 1,
-    height: 100,
+    // Tracks the loaded card's height (padding + icon row + value row) so
+    // the grid doesn't jump when data arrives.
+    height: 79,
     backgroundColor: Colors.muted,
     shadowOpacity: 0,
   },

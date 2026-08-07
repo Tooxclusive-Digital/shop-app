@@ -75,6 +75,18 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
         recentOrders: commerce.recentOrders,
         topProducts: commerce.topProducts,
         salesRange: commerce.salesRange,
+        invoiceSummary: commerce.invoiceSummary as
+          | {
+              unpaid: { count: number; outstandingBalanceMinor: number };
+              overdue: { count: number; outstandingBalanceMinor: number };
+              outstanding: { count: number; outstandingBalanceMinor: number };
+              partiallyPaid: { count: number; outstandingBalanceMinor: number };
+              byStatus: Record<
+                string,
+                { count: number; outstandingBalanceMinor: number }
+              >;
+            }
+          | undefined,
 
         // From extended/admin/overview
         salesCards: extended?.salesCards,

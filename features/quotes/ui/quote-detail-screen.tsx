@@ -31,6 +31,8 @@ import { ConvertQuoteSheet } from "./convert-quote-sheet";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import { AddQuoteItemsSheet } from "./add-quote-items-sheet";
+import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
+import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import * as Linking from "expo-linking";
 import type { QuoteStatus, QuoteItem } from "../types/quote.type";
 import { FormattedDate } from "@/shared/utils/format-date";
@@ -80,6 +82,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     id: string;
     value: string;
   } | null>(null);
+  const [editPriceItem, setEditPriceItem] = useState<QuoteItem | null>(null);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -122,7 +125,10 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       const result = await downloadPdf.mutateAsync({ quoteId });
       if (result.pdfUrl) await Linking.openURL(result.pdfUrl);
     } catch (e: any) {
-      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not generate PDF — please try again.");
+      Alert.alert(
+        "Error",
+        getApiErrorMessage(e) ?? "Could not generate PDF — please try again.",
+      );
     }
   };
 
@@ -132,7 +138,10 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       setConvertOpen(false);
       router.push(`/orders/${res.orderId}` as any);
     } catch (e: any) {
-      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
+      Alert.alert(
+        "Error",
+        getApiErrorMessage(e) ?? "Could not convert quote — please try again.",
+      );
     }
   };
 
@@ -142,353 +151,402 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader
-          title={quote ? (quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote") : ""}
-          right={
-            quote ? (
-              <Pressable
-                hitSlop={8}
-                style={styles.roundBackBtn}
-                onPress={() => {
-                  const opts: string[] = [];
-                  if (!isLocked) opts.push("Add Items");
-                  if (hasOrder) opts.push("Open Order");
-                  if (!isLocked && !hasOrder) opts.push("Create Order");
-                  opts.push("Download PDF");
-
-                  Alert.alert(
-                    quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote",
-                    "Choose an action",
-                    [
-                      ...opts.map((label) => ({
-                        text: label,
-                        onPress: () => {
-                          if (label === "Add Items") setAddItemsOpen(true);
-                          if (label === "Open Order")
-                            router.push(
-                              `/orders/${quote.convertedOrderId}` as any,
-                            );
-                          if (label === "Create Order") setConvertOpen(true);
-                          if (label === "Download PDF") handleDownloadPdf();
-                        },
-                      })),
-                      { text: "Cancel", style: "cancel" },
-                    ],
-                  );
-                }}
-              >
-                <Feather
-                  name="more-horizontal"
-                  size={20}
-                  color={Colors.foreground}
-                />
-              </Pressable>
-            ) : undefined
-          }
-        />
-
-        {isLoading ? (
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            <SkeletonDetailCard rows={4} />
-            <SkeletonDetailCard rows={2} />
-            <View style={styles.card}>
-              <SkeletonBox height={15} width="35%" style={{ marginBottom: 8 }} />
-              <SkeletonList
-                count={3}
-                bare
-                RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
-              />
-            </View>
-          </ScrollView>
-        ) : !quote ? (
-          <View style={styles.loadingBox}>
-            <Text style={styles.errorText}>Quote not found.</Text>
-          </View>
-        ) : (
-          <>
-
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={false}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-        >
-          {/* Summary card */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Quote Details</Text>
-
-            <View style={styles.metaGrid}>
-              {[
-                { label: "Customer", value: quote.customerName || "—" },
-                { label: "Email", value: quote.customerEmail },
-                {
-                  label: "Created",
-                  value: <FormattedDate date={quote.createdAt} />,
-                },
-                {
-                  label: "Updated",
-                  value: <FormattedDate date={quote.updatedAt} />,
-                },
-              ].map((m) => (
-                <View key={m.label} style={styles.metaItem}>
-                  <Text style={styles.metaLabel}>{m.label}</Text>
-                  <Text style={styles.metaValue} numberOfLines={1}>
-                    {m.value}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {quote.customerNote && (
-              <>
-                <View style={styles.divider} />
-                <View>
-                  <Text style={styles.metaLabel}>Customer Note</Text>
-                  <Text style={styles.noteText}>{quote.customerNote}</Text>
-                </View>
-              </>
-            )}
-          </View>
-
-          {/* Status update — only if not locked */}
-          {!isLocked && !hasOrder && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Update Status</Text>
-              <View style={styles.statusChips}>
-                {STATUSES.filter((s) => s.value !== "all").map((s) => (
-                  <Pressable
-                    key={s.value}
-                    style={[
-                      styles.statusChip,
-                      quote.status === s.value && styles.statusChipActive,
-                    ]}
-                    onPress={() => handleStatusChange(s.value)}
-                    disabled={updateStatus.isPending}
-                  >
-                    <Text
-                      style={[
-                        styles.statusChipText,
-                        quote.status === s.value && styles.statusChipTextActive,
-                      ]}
-                    >
-                      {s.label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          )}
-
-          {/* Items */}
-          <View style={styles.card}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.cardTitle}>
-                Items ({quote.items?.length ?? 0})
-              </Text>
-              {!isLocked && (
+          <WashHeader
+            title={
+              quote
+                ? quote.quoteNumber
+                  ? `#${quote.quoteNumber}`
+                  : "Quote"
+                : ""
+            }
+            right={
+              quote ? (
                 <Pressable
-                  style={styles.addItemBtn}
-                  onPress={() => setAddItemsOpen(true)}
+                  hitSlop={8}
+                  style={styles.roundBackBtn}
+                  onPress={() => {
+                    const opts: string[] = [];
+                    if (!isLocked) opts.push("Add Items");
+                    if (hasOrder) opts.push("Open Order");
+                    if (!isLocked && !hasOrder) opts.push("Create Order");
+                    opts.push("Download PDF");
+
+                    Alert.alert(
+                      quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote",
+                      "Choose an action",
+                      [
+                        ...opts.map((label) => ({
+                          text: label,
+                          onPress: () => {
+                            if (label === "Add Items") setAddItemsOpen(true);
+                            if (label === "Open Order")
+                              router.push(
+                                `/orders/${quote.convertedOrderId}` as any,
+                              );
+                            if (label === "Create Order") setConvertOpen(true);
+                            if (label === "Download PDF") handleDownloadPdf();
+                          },
+                        })),
+                        { text: "Cancel", style: "cancel" },
+                      ],
+                    );
+                  }}
                 >
-                  <Feather name="plus" size={16} color={Colors.primary} />
-                  <Text style={styles.addItemText}>Add</Text>
+                  <Feather
+                    name="more-horizontal"
+                    size={20}
+                    color={Colors.foreground}
+                  />
                 </Pressable>
-              )}
+              ) : undefined
+            }
+          />
+
+          {isLoading ? (
+            <ScrollView
+              contentContainerStyle={styles.scrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <SkeletonDetailCard rows={4} />
+              <SkeletonDetailCard rows={2} />
+              <View style={styles.card}>
+                <SkeletonBox
+                  height={15}
+                  width="35%"
+                  style={{ marginBottom: 8 }}
+                />
+                <SkeletonList
+                  count={3}
+                  bare
+                  RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
+                />
+              </View>
+            </ScrollView>
+          ) : !quote ? (
+            <View style={styles.loadingBox}>
+              <Text style={styles.errorText}>Quote not found.</Text>
             </View>
+          ) : (
+            <>
+              <ScrollView
+                style={styles.scroll}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                  <RefreshControl
+                    refreshing={false}
+                    onRefresh={onRefresh}
+                    tintColor={Colors.primary}
+                  />
+                }
+              >
+                {/* Summary card */}
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Quote Details</Text>
 
-            {(quote.items ?? []).length === 0 ? (
-              <Text style={styles.emptyText}>No items yet.</Text>
-            ) : (
-              <View style={styles.itemsList}>
-                {(quote.items ?? []).map((item, i) => (
-                  <View
-                    key={item.id}
-                    style={[
-                      styles.itemRow,
-                      i < quote.items.length - 1 && styles.itemRowBorder,
-                    ]}
-                  >
-                    {item.imageUrl ? (
-                      <Image
-                        source={{ uri: item.imageUrl }}
-                        style={styles.itemImage}
-                      />
-                    ) : (
-                      <View style={styles.itemImagePlaceholder}>
-                        <Feather
-                          name="box"
-                          size={18}
-                          color={Colors.subtle}
-                        />
+                  <View style={styles.metaGrid}>
+                    {[
+                      { label: "Customer", value: quote.customerName || "—" },
+                      { label: "Email", value: quote.customerEmail },
+                      {
+                        label: "Created",
+                        value: <FormattedDate date={quote.createdAt} />,
+                      },
+                      {
+                        label: "Updated",
+                        value: <FormattedDate date={quote.updatedAt} />,
+                      },
+                    ].map((m) => (
+                      <View key={m.label} style={styles.metaItem}>
+                        <Text style={styles.metaLabel}>{m.label}</Text>
+                        <Text style={styles.metaValue} numberOfLines={1}>
+                          {m.value}
+                        </Text>
                       </View>
-                    )}
+                    ))}
+                  </View>
 
-                    <View style={styles.itemInfo}>
-                      <Text style={styles.itemName} numberOfLines={2}>
-                        {item.nameSnapshot}
-                      </Text>
-                      {item.variantSnapshot && (
-                        <Text style={styles.itemVariant}>
-                          {item.variantSnapshot}
+                  {quote.customerNote && (
+                    <>
+                      <View style={styles.divider} />
+                      <View>
+                        <Text style={styles.metaLabel}>Customer Note</Text>
+                        <Text style={styles.noteText}>
+                          {quote.customerNote}
                         </Text>
-                      )}
+                      </View>
+                    </>
+                  )}
+                </View>
 
-                      {!isLocked && (
-                        <View style={styles.qtyRow}>
-                          <Pressable
+                {/* Status update — only if not locked */}
+                {!isLocked && !hasOrder && (
+                  <View style={styles.card}>
+                    <Text style={styles.cardTitle}>Update Status</Text>
+                    <View style={styles.statusChips}>
+                      {STATUSES.filter((s) => s.value !== "all").map((s) => (
+                        <Pressable
+                          key={s.value}
+                          style={[
+                            styles.statusChip,
+                            quote.status === s.value && styles.statusChipActive,
+                          ]}
+                          onPress={() => handleStatusChange(s.value)}
+                          disabled={updateStatus.isPending}
+                        >
+                          <Text
                             style={[
-                              styles.qtyBtn,
-                              item.quantity <= 1 && styles.qtyBtnDisabled,
+                              styles.statusChipText,
+                              quote.status === s.value &&
+                                styles.statusChipTextActive,
                             ]}
-                            disabled={
-                              item.quantity <= 1 || updateItems.isPending
-                            }
-                            onPress={() =>
-                              updateItems.mutate({
-                                quoteId,
-                                items: [
-                                  {
-                                    itemId: item.id,
-                                    quantity: item.quantity - 1,
-                                  },
-                                ],
-                              })
-                            }
                           >
-                            <Feather
-                              name="minus"
-                              size={14}
-                              color={Colors.primary}
-                            />
-                          </Pressable>
-
-                          {editingQty?.id === item.id ? (
-                            <TextInput
-                              style={styles.qtyInput}
-                              value={editingQty.value}
-                              onChangeText={(v) =>
-                                setEditingQty({ id: item.id, value: v })
-                              }
-                              onBlur={() => commitQty(item)}
-                              onSubmitEditing={() => commitQty(item)}
-                              keyboardType="number-pad"
-                              autoFocus
-                              selectTextOnFocus
-                            />
-                          ) : (
-                            <Pressable
-                              onPress={() =>
-                                setEditingQty({
-                                  id: item.id,
-                                  value: String(item.quantity),
-                                })
-                              }
-                              style={styles.qtyDisplay}
-                            >
-                              <Text style={styles.qtyText}>
-                                {item.quantity}
-                              </Text>
-                            </Pressable>
-                          )}
-
-                          <Pressable
-                            style={styles.qtyBtn}
-                            disabled={updateItems.isPending}
-                            onPress={() =>
-                              updateItems.mutate({
-                                quoteId,
-                                items: [
-                                  {
-                                    itemId: item.id,
-                                    quantity: item.quantity + 1,
-                                  },
-                                ],
-                              })
-                            }
-                          >
-                            <Feather
-                              name="plus"
-                              size={14}
-                              color={Colors.primary}
-                            />
-                          </Pressable>
-
-                          <Pressable
-                            hitSlop={8}
-                            onPress={() => handleRemoveItem(item.id)}
-                            style={styles.removeBtn}
-                          >
-                            <Feather
-                              name="trash-2"
-                              size={16}
-                              color={Colors.error}
-                            />
-                          </Pressable>
-                        </View>
-                      )}
-
-                      {isLocked && (
-                        <Text style={styles.qtyLabel}>
-                          Qty: {item.quantity}
-                        </Text>
-                      )}
+                            {s.label}
+                          </Text>
+                        </Pressable>
+                      ))}
                     </View>
                   </View>
-                ))}
-              </View>
-            )}
-          </View>
+                )}
 
-          {/* Convert hint */}
-          {!hasOrder && !isLocked && canConvert && (
-            <Pressable
-              style={styles.convertHint}
-              onPress={() => setConvertOpen(true)}
-            >
-              <Feather
-                name="repeat"
-                size={16}
-                color={Colors.primary}
-              />
-              <Text style={styles.convertHintText}>
-                Tap to convert this quote into an order
-              </Text>
-              <Feather
-                name="chevron-right"
-                size={14}
-                color={Colors.primary}
-              />
-            </Pressable>
+                {/* Items */}
+                <View style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.cardTitle}>
+                      Items ({quote.items?.length ?? 0})
+                    </Text>
+                    {!isLocked && (
+                      <Pressable
+                        style={styles.addItemBtn}
+                        onPress={() => setAddItemsOpen(true)}
+                      >
+                        <Feather name="plus" size={16} color={Colors.primary} />
+                        <Text style={styles.addItemText}>Add</Text>
+                      </Pressable>
+                    )}
+                  </View>
+
+                  {(quote.items ?? []).length === 0 ? (
+                    <Text style={styles.emptyText}>No items yet.</Text>
+                  ) : (
+                    <View style={styles.itemsList}>
+                      {(quote.items ?? []).map((item, i) => (
+                        <View
+                          key={item.id}
+                          style={[
+                            styles.itemRow,
+                            i < quote.items.length - 1 && styles.itemRowBorder,
+                          ]}
+                        >
+                          {item.imageUrl ? (
+                            <Image
+                              source={{ uri: item.imageUrl }}
+                              style={styles.itemImage}
+                            />
+                          ) : (
+                            <View style={styles.itemImagePlaceholder}>
+                              <Feather
+                                name="box"
+                                size={18}
+                                color={Colors.subtle}
+                              />
+                            </View>
+                          )}
+
+                          <View style={styles.itemInfo}>
+                            <Text style={styles.itemName} numberOfLines={2}>
+                              {item.nameSnapshot}
+                            </Text>
+                            {item.variantSnapshot && (
+                              <Text style={styles.itemVariant}>
+                                {item.variantSnapshot}
+                              </Text>
+                            )}
+
+                            <View style={styles.priceRow}>
+                              <Pressable
+                                onPress={() =>
+                                  !isLocked && setEditPriceItem(item)
+                                }
+                                disabled={isLocked}
+                              >
+                                <Text style={styles.unitPrice}>
+                                  {item.unitPriceMinor !== null
+                                    ? formatMoneyNGN(item.unitPriceMinor)
+                                    : "Not quoted"}
+                                  {!isLocked && (
+                                    <Text style={styles.editHint}>
+                                      {" "}
+                                      ·{" "}
+                                      {item.unitPriceMinor !== null
+                                        ? "edit"
+                                        : "set"}
+                                    </Text>
+                                  )}
+                                </Text>
+                              </Pressable>
+                              {item.unitPriceMinor !== null && (
+                                <Text style={styles.lineTotal}>
+                                  {formatMoneyNGN(
+                                    item.unitPriceMinor * item.quantity,
+                                  )}
+                                </Text>
+                              )}
+                            </View>
+
+                            {!isLocked && (
+                              <View style={styles.qtyRow}>
+                                <Pressable
+                                  style={[
+                                    styles.qtyBtn,
+                                    item.quantity <= 1 && styles.qtyBtnDisabled,
+                                  ]}
+                                  disabled={
+                                    item.quantity <= 1 || updateItems.isPending
+                                  }
+                                  onPress={() =>
+                                    updateItems.mutate({
+                                      quoteId,
+                                      items: [
+                                        {
+                                          itemId: item.id,
+                                          quantity: item.quantity - 1,
+                                        },
+                                      ],
+                                    })
+                                  }
+                                >
+                                  <Feather
+                                    name="minus"
+                                    size={14}
+                                    color={Colors.primary}
+                                  />
+                                </Pressable>
+
+                                {editingQty?.id === item.id ? (
+                                  <TextInput
+                                    style={styles.qtyInput}
+                                    value={editingQty.value}
+                                    onChangeText={(v) =>
+                                      setEditingQty({ id: item.id, value: v })
+                                    }
+                                    onBlur={() => commitQty(item)}
+                                    onSubmitEditing={() => commitQty(item)}
+                                    keyboardType="number-pad"
+                                    autoFocus
+                                    selectTextOnFocus
+                                  />
+                                ) : (
+                                  <Pressable
+                                    onPress={() =>
+                                      setEditingQty({
+                                        id: item.id,
+                                        value: String(item.quantity),
+                                      })
+                                    }
+                                    style={styles.qtyDisplay}
+                                  >
+                                    <Text style={styles.qtyText}>
+                                      {item.quantity}
+                                    </Text>
+                                  </Pressable>
+                                )}
+
+                                <Pressable
+                                  style={styles.qtyBtn}
+                                  disabled={updateItems.isPending}
+                                  onPress={() =>
+                                    updateItems.mutate({
+                                      quoteId,
+                                      items: [
+                                        {
+                                          itemId: item.id,
+                                          quantity: item.quantity + 1,
+                                        },
+                                      ],
+                                    })
+                                  }
+                                >
+                                  <Feather
+                                    name="plus"
+                                    size={14}
+                                    color={Colors.primary}
+                                  />
+                                </Pressable>
+
+                                <Pressable
+                                  hitSlop={8}
+                                  onPress={() => handleRemoveItem(item.id)}
+                                  style={styles.removeBtn}
+                                >
+                                  <Feather
+                                    name="trash-2"
+                                    size={16}
+                                    color={Colors.error}
+                                  />
+                                </Pressable>
+                              </View>
+                            )}
+
+                            {isLocked && (
+                              <Text style={styles.qtyLabel}>
+                                Qty: {item.quantity}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </View>
+
+                {/* Convert hint */}
+                {!hasOrder && !isLocked && canConvert && (
+                  <Pressable
+                    style={styles.convertHint}
+                    onPress={() => setConvertOpen(true)}
+                  >
+                    <Feather name="repeat" size={16} color={Colors.primary} />
+                    <Text style={styles.convertHintText}>
+                      Tap to convert this quote into an order
+                    </Text>
+                    <Feather
+                      name="chevron-right"
+                      size={14}
+                      color={Colors.primary}
+                    />
+                  </Pressable>
+                )}
+
+                <View style={{ height: 40 }} />
+              </ScrollView>
+            </>
           )}
 
-          <View style={{ height: 40 }} />
-            </ScrollView>
-          </>
-        )}
+          <ConvertQuoteSheet
+            open={convertOpen}
+            onClose={() => setConvertOpen(false)}
+            quoteId={quoteId}
+            defaultCustomerId={quote?.customerId ?? null}
+            onConvert={handleConvert}
+          />
 
-        <ConvertQuoteSheet
-          open={convertOpen}
-          onClose={() => setConvertOpen(false)}
-          quoteId={quoteId}
-          onConvert={handleConvert}
-        />
+          <AddQuoteItemsSheet
+            open={addItemsOpen}
+            onClose={() => setAddItemsOpen(false)}
+            quoteId={quoteId}
+          />
 
-        <AddQuoteItemsSheet
-          open={addItemsOpen}
-          onClose={() => setAddItemsOpen(false)}
-          quoteId={quoteId}
-        />
-      </View>
+          {editPriceItem && (
+            <EditQuoteItemPriceSheet
+              open={!!editPriceItem}
+              onClose={() => setEditPriceItem(null)}
+              quoteId={quoteId}
+              item={editPriceItem}
+            />
+          )}
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -585,6 +643,15 @@ const styles = StyleSheet.create({
   itemInfo: { flex: 1, gap: 3 },
   itemName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   itemVariant: { fontSize: 11, color: Colors.placeholder },
+  priceRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  unitPrice: { fontSize: 12, color: Colors.primary },
+  editHint: { fontSize: 10, color: Colors.placeholder },
+  lineTotal: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
   qtyRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   qtyBtn: {
     width: 28,

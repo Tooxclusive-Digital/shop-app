@@ -33,7 +33,9 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue} numberOfLines={2}>{value}</Text>
+      <Text style={styles.infoValue} numberOfLines={2}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -54,20 +56,26 @@ export function ProductDetailScreen({ productId }: Props) {
   const { canUpdate, canDelete } = useProductPermissions(permissions);
   const statusMutation = useUpdateProductStatus(productId);
 
-  const onRefresh = useCallback(() => { refetch(); }, [refetch]);
+  const onRefresh = useCallback(() => {
+    refetch();
+  }, [refetch]);
 
   const handleDelete = () => {
-    Alert.alert("Delete product", `Delete "${product?.name}"? This cannot be undone.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          await deleteMutation.mutateAsync(productId);
-          router.back();
+    Alert.alert(
+      "Delete product",
+      `Delete "${product?.name}"? This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await deleteMutation.mutateAsync(productId);
+            router.back();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const handleStatusChange = (newStatus: ProductStatus) => {
@@ -87,17 +95,20 @@ export function ProductDetailScreen({ productId }: Props) {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }} edges={["top"]}>
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: Colors.background }}
+        edges={["top"]}
+      >
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="" />
+          <WashHeader title="" />
 
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
-          <SkeletonProfileCard />
-          <SkeletonDetailCard rows={4} />
-          <SkeletonDetailCard rows={3} />
-        </ScrollView>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+            <SkeletonProfileCard />
+            <SkeletonDetailCard rows={4} />
+            <SkeletonDetailCard rows={3} />
+          </ScrollView>
         </View>
       </SafeAreaView>
     );
@@ -105,7 +116,10 @@ export function ProductDetailScreen({ productId }: Props) {
 
   if (!product) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }} edges={["top"]}>
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: Colors.background }}
+        edges={["top"]}
+      >
         <HeaderWash />
         <WashHeader title="" />
         <View style={styles.centered}>
@@ -120,10 +134,14 @@ export function ProductDetailScreen({ productId }: Props) {
   }
 
   const isSimple = product.productType === "simple";
-  const imageUrl = (product.images?.[product.defaultImageIndex ?? 0]?.url) ?? product.imageUrl;
+  const imageUrl =
+    product.images?.[product.defaultImageIndex ?? 0]?.url ?? product.imageUrl;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.background }} edges={["top"]}>
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: Colors.background }}
+      edges={["top"]}
+    >
       <HeaderWash />
       <WashHeader
         title={product.name}
@@ -132,14 +150,46 @@ export function ProductDetailScreen({ productId }: Props) {
             style={styles.roundBackBtn}
             onPress={() =>
               Alert.alert(product.name, "Choose an action", [
-                ...(canUpdate ? [{ text: "Edit Product", onPress: () => router.push(`/(screens)/products/${productId}/edit` as any) }] : []),
-                ...(!isSimple && canUpdate ? [{ text: "Options & Variants", onPress: () => router.push(`/(screens)/products/${productId}/variants` as any) }] : []),
-                ...(canDelete ? [{ text: "Delete Product", style: "destructive" as const, onPress: handleDelete }] : []),
+                ...(canUpdate
+                  ? [
+                      {
+                        text: "Edit Product",
+                        onPress: () =>
+                          router.push(
+                            `/(screens)/products/${productId}/edit` as any,
+                          ),
+                      },
+                    ]
+                  : []),
+                ...(!isSimple && canUpdate
+                  ? [
+                      {
+                        text: "Options & Variants",
+                        onPress: () =>
+                          router.push(
+                            `/(screens)/products/${productId}/variants` as any,
+                          ),
+                      },
+                    ]
+                  : []),
+                ...(canDelete
+                  ? [
+                      {
+                        text: "Delete Product",
+                        style: "destructive" as const,
+                        onPress: handleDelete,
+                      },
+                    ]
+                  : []),
                 { text: "Cancel", style: "cancel" as const },
               ])
             }
           >
-            <Feather name="more-horizontal" size={20} color={Colors.foreground} />
+            <Feather
+              name="more-horizontal"
+              size={20}
+              color={Colors.foreground}
+            />
           </Pressable>
         }
       />
@@ -149,7 +199,11 @@ export function ProductDetailScreen({ productId }: Props) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={false} onRefresh={onRefresh} tintColor={Colors.primary} />
+          <RefreshControl
+            refreshing={false}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+          />
         }
       >
         {/* Cover image */}
@@ -195,7 +249,10 @@ export function ProductDetailScreen({ productId }: Props) {
           <Text style={styles.cardTitle}>Details</Text>
           <InfoRow label="Type" value={isSimple ? "Simple" : "Variable"} />
           <View style={styles.divider} />
-          <InfoRow label="Status" value={STATUS_LABEL[product.status] ?? product.status} />
+          <InfoRow
+            label="Status"
+            value={STATUS_LABEL[product.status] ?? product.status}
+          />
           {product.moq ? (
             <>
               <View style={styles.divider} />
@@ -216,13 +273,19 @@ export function ProductDetailScreen({ productId }: Props) {
             <Text style={styles.cardTitle}>Pricing & Inventory</Text>
             {product.regularPrice ? (
               <>
-                <InfoRow label="Regular Price" value={`₦${Number(product.regularPrice).toLocaleString()}`} />
+                <InfoRow
+                  label="Regular Price"
+                  value={`₦${Number(product.regularPrice).toLocaleString()}`}
+                />
                 <View style={styles.divider} />
               </>
             ) : null}
             {product.salePrice ? (
               <>
-                <InfoRow label="Sale Price" value={`₦${Number(product.salePrice).toLocaleString()}`} />
+                <InfoRow
+                  label="Sale Price"
+                  value={`₦${Number(product.salePrice).toLocaleString()}`}
+                />
                 <View style={styles.divider} />
               </>
             ) : null}
@@ -232,49 +295,62 @@ export function ProductDetailScreen({ productId }: Props) {
                 <View style={styles.divider} />
               </>
             ) : null}
-            {product.sku ? (
-              <InfoRow label="SKU" value={product.sku} />
-            ) : null}
+            {product.sku ? <InfoRow label="SKU" value={product.sku} /> : null}
           </View>
         )}
 
-        {/* Action buttons */}
+        {/* Action buttons — Edit and Delete sit side by side. Labels are
+            short so a variable product (Edit + Variants + Delete) still fits
+            three across without truncating. */}
         <View style={styles.actions}>
           {canUpdate && (
             <Pressable
-              style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.8 }]}
-              onPress={() => router.push(`/(screens)/products/${productId}/edit` as any)}
+              style={({ pressed }) => [
+                styles.editBtn,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={() =>
+                router.push(`/(screens)/products/${productId}/edit` as any)
+              }
             >
               <Feather name="edit-2" size={18} color="#fff" />
-              <Text style={styles.editBtnText}>Edit Product</Text>
+              <Text style={styles.editBtnText}>Edit</Text>
             </Pressable>
           )}
 
           {!isSimple && canUpdate && (
             <Pressable
-              style={({ pressed }) => [styles.variantsBtn, pressed && { opacity: 0.8 }]}
-              onPress={() => router.push(`/(screens)/products/${productId}/variants` as any)}
+              style={({ pressed }) => [
+                styles.variantsBtn,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={() =>
+                router.push(`/(screens)/products/${productId}/variants` as any)
+              }
             >
               <Feather name="git-branch" size={18} color={Colors.primary} />
               <Text style={styles.variantsBtnText}>Variants</Text>
             </Pressable>
           )}
-        </View>
 
-        {canDelete && (
-        <Pressable
-          style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.8 }]}
-          onPress={handleDelete}
-          disabled={deleteMutation.isPending}
-        >
-          {deleteMutation.isPending ? (
-            <ActivityIndicator size="small" color={Colors.error} />
-          ) : (
-            <Feather name="trash-2" size={18} color={Colors.error} />
+          {canDelete && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.deleteBtn,
+                pressed && { opacity: 0.8 },
+              ]}
+              onPress={handleDelete}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? (
+                <ActivityIndicator size="small" color={Colors.error} />
+              ) : (
+                <Feather name="trash-2" size={18} color={Colors.error} />
+              )}
+              <Text style={styles.deleteBtnText}>Delete</Text>
+            </Pressable>
           )}
-          <Text style={styles.deleteBtnText}>Delete Product</Text>
-        </Pressable>
-        )}
+        </View>
 
         <View style={{ height: 40 }} />
       </ScrollView>
@@ -286,9 +362,19 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   scroll: { flex: 1 },
   content: { padding: 12, gap: 12 },
-  centered: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  centered: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
   emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
-  backBtn: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: Colors.primary, borderRadius: 12 },
+  backBtn: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+  },
   backBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   card: {
     backgroundColor: Colors.card,
@@ -298,10 +384,26 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  cardTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground, marginBottom: 4 },
-  infoRow: { flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 2 },
+  cardTitle: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.foreground,
+    marginBottom: 4,
+  },
+  infoRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 2,
+  },
   infoLabel: { fontSize: 13, color: Colors.placeholder },
-  infoValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground, flex: 1, textAlign: "right" },
+  infoValue: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foreground,
+    flex: 1,
+    textAlign: "right",
+  },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
   statusRow: { flexDirection: "row", gap: 8 },
   statusBtn: {
@@ -312,7 +414,10 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: "center",
   },
-  statusBtnActive: { borderColor: Colors.primary, backgroundColor: Colors.primary },
+  statusBtnActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
+  },
   statusBtnText: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
   statusBtnTextActive: { fontWeight: "700", color: "#ffffff" },
   roundBackBtn: {
@@ -329,7 +434,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     backgroundColor: Colors.primary,
     borderRadius: 10,
     paddingVertical: 13,
@@ -340,7 +445,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     backgroundColor: Colors.primaryLight,
     borderRadius: 10,
     paddingVertical: 13,
@@ -349,10 +454,11 @@ const styles = StyleSheet.create({
   },
   variantsBtnText: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   deleteBtn: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
     backgroundColor: Colors.errorLight ?? "#fff1f1",
     borderRadius: 10,
     paddingVertical: 13,

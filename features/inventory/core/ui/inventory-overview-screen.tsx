@@ -5,7 +5,6 @@ import {
   RefreshControl,
   SectionList,
   Pressable,
-  TextInput,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -242,9 +241,16 @@ export function InventoryOverviewScreen() {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Stock Overview" />
+          <WashHeader
+            title="Stock Overview"
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search products or SKU...",
+            }}
+          />
 
-        <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
+          <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
         </View>
       </SafeAreaView>
     );
@@ -271,106 +277,78 @@ export function InventoryOverviewScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Stock Overview" />
+        <WashHeader title="Stock Overview" />
 
-      {locationChips.length > 1 && (
-        <View style={styles.locationChips}>
-          <SegmentedTabs
-            tabs={locationChips}
-            value={effectiveLocationId ?? ""}
-            onChange={(v) => setLocationId(v)}
-            scrollable
-          />
-        </View>
-      )}
-
-      <View style={styles.searchRow}>
-        <View style={styles.searchBox}>
-          <Feather
-            name="search"
-            size={16}
-            color={Colors.placeholder}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search products or SKU..."
-            placeholderTextColor={Colors.placeholder}
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Feather
-                name="x-circle"
-                size={16}
-                color={Colors.placeholder}
-              />
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {!isLoading && groupedRows.length > 0 && (
-        <View style={styles.summaryBar}>
-          <Text style={styles.summaryText}>
-            {groupedRows.length} product{groupedRows.length !== 1 ? "s" : ""}
-          </Text>
-          {lowStockCount > 0 && (
-            <View style={styles.lowStockSummary}>
-              <Feather
-                name="alert-triangle"
-                size={12}
-                color={Colors.warning}
-              />
-              <Text style={styles.lowStockSummaryText}>
-                {lowStockCount} low stock
-              </Text>
-            </View>
-          )}
-        </View>
-      )}
-
-      {isLoading ? (
-        <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
-      ) : groupedRows.length === 0 ? (
-        <EmptyState
-          illustration={GroovyIllustration}
-          title="No inventory found"
-          description={
-            search
-              ? "Try a different search"
-              : "Products will appear here once stocked"
-          }
-        />
-      ) : (
-        <SectionList
-          sections={[{ title: "", data: groupedRows }]}
-          keyExtractor={(item) => item.productId}
-          renderItem={renderItem}
-          renderSectionHeader={renderSectionHeader}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
+        {locationChips.length > 1 && (
+          <View style={styles.locationChips}>
+            <SegmentedTabs
+              tabs={locationChips}
+              value={effectiveLocationId ?? ""}
+              onChange={(v) => setLocationId(v)}
+              scrollable
             />
-          }
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          stickySectionHeadersEnabled={false}
-        />
-      )}
+          </View>
+        )}
 
-      {adjustRow && effectiveLocationId && (
-        <AdjustInventorySheet
-          open={!!adjustRow}
-          onClose={() => setAdjustRow(null)}
-          row={adjustRow}
-          locationId={effectiveLocationId}
-        />
-      )}
+        {!isLoading && groupedRows.length > 0 && (
+          <View style={styles.summaryBar}>
+            <Text style={styles.summaryText}>
+              {groupedRows.length} product{groupedRows.length !== 1 ? "s" : ""}
+            </Text>
+            {lowStockCount > 0 && (
+              <View style={styles.lowStockSummary}>
+                <Feather
+                  name="alert-triangle"
+                  size={12}
+                  color={Colors.warning}
+                />
+                <Text style={styles.lowStockSummaryText}>
+                  {lowStockCount} low stock
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+
+        {isLoading ? (
+          <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
+        ) : groupedRows.length === 0 ? (
+          <EmptyState
+            illustration={GroovyIllustration}
+            title="No inventory found"
+            description={
+              search
+                ? "Try a different search"
+                : "Products will appear here once stocked"
+            }
+          />
+        ) : (
+          <SectionList
+            sections={[{ title: "", data: groupedRows }]}
+            keyExtractor={(item) => item.productId}
+            renderItem={renderItem}
+            renderSectionHeader={renderSectionHeader}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            stickySectionHeadersEnabled={false}
+          />
+        )}
+
+        {adjustRow && effectiveLocationId && (
+          <AdjustInventorySheet
+            open={!!adjustRow}
+            onClose={() => setAdjustRow(null)}
+            row={adjustRow}
+            locationId={effectiveLocationId}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -380,23 +358,6 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   locationChips: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-  },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   summaryBar: {
     flexDirection: "row",
     alignItems: "center",

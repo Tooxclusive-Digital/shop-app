@@ -4,6 +4,7 @@ import {
   Pressable,
   StyleSheet,
   ScrollView,
+  TextInput,
   ActivityIndicator,
 } from "react-native";
 import { useState, useEffect } from "react";
@@ -16,6 +17,7 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useCustomerSearch } from "../../orders/hooks/use-customer-search";
 
 const CHANNELS = [
   { label: "Manual", value: "manual" },
@@ -39,6 +41,10 @@ type Props = {
   open: boolean;
   onClose: () => void;
   quoteId: string;
+  /** The quote's own linked customer, if any — seeds the picker so
+   * conversion keeps the same customer link by default rather than
+   * silently dropping it. */
+  defaultCustomerId?: string | null;
   onConvert: (values: any) => Promise<void>;
 };
 
@@ -46,6 +52,7 @@ export function ConvertQuoteSheet({
   open,
   onClose,
   quoteId,
+  defaultCustomerId = null,
   onConvert,
 }: Props) {
   const { activeStoreId } = useStoreScope();
@@ -59,9 +66,20 @@ export function ConvertQuoteSheet({
   const [locationId, setLocationId] = useState<string | null>(null);
   const [locationSet, setLocationSet] = useState(false);
   const [skipDraft, setSkipDraft] = useState(false);
+  const [customerId, setCustomerId] = useState<string | null>(
+    defaultCustomerId,
+  );
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const {
+    data: customers = [],
+    isLoading: customersLoading,
+    search: customerSearch,
+    setSearch: setCustomerSearch,
+  } = useCustomerSearch(open ? activeStoreId : null);
 
   const { data: locations = [] } = useQuery({
     queryKey: ["store-locations", activeStoreId],
@@ -95,9 +113,11 @@ export function ConvertQuoteSheet({
       setChannel("manual");
       setFulfillmentModel("payment_first");
       setSkipDraft(false);
+      setCustomerId(defaultCustomerId);
+      setCustomerPickerOpen(false);
       setError(null);
     }
-  }, [open]);
+  }, [open, defaultCustomerId]);
 
   const handleConvert = async () => {
     if (!locationId) {
@@ -113,7 +133,7 @@ export function ConvertQuoteSheet({
         originInventoryLocationId: locationId,
         fulfillmentModel,
         skipDraft,
-        customerId: null,
+        customerId,
       });
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
@@ -139,6 +159,109 @@ export function ConvertQuoteSheet({
         </View>
 
         <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+          {/* Customer (optional) */}
+          <Text style={styles.label}>Customer (optional)</Text>
+          <Pressable
+            style={styles.moreToggle}
+            onPress={() => setCustomerPickerOpen((v) => !v)}
+          >
+            <Text style={styles.moreToggleText} numberOfLines={1}>
+              {customerId
+                ? (() => {
+                    const c = customers.find((x) => x.id === customerId);
+                    if (!c) return "Selected customer";
+                    const name = [c.firstName, c.lastName]
+                      .filter(Boolean)
+                      .join(" ");
+                    return name || c.email;
+                  })()
+                : "No customer selected"}
+            </Text>
+            <Feather
+              name={customerPickerOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.placeholder}
+            />
+          </Pressable>
+
+          {customerPickerOpen && (
+            <View style={styles.customerPicker}>
+              <View style={styles.searchBox}>
+                <Feather name="search" size={16} color={Colors.placeholder} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search by name or email..."
+                  placeholderTextColor={Colors.placeholder}
+                  value={customerSearch}
+                  onChangeText={setCustomerSearch}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {customersLoading && (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                )}
+              </View>
+
+              {customerId && (
+                <Pressable
+                  style={styles.clearCustomerRow}
+                  onPress={() => setCustomerId(null)}
+                >
+                  <Feather name="x-circle" size={14} color={Colors.error} />
+                  <Text style={styles.clearCustomerText}>
+                    Clear selected customer
+                  </Text>
+                </Pressable>
+              )}
+
+              <View style={styles.modelGroup}>
+                {customers.map((c) => {
+                  const isSelected = customerId === c.id;
+                  const name =
+                    [c.firstName, c.lastName].filter(Boolean).join(" ") ||
+                    "—";
+                  return (
+                    <Pressable
+                      key={c.id}
+                      style={[
+                        styles.modelOption,
+                        isSelected && styles.modelOptionActive,
+                      ]}
+                      onPress={() => {
+                        setCustomerId(c.id);
+                        setCustomerPickerOpen(false);
+                      }}
+                    >
+                      <View style={styles.modelRow}>
+                        <View>
+                          <Text
+                            style={[
+                              styles.modelLabel,
+                              isSelected && styles.modelLabelActive,
+                            ]}
+                          >
+                            {name}
+                          </Text>
+                          <Text style={styles.modelDesc}>{c.email}</Text>
+                        </View>
+                        {isSelected && (
+                          <Feather
+                            name="check-circle"
+                            size={16}
+                            color={Colors.primary}
+                          />
+                        )}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                {!customersLoading && customers.length === 0 && (
+                  <Text style={styles.emptyText}>No customers found.</Text>
+                )}
+              </View>
+            </View>
+          )}
+
           {/* Channel */}
           <Text style={styles.label}>Channel</Text>
           <View style={styles.optionRow}>
@@ -421,4 +544,17 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, color: Colors.error },
   submitBtn: { marginTop: 20 },
   emptyText: { fontSize: 13, color: Colors.placeholder, padding: 8 },
+  customerPicker: { marginTop: 10, gap: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.muted,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  clearCustomerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  clearCustomerText: { fontSize: 12, color: Colors.error, fontWeight: "600" },
 });

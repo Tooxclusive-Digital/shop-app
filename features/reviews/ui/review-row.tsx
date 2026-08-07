@@ -111,8 +111,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   author: {
-    fontSize: 15,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "500",
     color: Colors.foreground,
     flex: 1,
   },
@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
   date: { fontSize: 12, color: Colors.foregroundMuted },
   reviewText: { fontSize: 13, color: Colors.foreground, lineHeight: 19 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: "700" },
+  badgeText: { fontSize: 11, fontWeight: "600" },
 });

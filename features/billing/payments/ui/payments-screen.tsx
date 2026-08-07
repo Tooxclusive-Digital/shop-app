@@ -14,6 +14,7 @@ import { PaymentDetailSheet } from "./payment-detail-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
+import { RowCardGroup } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -87,7 +88,7 @@ export function PaymentsScreen() {
 
   const renderSection = useCallback(
     ({ item: section }: { item: Section }) => (
-      <View style={styles.listCard}>
+      <RowCardGroup>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{section.title}</Text>
           <Text style={styles.sectionCount}>
@@ -102,7 +103,7 @@ export function PaymentsScreen() {
             showDivider={index > 0}
           />
         ))}
-      </View>
+      </RowCardGroup>
     ),
     [],
   );
@@ -169,14 +170,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   sectionGap: { height: 14 },
-  listCard: {
-    marginHorizontal: 16,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

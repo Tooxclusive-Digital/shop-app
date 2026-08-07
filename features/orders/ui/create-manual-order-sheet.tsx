@@ -167,7 +167,7 @@ export function CreateManualOrderSheet({
   const axios = useAxiosAuth();
   const { createManualOrder } = useManualOrders();
   const { data: mySubscription } = useMySubscription();
-  const isCustomPlan = mySubscription?.plan.name === "Custom";
+  const isCustomPlan = mySubscription?.plan?.name === "Custom";
 
   const [channel, setChannel] = useState<ChannelValue>("manual");
   const [fulfillmentModel, setFulfillmentModel] = useState<

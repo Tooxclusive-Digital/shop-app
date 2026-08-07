@@ -91,96 +91,92 @@ export function FileDetailSheet({ file, onClose, onDelete, deleting }: Props) {
       showHandle={true}
       sheetStyle={{ maxHeight: "88%" }}
     >
-<View style={styles.header}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {file.fileName}
-          </Text>
-          <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={20} color={Colors.foreground} />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {file.fileName}
+        </Text>
+        <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={20} color={Colors.foreground} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {img && file.url ? (
+          <Image
+            source={{ uri: file.url }}
+            style={styles.preview}
+            resizeMode="contain"
+          />
+        ) : (
+          <View style={styles.previewPlaceholder}>
+            <Feather name="file" size={48} color={Colors.placeholder} />
+            <Text style={styles.previewExt}>{shortType.toUpperCase()}</Text>
+          </View>
+        )}
+
+        <View style={styles.metaCard}>
+          {rows.map(([label, value], i) => (
+            <View key={label}>
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>{label}</Text>
+                <Text style={styles.metaValue} numberOfLines={1}>
+                  {value}
+                </Text>
+              </View>
+              {i < rows.length - 1 && <View style={styles.metaDivider} />}
+            </View>
+          ))}
+        </View>
+
+        {file.url ? (
+          <View style={styles.urlCard}>
+            <Text style={styles.urlText} numberOfLines={2}>
+              {file.url}
+            </Text>
+          </View>
+        ) : null}
+
+        <View style={styles.actions}>
+          <Pressable
+            style={({ pressed }) => [
+              styles.actionBtn,
+              pressed && styles.actionBtnPressed,
+            ]}
+            onPress={handleCopy}
+          >
+            <Feather name="copy" size={18} color={Colors.primary} />
+            <Text style={styles.actionBtnText}>Copy URL</Text>
+          </Pressable>
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.actionBtn,
+              styles.actionBtnDestructive,
+              pressed && styles.actionBtnPressed,
+            ]}
+            onPress={handleDelete}
+            disabled={deleting}
+          >
+            {deleting ? (
+              <ActivityIndicator size="small" color={Colors.error} />
+            ) : (
+              <Feather name="trash-2" size={18} color={Colors.error} />
+            )}
+            <Text
+              style={[styles.actionBtnText, styles.actionBtnTextDestructive]}
+            >
+              Delete file
+            </Text>
           </Pressable>
         </View>
 
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {img && file.url ? (
-            <Image
-              source={{ uri: file.url }}
-              style={styles.preview}
-              resizeMode="contain"
-            />
-          ) : (
-            <View style={styles.previewPlaceholder}>
-              <Feather
-                name="file"
-                size={48}
-                color={Colors.placeholder}
-              />
-              <Text style={styles.previewExt}>{shortType.toUpperCase()}</Text>
-            </View>
-          )}
-
-          <View style={styles.metaCard}>
-            {rows.map(([label, value], i) => (
-              <View key={label}>
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaLabel}>{label}</Text>
-                  <Text style={styles.metaValue} numberOfLines={1}>
-                    {value}
-                  </Text>
-                </View>
-                {i < rows.length - 1 && <View style={styles.metaDivider} />}
-              </View>
-            ))}
-          </View>
-
-          {file.url ? (
-            <View style={styles.urlCard}>
-              <Text style={styles.urlText} numberOfLines={2}>
-                {file.url}
-              </Text>
-            </View>
-          ) : null}
-
-          <View style={styles.actions}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.actionBtn,
-                pressed && styles.actionBtnPressed,
-              ]}
-              onPress={handleCopy}
-            >
-              <Feather name="copy" size={18} color={Colors.primary} />
-              <Text style={styles.actionBtnText}>Copy URL</Text>
-            </Pressable>
-
-            <Pressable
-              style={({ pressed }) => [
-                styles.actionBtn,
-                styles.actionBtnDestructive,
-                pressed && styles.actionBtnPressed,
-              ]}
-              onPress={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? (
-                <ActivityIndicator size="small" color={Colors.error} />
-              ) : (
-                <Feather name="trash-2" size={18} color={Colors.error} />
-              )}
-              <Text
-                style={[styles.actionBtnText, styles.actionBtnTextDestructive]}
-              >
-                Delete file
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={{ height: 24 }} />
-        </ScrollView>
-      </SheetModal>
+        <View style={{ height: 24 }} />
+      </ScrollView>
+    </SheetModal>
   );
 }
 
@@ -221,7 +217,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "700",
     color: Colors.foreground,
   },
   closeBtn: { padding: 4 },

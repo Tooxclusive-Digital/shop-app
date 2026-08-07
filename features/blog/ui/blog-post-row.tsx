@@ -35,11 +35,7 @@ export function BlogPostRow({ post, onPress, showDivider }: Props) {
         {post.coverImageUrl ? (
           <Image source={{ uri: post.coverImageUrl }} style={styles.thumbImg} />
         ) : (
-          <Feather
-            name="book-open"
-            size={22}
-            color={Colors.placeholder}
-          />
+          <Feather name="book-open" size={22} color={Colors.placeholder} />
         )}
       </View>
 
@@ -109,7 +105,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, gap: 3 },
   title: {
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "500",
     color: Colors.foreground,
     lineHeight: 19,
   },

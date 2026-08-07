@@ -2,6 +2,7 @@ import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import type { DashboardOverview } from "../hooks/use-dashboard-overview";
 import { Card } from "@/shared/ui/card";
+import { ErrorState } from "@/shared/ui/error-state";
 import { Colors } from "@/shared/constants/colors";
 
 function fmtInt(n: number) {
@@ -30,14 +31,18 @@ function DeltaBadge({
 
   const good = invertGood ? pct < 0 : pct > 0;
   const isZero = pct === 0;
-  const color = isZero ? Colors.placeholder : good ? Colors.success : Colors.error;
+  const color = isZero
+    ? Colors.placeholder
+    : good
+      ? Colors.success
+      : Colors.error;
 
   return (
     <View style={styles.deltaRow}>
       {!isZero && (
         <Feather
           name={good ? "arrow-up" : "arrow-down"}
-          size={11}
+          size={9}
           color={color}
         />
       )}
@@ -49,10 +54,7 @@ function DeltaBadge({
 }
 
 export type WebsiteCardKey =
-  | "pageViews"
-  | "visits"
-  | "pagesPerVisit"
-  | "bounceRate";
+  "pageViews" | "visits" | "pagesPerVisit" | "bounceRate";
 
 const ALL_WEBSITE_CARD_KEYS: WebsiteCardKey[] = [
   "pageViews",
@@ -93,16 +95,18 @@ function StatCard({
           </Text>
         </View>
 
-        <Text
-          style={styles.cardValue}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-        >
-          {value}
-        </Text>
-
-        <DeltaBadge pct={deltaPct} invertGood={invertGood} />
+        {/* Delta shares the value's row, matching the Revenue cards. */}
+        <View style={styles.cardBottomRow}>
+          <Text
+            style={styles.cardValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
+            {value}
+          </Text>
+          <DeltaBadge pct={deltaPct} invertGood={invertGood} />
+        </View>
       </View>
     </Card>
   );
@@ -112,16 +116,26 @@ function SkeletonCard() {
   return <Card style={styles.skeleton} />;
 }
 
+/** True when there's any traffic worth showing. */
+export function hasWebsiteData(data?: DashboardOverview | null): boolean {
+  if (!data) return false;
+  return (data.pageViews ?? 0) !== 0 || (data.visits ?? 0) !== 0;
+}
+
 export function WebsiteOverviewCards({
   data,
   isLoading,
+  isError,
+  onRetry,
   metricKeys = ALL_WEBSITE_CARD_KEYS,
 }: {
   data?: DashboardOverview | null;
   isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   metricKeys?: WebsiteCardKey[];
 }) {
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <View style={styles.grid}>
         {metricKeys.map((_, i) => (
@@ -130,6 +144,22 @@ export function WebsiteOverviewCards({
       </View>
     );
   }
+
+  // Without this a failed fetch renders skeletons indefinitely, which is
+  // indistinguishable from a slow network.
+  if (isError || !data) {
+    return (
+      <ErrorState
+        title="Couldn't load website stats"
+        description="Check your connection and try again."
+        onRetry={onRetry}
+      />
+    );
+  }
+
+  // No traffic yet: render nothing rather than a row of zeroes. See
+  // hasWebsiteData() — the parent uses it to drop the heading too.
+  if (!hasWebsiteData(data)) return null;
 
   const allCards: CardConfig[] = [
     {
@@ -195,7 +225,7 @@ const styles = StyleSheet.create({
   },
   cardInner: {
     padding: 14,
-    gap: 8,
+    gap: 6,
   },
   cardTop: {
     flexDirection: "row",
@@ -215,9 +245,18 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     flex: 1,
   },
+  // A step below the Revenue cards: page views matter, but not as much as
+  // money, and the size difference should say so.
+  cardBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
   cardValue: {
+    flexShrink: 1,
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "500",
     color: Colors.foreground,
     letterSpacing: -0.2,
   },
@@ -227,17 +266,19 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   deltaText: {
-    fontSize: 11,
-    fontWeight: "700",
+    fontSize: 9,
+    fontWeight: "500",
   },
   neutral: {
-    fontSize: 11,
+    fontSize: 9,
     color: Colors.placeholder,
   },
   skeleton: {
     flexBasis: "47%",
     flexGrow: 1,
-    height: 88,
+    // Same structure as the Revenue cards now (icon row + value row), so
+    // the same height keeps both grids from jumping on load.
+    height: 79,
     backgroundColor: Colors.muted,
     shadowOpacity: 0,
   },

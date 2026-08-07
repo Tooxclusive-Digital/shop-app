@@ -5,8 +5,8 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Switch,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useState, useEffect } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -127,168 +127,167 @@ export function LocationSheet({ open, onClose, location }: Props) {
       showHandle={true}
       sheetStyle={{ maxHeight: "92%" }}
     >
-<View style={styles.header}>
-          <Text style={styles.headerTitle}>
-            {isEdit ? "Edit Location" : "New Location"}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>
+          {isEdit ? "Edit Location" : "New Location"}
+        </Text>
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={22} color={Colors.placeholder} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Name */}
+        <Text style={styles.label}>Name *</Text>
+        <TextInput
+          style={styles.input}
+          value={form.name}
+          onChangeText={(v) => set("name", v)}
+          placeholder="Main Warehouse"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="words"
+        />
+
+        {/* Auto code preview */}
+        {form.name.trim().length > 0 && (
+          <Text style={styles.codePreview}>Code: {autoCode || "—"}</Text>
+        )}
+
+        {/* Type */}
+        <Text style={styles.label}>Type</Text>
+        <View style={styles.typeRow}>
+          {TYPES.map((t) => (
+            <Pressable
+              key={t.value}
+              style={[
+                styles.typeBtn,
+                form.type === t.value && styles.typeBtnActive,
+              ]}
+              onPress={() => set("type", t.value)}
+            >
+              <Feather
+                name={t.icon as any}
+                size={18}
+                color={
+                  form.type === t.value ? Colors.primary : Colors.placeholder
+                }
+              />
+              <Text
+                style={[
+                  styles.typeBtnText,
+                  form.type === t.value && styles.typeBtnTextActive,
+                ]}
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
-        <ScrollView
-          style={styles.body}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Name */}
-          <Text style={styles.label}>Name *</Text>
-          <TextInput
-            style={styles.input}
-            value={form.name}
-            onChangeText={(v) => set("name", v)}
-            placeholder="Main Warehouse"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="words"
-          />
+        {/* Address */}
+        <Text style={styles.sectionHeading}>Address</Text>
 
-          {/* Auto code preview */}
-          {form.name.trim().length > 0 && (
-            <Text style={styles.codePreview}>Code: {autoCode || "—"}</Text>
-          )}
+        <Text style={styles.label}>Line 1</Text>
+        <TextInput
+          style={styles.input}
+          value={form.addressLine1}
+          onChangeText={(v) => set("addressLine1", v)}
+          placeholder="123 Industrial Way"
+          placeholderTextColor={Colors.placeholder}
+        />
 
-          {/* Type */}
-          <Text style={styles.label}>Type</Text>
-          <View style={styles.typeRow}>
-            {TYPES.map((t) => (
-              <Pressable
-                key={t.value}
-                style={[
-                  styles.typeBtn,
-                  form.type === t.value && styles.typeBtnActive,
-                ]}
-                onPress={() => set("type", t.value)}
-              >
-                <Feather
-                  name={t.icon as any}
-                  size={18}
-                  color={
-                    form.type === t.value ? Colors.primary : Colors.placeholder
-                  }
-                />
-                <Text
-                  style={[
-                    styles.typeBtnText,
-                    form.type === t.value && styles.typeBtnTextActive,
-                  ]}
-                >
-                  {t.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+        <Text style={styles.label}>Line 2</Text>
+        <TextInput
+          style={styles.input}
+          value={form.addressLine2}
+          onChangeText={(v) => set("addressLine2", v)}
+          placeholder="Suite 4B (optional)"
+          placeholderTextColor={Colors.placeholder}
+        />
 
-          {/* Address */}
-          <Text style={styles.sectionHeading}>Address</Text>
-
-          <Text style={styles.label}>Line 1</Text>
-          <TextInput
-            style={styles.input}
-            value={form.addressLine1}
-            onChangeText={(v) => set("addressLine1", v)}
-            placeholder="123 Industrial Way"
-            placeholderTextColor={Colors.placeholder}
-          />
-
-          <Text style={styles.label}>Line 2</Text>
-          <TextInput
-            style={styles.input}
-            value={form.addressLine2}
-            onChangeText={(v) => set("addressLine2", v)}
-            placeholder="Suite 4B (optional)"
-            placeholderTextColor={Colors.placeholder}
-          />
-
-          <View style={styles.row}>
-            <View style={styles.rowField}>
-              <Text style={styles.label}>City</Text>
-              <TextInput
-                style={styles.input}
-                value={form.city}
-                onChangeText={(v) => set("city", v)}
-                placeholder="Lagos"
-                placeholderTextColor={Colors.placeholder}
-              />
-            </View>
-            <View style={styles.rowField}>
-              <Text style={styles.label}>State / Region</Text>
-              <TextInput
-                style={styles.input}
-                value={form.region}
-                onChangeText={(v) => set("region", v)}
-                placeholder="Lagos"
-                placeholderTextColor={Colors.placeholder}
-              />
-            </View>
-          </View>
-
-          <View style={styles.row}>
-            <View style={styles.rowField}>
-              <Text style={styles.label}>Postal Code</Text>
-              <TextInput
-                style={styles.input}
-                value={form.postalCode}
-                onChangeText={(v) => set("postalCode", v)}
-                placeholder="100001"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="numeric"
-              />
-            </View>
-            <View style={styles.rowField}>
-              <Text style={styles.label}>Country</Text>
-              <TextInput
-                style={styles.input}
-                value={form.country}
-                onChangeText={(v) => set("country", v)}
-                placeholder="Nigeria"
-                placeholderTextColor={Colors.placeholder}
-              />
-            </View>
-          </View>
-
-          {/* Active toggle */}
-          <View style={styles.toggleRow}>
-            <View>
-              <Text style={styles.toggleLabel}>Active</Text>
-              <Text style={styles.toggleSub}>
-                Location is available for stock
-              </Text>
-            </View>
-            <Switch
-              value={form.isActive}
-              onValueChange={(v) => set("isActive", v)}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
-              thumbColor="#fff"
+        <View style={styles.row}>
+          <View style={styles.rowField}>
+            <Text style={styles.label}>City</Text>
+            <TextInput
+              style={styles.input}
+              value={form.city}
+              onChangeText={(v) => set("city", v)}
+              placeholder="Lagos"
+              placeholderTextColor={Colors.placeholder}
             />
           </View>
+          <View style={styles.rowField}>
+            <Text style={styles.label}>State / Region</Text>
+            <TextInput
+              style={styles.input}
+              value={form.region}
+              onChangeText={(v) => set("region", v)}
+              placeholder="Lagos"
+              placeholderTextColor={Colors.placeholder}
+            />
+          </View>
+        </View>
 
-          {error && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
+        <View style={styles.row}>
+          <View style={styles.rowField}>
+            <Text style={styles.label}>Postal Code</Text>
+            <TextInput
+              style={styles.input}
+              value={form.postalCode}
+              onChangeText={(v) => set("postalCode", v)}
+              placeholder="100001"
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={styles.rowField}>
+            <Text style={styles.label}>Country</Text>
+            <TextInput
+              style={styles.input}
+              value={form.country}
+              onChangeText={(v) => set("country", v)}
+              placeholder="Nigeria"
+              placeholderTextColor={Colors.placeholder}
+            />
+          </View>
+        </View>
 
-          <Button
-            onPress={handleSubmit}
-            loading={isPending}
-            style={styles.submitBtn}
-          >
-            {isEdit ? "Save Changes" : "Create Location"}
-          </Button>
+        {/* Active toggle */}
+        <View style={styles.toggleRow}>
+          <View>
+            <Text style={styles.toggleLabel}>Active</Text>
+            <Text style={styles.toggleSub}>
+              Location is available for stock
+            </Text>
+          </View>
+          <Toggle
+            value={form.isActive}
+            onValueChange={(v) => set("isActive", v)}
+            thumbColor="#fff"
+          />
+        </View>
 
-          <View style={{ height: 32 }} />
-        </ScrollView>
-      </SheetModal>
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <Button
+          onPress={handleSubmit}
+          loading={isPending}
+          style={styles.submitBtn}
+        >
+          {isEdit ? "Save Changes" : "Create Location"}
+        </Button>
+
+        <View style={{ height: 32 }} />
+      </ScrollView>
+    </SheetModal>
   );
 }
 

@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: Colors.muted },
   left: { flex: 1, gap: 4 },
-  number: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  number: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   right: { alignItems: "flex-end", gap: 6 },
   amount: { fontSize: 14, fontWeight: "700", color: Colors.foreground },

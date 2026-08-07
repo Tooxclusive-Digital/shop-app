@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -146,87 +145,72 @@ export function BlogPostsScreen() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader
-          title="Blog Posts"
-          right={
-            canCreatePost ? (
-              <Pressable
-                style={styles.headerAddBtn}
-                onPress={() => router.push("/(screens)/blog/create" as any)}
-              >
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
-            ) : undefined
-          }
-        />
-
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs
-            tabs={chips}
-            value={statusFilter}
-            onChange={setStatusFilter}
+          <WashHeader
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search posts…",
+            }}
+            title="Blog Posts"
+            right={
+              canCreatePost ? (
+                <Pressable
+                  style={styles.headerAddBtn}
+                  onPress={() => router.push("/(screens)/blog/create" as any)}
+                >
+                  <Feather name="plus" size={20} color="#fff" />
+                </Pressable>
+              ) : undefined
+            }
           />
-        </View>
 
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search posts…"
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
+          <View style={styles.tabsWrapper}>
+            <SegmentedTabs
+              tabs={chips}
+              value={statusFilter}
+              onChange={setStatusFilter}
             />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
           </View>
-        </View>
 
-        {isLoading ? (
-          <SkeletonList
-            count={6}
-            RowComponent={() => <SkeletonListRow lines={3} />}
-          />
-        ) : posts.length === 0 ? (
-          <EmptyState
-            illustration={ReadingIllustration}
-            title="No posts found"
-            description={
-              search
-                ? "Try a different search term"
-                : "Create your first blog post"
-            }
-            primaryAction={
-              !search && canCreatePost
-                ? { label: "Create Post", onPress: () => setCreateOpen(true) }
-                : undefined
-            }
-          />
-        ) : (
-          <FlatList
-            data={sections}
-            keyExtractor={(section) => section.title}
-            renderItem={renderSection}
-            ItemSeparatorComponent={() => <View style={styles.sectionGap} />}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={Colors.primary}
-              />
-            }
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-          />
-        )}
-      </View>
+          {isLoading ? (
+            <SkeletonList
+              count={6}
+              RowComponent={() => <SkeletonListRow lines={3} />}
+            />
+          ) : posts.length === 0 ? (
+            <EmptyState
+              illustration={ReadingIllustration}
+              title="No posts found"
+              description={
+                search
+                  ? "Try a different search term"
+                  : "Create your first blog post"
+              }
+              primaryAction={
+                !search && canCreatePost
+                  ? { label: "Create Post", onPress: () => setCreateOpen(true) }
+                  : undefined
+              }
+            />
+          ) : (
+            <FlatList
+              data={sections}
+              keyExtractor={(section) => section.title}
+              renderItem={renderSection}
+              ItemSeparatorComponent={() => <View style={styles.sectionGap} />}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={Colors.primary}
+                />
+              }
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContent}
+            />
+          )}
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -244,19 +228,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   sectionGap: { height: 14 },
   listCard: {

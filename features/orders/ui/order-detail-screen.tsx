@@ -38,6 +38,7 @@ import { StockWarning } from "./stock-warning";
 import { AddOrderItemSheet } from "./add-order-item-sheet";
 import { ApplyDiscountSheet } from "./apply-discount-sheet";
 import { EditShippingSheet } from "./edit-shipping-sheet";
+import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
@@ -79,11 +80,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const fulfillMut = useFulfillOrder();
 
   const { data: mySubscription } = useMySubscription();
-  const isCustomPlan = mySubscription?.plan.name === "Custom";
+  const isCustomPlan = mySubscription?.plan?.name === "Custom";
 
   const [addItemOpen, setAddItemOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
+  const [originLocationOpen, setOriginLocationOpen] = useState(false);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [loyaltyOpen, setLoyaltyOpen] = useState(false);
@@ -111,6 +113,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const isPendingPayment = order?.status === "pending_payment";
   const isDraft = order?.status === "draft";
   const isManual = order ? order.channel !== "online" : false;
+  // Dispatch pending confirmation at the current location — changing it
+  // now would desync the dispatch record from where goods are picked.
+  const canChangeOriginLocation = !isLocked && !isAwaitingDispatch;
 
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
@@ -373,7 +378,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 insufficientItems={insufficientItems}
                 fulfillmentModel={stockCheck.data?.fulfillmentModel}
               />
-              <OrderSummaryCard order={order} />
+              <OrderSummaryCard
+                order={order}
+                canEditOrigin={canUpdate && canChangeOriginLocation}
+                onEditOrigin={() => setOriginLocationOpen(true)}
+              />
               <OrderActionsCard statusActions={statusActions} />
 
               <View style={styles.card}>
@@ -425,6 +434,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currentShipping={order.shippingTotal}
                 currency={order.currency}
+              />
+              <EditOriginLocationSheet
+                open={originLocationOpen}
+                onClose={() => setOriginLocationOpen(false)}
+                orderId={order.id}
+                currentLocationId={order.originInventoryLocationId}
+                currentLocationName={order.originLocationName}
               />
               <EditCustomerSheet
                 open={editCustomerOpen}

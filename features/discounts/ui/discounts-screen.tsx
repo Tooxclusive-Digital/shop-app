@@ -6,10 +6,10 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Switch,
   Alert,
   RefreshControl,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useState, useCallback, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -106,8 +106,7 @@ function DiscountSheet({
         code: initialValues.code,
         description: initialValues.description ?? "",
         type: initialValues.type,
-        value:
-          initialValues.value != null ? String(initialValues.value) : "",
+        value: initialValues.value != null ? String(initialValues.value) : "",
         minimumPurchaseAmount:
           initialValues.minimumPurchaseAmount != null
             ? String(initialValues.minimumPurchaseAmount)
@@ -120,9 +119,7 @@ function DiscountSheet({
           initialValues.usageLimitTotal != null
             ? String(initialValues.usageLimitTotal)
             : "",
-        usageLimitPerCustomer: String(
-          initialValues.usageLimitPerCustomer ?? 1,
-        ),
+        usageLimitPerCustomer: String(initialValues.usageLimitPerCustomer ?? 1),
         eligibility: initialValues.eligibility,
         startsAt: initialValues.startsAt
           ? initialValues.startsAt.slice(0, 10)
@@ -162,235 +159,242 @@ function DiscountSheet({
       await onSubmit(form);
       onClose();
     } catch (e: any) {
-      setError(
-        getApiErrorMessage(e) ??
-          "Failed to save",
-      );
+      setError(getApiErrorMessage(e) ?? "Failed to save");
     }
   };
 
   return (
     <SheetModal visible={open} onClose={onClose} padded={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {mode === "edit" ? "Edit Discount Code" : "Create Discount Code"}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {mode === "edit" ? "Edit Discount Code" : "Create Discount Code"}
+        </Text>
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={22} color={Colors.placeholder} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.fieldLabel}>Code *</Text>
+        <TextInput
+          style={[styles.input, styles.inputMono]}
+          value={form.code}
+          onChangeText={(v) => setField("code", v.toUpperCase())}
+          placeholder="SUMMER25"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+
+        <Text style={styles.fieldLabel}>
+          Description <Text style={styles.optional}>(optional)</Text>
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={form.description}
+          onChangeText={(v) => setField("description", v)}
+          placeholder="Summer sale for returning customers"
+          placeholderTextColor={Colors.placeholder}
+        />
+
+        <Text style={styles.fieldLabel}>Discount type *</Text>
+        <View style={styles.typeRow}>
+          {TYPE_OPTIONS.map((opt) => {
+            const active = form.type === opt.value;
+            return (
+              <Pressable
+                key={opt.value}
+                style={[styles.typeChip, active && styles.typeChipActive]}
+                onPress={() => setField("type", opt.value)}
+              >
+                <Text
+                  style={[
+                    styles.typeChipText,
+                    active && styles.typeChipTextActive,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {form.type !== "free_shipping" && (
+          <>
+            <Text style={styles.fieldLabel}>
+              {form.type === "percentage" ? "Percentage (%) *" : "Amount (₦) *"}
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={form.value}
+              onChangeText={(v) => setField("value", v)}
+              placeholder={form.type === "percentage" ? "15" : "2000"}
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="decimal-pad"
+            />
+          </>
+        )}
+
+        {form.type === "percentage" && (
+          <>
+            <Text style={styles.fieldLabel}>
+              Maximum discount amount{" "}
+              <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={form.maxDiscountAmount}
+              onChangeText={(v) => setField("maxDiscountAmount", v)}
+              placeholder="No cap"
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="decimal-pad"
+            />
+          </>
+        )}
+
+        <Text style={styles.fieldLabel}>
+          Minimum purchase amount{" "}
+          <Text style={styles.optional}>(optional)</Text>
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={form.minimumPurchaseAmount}
+          onChangeText={(v) => setField("minimumPurchaseAmount", v)}
+          placeholder="No minimum"
+          placeholderTextColor={Colors.placeholder}
+          keyboardType="decimal-pad"
+        />
+
+        <View style={styles.row2}>
+          <View style={styles.row2Col}>
+            <Text style={styles.fieldLabel}>
+              Total uses <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={form.usageLimitTotal}
+              onChangeText={(v) => setField("usageLimitTotal", v)}
+              placeholder="Unlimited"
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="number-pad"
+            />
+          </View>
+          <View style={styles.row2Col}>
+            <Text style={styles.fieldLabel}>Uses per customer</Text>
+            <TextInput
+              style={styles.input}
+              value={form.usageLimitPerCustomer}
+              onChangeText={(v) => setField("usageLimitPerCustomer", v)}
+              placeholder="1"
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="number-pad"
+            />
+          </View>
+        </View>
+
+        <Text style={styles.fieldLabel}>Who can use this code</Text>
+        <View style={styles.typeRow}>
+          <Pressable
+            style={[
+              styles.typeChip,
+              form.eligibility === "all" && styles.typeChipActive,
+            ]}
+            onPress={() => setField("eligibility", "all")}
+          >
+            <Text
+              style={[
+                styles.typeChipText,
+                form.eligibility === "all" && styles.typeChipTextActive,
+              ]}
+            >
+              All customers
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[
+              styles.typeChip,
+              form.eligibility === "first_time_customer" &&
+                styles.typeChipActive,
+            ]}
+            onPress={() => setField("eligibility", "first_time_customer")}
+          >
+            <Text
+              style={[
+                styles.typeChipText,
+                form.eligibility === "first_time_customer" &&
+                  styles.typeChipTextActive,
+              ]}
+            >
+              First-time only
+            </Text>
           </Pressable>
         </View>
 
-        <ScrollView
-          style={styles.body}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          automaticallyAdjustKeyboardInsets
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.fieldLabel}>Code *</Text>
-          <TextInput
-            style={[styles.input, styles.inputMono]}
-            value={form.code}
-            onChangeText={(v) => setField("code", v.toUpperCase())}
-            placeholder="SUMMER25"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="characters"
-            autoCorrect={false}
-          />
-
-          <Text style={styles.fieldLabel}>
-            Description <Text style={styles.optional}>(optional)</Text>
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={form.description}
-            onChangeText={(v) => setField("description", v)}
-            placeholder="Summer sale for returning customers"
-            placeholderTextColor={Colors.placeholder}
-          />
-
-          <Text style={styles.fieldLabel}>Discount type *</Text>
-          <View style={styles.typeRow}>
-            {TYPE_OPTIONS.map((opt) => {
-              const active = form.type === opt.value;
-              return (
-                <Pressable
-                  key={opt.value}
-                  style={[styles.typeChip, active && styles.typeChipActive]}
-                  onPress={() => setField("type", opt.value)}
-                >
-                  <Text
-                    style={[
-                      styles.typeChipText,
-                      active && styles.typeChipTextActive,
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {form.type !== "free_shipping" && (
-            <>
-              <Text style={styles.fieldLabel}>
-                {form.type === "percentage" ? "Percentage (%) *" : "Amount (₦) *"}
-              </Text>
-              <TextInput
-                style={styles.input}
-                value={form.value}
-                onChangeText={(v) => setField("value", v)}
-                placeholder={form.type === "percentage" ? "15" : "2000"}
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="decimal-pad"
-              />
-            </>
-          )}
-
-          {form.type === "percentage" && (
-            <>
-              <Text style={styles.fieldLabel}>
-                Maximum discount amount{" "}
-                <Text style={styles.optional}>(optional)</Text>
-              </Text>
-              <TextInput
-                style={styles.input}
-                value={form.maxDiscountAmount}
-                onChangeText={(v) => setField("maxDiscountAmount", v)}
-                placeholder="No cap"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="decimal-pad"
-              />
-            </>
-          )}
-
-          <Text style={styles.fieldLabel}>
-            Minimum purchase amount <Text style={styles.optional}>(optional)</Text>
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={form.minimumPurchaseAmount}
-            onChangeText={(v) => setField("minimumPurchaseAmount", v)}
-            placeholder="No minimum"
-            placeholderTextColor={Colors.placeholder}
-            keyboardType="decimal-pad"
-          />
-
-          <View style={styles.row2}>
-            <View style={styles.row2Col}>
-              <Text style={styles.fieldLabel}>
-                Total uses <Text style={styles.optional}>(optional)</Text>
-              </Text>
-              <TextInput
-                style={styles.input}
-                value={form.usageLimitTotal}
-                onChangeText={(v) => setField("usageLimitTotal", v)}
-                placeholder="Unlimited"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="number-pad"
-              />
-            </View>
-            <View style={styles.row2Col}>
-              <Text style={styles.fieldLabel}>Uses per customer</Text>
-              <TextInput
-                style={styles.input}
-                value={form.usageLimitPerCustomer}
-                onChangeText={(v) => setField("usageLimitPerCustomer", v)}
-                placeholder="1"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-
-          <Text style={styles.fieldLabel}>Who can use this code</Text>
-          <View style={styles.typeRow}>
-            <Pressable
-              style={[
-                styles.typeChip,
-                form.eligibility === "all" && styles.typeChipActive,
-              ]}
-              onPress={() => setField("eligibility", "all")}
-            >
-              <Text
-                style={[
-                  styles.typeChipText,
-                  form.eligibility === "all" && styles.typeChipTextActive,
-                ]}
-              >
-                All customers
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.typeChip,
-                form.eligibility === "first_time_customer" &&
-                  styles.typeChipActive,
-              ]}
-              onPress={() => setField("eligibility", "first_time_customer")}
-            >
-              <Text
-                style={[
-                  styles.typeChipText,
-                  form.eligibility === "first_time_customer" &&
-                    styles.typeChipTextActive,
-                ]}
-              >
-                First-time only
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.row2}>
-            <View style={styles.row2Col}>
-              <Text style={styles.fieldLabel}>
-                Starts <Text style={styles.optional}>(optional)</Text>
-              </Text>
-              <DateField
-                value={form.startsAt}
-                onChange={(v) => setField("startsAt", v)}
-                maximumDate={form.endsAt ? new Date(`${form.endsAt}T00:00:00`) : undefined}
-              />
-            </View>
-            <View style={styles.row2Col}>
-              <Text style={styles.fieldLabel}>
-                Ends <Text style={styles.optional}>(optional)</Text>
-              </Text>
-              <DateField
-                value={form.endsAt}
-                onChange={(v) => setField("endsAt", v)}
-                minimumDate={form.startsAt ? new Date(`${form.startsAt}T00:00:00`) : undefined}
-              />
-            </View>
-          </View>
-
-          <View style={styles.switchRow}>
-            <View style={styles.switchLabelWrap}>
-              <Text style={styles.switchLabel}>Active</Text>
-              <Text style={styles.hint}>
-                Inactive codes can&apos;t be redeemed.
-              </Text>
-            </View>
-            <Switch
-              value={form.isActive}
-              onValueChange={(v) => setField("isActive", v)}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
+        <View style={styles.row2}>
+          <View style={styles.row2Col}>
+            <Text style={styles.fieldLabel}>
+              Starts <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <DateField
+              value={form.startsAt}
+              onChange={(v) => setField("startsAt", v)}
+              maximumDate={
+                form.endsAt ? new Date(`${form.endsAt}T00:00:00`) : undefined
+              }
             />
           </View>
+          <View style={styles.row2Col}>
+            <Text style={styles.fieldLabel}>
+              Ends <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <DateField
+              value={form.endsAt}
+              onChange={(v) => setField("endsAt", v)}
+              minimumDate={
+                form.startsAt
+                  ? new Date(`${form.startsAt}T00:00:00`)
+                  : undefined
+              }
+            />
+          </View>
+        </View>
 
-          {error && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Active</Text>
+            <Text style={styles.hint}>
+              Inactive codes can&apos;t be redeemed.
+            </Text>
+          </View>
+          <Toggle
+            value={form.isActive}
+            onValueChange={(v) => setField("isActive", v)}
+          />
+        </View>
 
-          <Button onPress={handleSave} loading={isSubmitting} style={styles.submitBtn}>
-            {mode === "edit" ? "Save Changes" : "Create Discount"}
-          </Button>
-          <View style={{ height: 40 }} />
-        </ScrollView>
-      </SheetModal>
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <Button
+          onPress={handleSave}
+          loading={isSubmitting}
+          style={styles.submitBtn}
+        >
+          {mode === "edit" ? "Save Changes" : "Create Discount"}
+        </Button>
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </SheetModal>
   );
 }
 
@@ -581,67 +585,77 @@ function DiscountsScreenInner() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader
-        title="Discounts"
-        right={
-          canCreateDiscount ? (
-            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
-          ) : undefined
-        }
-      />
-
-
-      <View style={styles.tabsWrapper}>
-        <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
-      </View>
-
-      {isLoading ? (
-        <SkeletonList count={4} RowComponent={() => <SkeletonListRow lines={2} />} />
-      ) : (
-        <FlatList
-          data={discounts}
-          keyExtractor={(d) => d.id}
-          renderItem={({ item }) => (
-            <RowCard>
-              <DiscountRow
-                discount={item}
-                onEdit={() => openEdit(item)}
-                onDelete={canDeleteDiscount ? () => handleDelete(item) : undefined}
-              />
-            </RowCard>
-          )}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
-          }
-          contentContainerStyle={
-            discounts.length === 0 ? styles.emptyContainer : styles.listContent
-          }
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <EmptyState
-              illustration={FloatIllustration}
-              title="No discount codes yet"
-              description="Create a percentage, fixed-amount, or free-shipping code and share it with customers."
-              primaryAction={
-                canCreateDiscount
-                  ? { label: "Create Discount", onPress: openCreate }
-                  : undefined
-              }
-            />
+        <WashHeader
+          title="Discounts"
+          right={
+            canCreateDiscount ? (
+              <Pressable style={styles.headerAddBtn} onPress={openCreate}>
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+            ) : undefined
           }
         />
-      )}
 
-      <DiscountSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        mode={mode}
-        initialValues={selected}
-        onSubmit={handleSubmit}
-        isSubmitting={creating || updating}
-      />
+        <View style={styles.tabsWrapper}>
+          <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
+
+        {isLoading ? (
+          <SkeletonList
+            count={4}
+            RowComponent={() => <SkeletonListRow lines={2} />}
+          />
+        ) : (
+          <FlatList
+            data={discounts}
+            keyExtractor={(d) => d.id}
+            renderItem={({ item }) => (
+              <RowCard>
+                <DiscountRow
+                  discount={item}
+                  onEdit={() => openEdit(item)}
+                  onDelete={
+                    canDeleteDiscount ? () => handleDelete(item) : undefined
+                  }
+                />
+              </RowCard>
+            )}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+            contentContainerStyle={
+              discounts.length === 0
+                ? styles.emptyContainer
+                : styles.listContent
+            }
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <EmptyState
+                illustration={FloatIllustration}
+                title="No discount codes yet"
+                description="Create a percentage, fixed-amount, or free-shipping code and share it with customers."
+                primaryAction={
+                  canCreateDiscount
+                    ? { label: "Create Discount", onPress: openCreate }
+                    : undefined
+                }
+              />
+            }
+          />
+        )}
+
+        <DiscountSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          mode={mode}
+          initialValues={selected}
+          onSubmit={handleSubmit}
+          isSubmitting={creating || updating}
+        />
       </View>
     </SafeAreaView>
   );
@@ -694,7 +708,7 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   badgeActive: {},
   badgeMuted: {},
-  badgeText: { fontSize: 10, fontWeight: "700", color: Colors.foregroundMuted },
+  badgeText: { fontSize: 10, fontWeight: "600", color: Colors.foregroundMuted },
   badgeTextActive: { color: Colors.primary },
 
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
@@ -731,7 +745,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 16,
   },
-  optional: { fontSize: 11, color: Colors.placeholder, fontWeight: "400", textTransform: "none" },
+  optional: {
+    fontSize: 11,
+    color: Colors.placeholder,
+    fontWeight: "400",
+    textTransform: "none",
+  },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -756,8 +775,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  typeChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  typeChipText: { fontSize: 13, fontWeight: "600", color: Colors.foregroundMuted },
+  typeChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  typeChipText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
   typeChipTextActive: { color: "#fff" },
 
   switchRow: {

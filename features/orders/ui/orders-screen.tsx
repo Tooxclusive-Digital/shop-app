@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -10,7 +9,6 @@ import {
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
@@ -26,6 +24,8 @@ import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
+import { RowCardGroup } from "@/shared/ui/row-card";
+import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import type { Order } from "../types/order.type";
 import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
@@ -44,7 +44,6 @@ const TABS: { label: string; value: OrderTab }[] = [
   { label: "Refunded", value: "refunded" },
   { label: "Cancelled", value: "cancelled" },
 ];
-
 
 type Section = { title: string; data: Order[] };
 
@@ -176,7 +175,7 @@ export function OrdersScreen() {
 
   const renderSection = useCallback(
     ({ item: section }: { item: Section }) => (
-      <View style={styles.listCard}>
+      <RowCardGroup>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{section.title}</Text>
           <Text style={styles.sectionCount}>
@@ -191,52 +190,32 @@ export function OrdersScreen() {
             showDivider={index > 0}
           />
         ))}
-      </View>
+      </RowCardGroup>
     ),
     [],
   );
 
   const contentWidth = useContentWidth();
 
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.container, contentWidth]}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Orders</Text>
-          {canCreateManual && (
-            <Pressable
-              style={styles.headerAddBtn}
-              onPress={() => setCreateOpen(true)}
-            >
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
-          )}
-        </View>
+        <ListScreenHeader
+          title="Orders"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search orders..."
+          onAdd={canCreateManual ? () => setCreateOpen(true) : undefined}
+        />
 
         <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} scrollable />
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search orders..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
-          </View>
+          <SegmentedTabs
+            tabs={chips}
+            value={tab}
+            onChange={setTab}
+            scrollable
+          />
         </View>
 
         {isLoading ? (
@@ -308,47 +287,9 @@ export function OrdersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: Colors.foreground },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchRow: { paddingHorizontal: 16, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   tabsWrapper: { paddingTop: 10, paddingBottom: 12, paddingHorizontal: 16 },
   listContent: { paddingTop: 4 },
   sectionGap: { height: 14 },
-  listCard: {
-    marginHorizontal: 16,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

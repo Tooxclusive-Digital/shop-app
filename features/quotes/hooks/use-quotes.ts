@@ -54,6 +54,7 @@ export function useCreateQuote() {
   return useMutation({
     mutationFn: async (payload: {
       storeId: string;
+      customerId?: string | null;
       customerName: string;
       customerEmail: string;
       customerNote?: string | null;
@@ -94,7 +95,13 @@ export function useUpdateQuoteItems() {
   return useMutation({
     mutationFn: async (payload: {
       quoteId: string;
-      items: { itemId: string; quantity: number }[];
+      items: {
+        itemId: string;
+        /** Omit to leave quantity unchanged. */
+        quantity?: number;
+        /** Naira, whole numbers only. Omit to leave price unchanged. */
+        unitPriceMinor?: number;
+      }[];
     }) => {
       const res = await axios.patch(`/api/quotes/${payload.quoteId}/items`, {
         items: payload.items,

@@ -157,56 +157,55 @@ export function NotificationsScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader
-        title="Notifications"
-        right={
-          unreadCount > 0 ? (
-            <Pressable
-              onPress={handleMarkAllRead}
-              disabled={markAllAsRead.isPending}
-              style={({ pressed }) => [
-                styles.markAllBtn,
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              {markAllAsRead.isPending ? (
-                <ActivityIndicator size="small" color={Colors.primary} />
-              ) : (
-                <Text style={styles.markAllText}>Mark all read</Text>
-              )}
-            </Pressable>
-          ) : undefined
-        }
-      />
-
-
-      {isLoading ? (
-        <SkeletonList
-          count={8}
-          RowComponent={() => <SkeletonListRow lines={2} hasAvatar />}
-        />
-      ) : notifications.length === 0 ? (
-        <EmptyState
-          illustration={LayingIllustration}
-          title="No notifications yet"
-          description="You'll see order updates, payments and dispatch alerts here."
-        />
-      ) : (
-        <FlatList
-          data={notifications}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
+        <WashHeader
+          title="Notifications"
+          right={
+            unreadCount > 0 ? (
+              <Pressable
+                onPress={handleMarkAllRead}
+                disabled={markAllAsRead.isPending}
+                style={({ pressed }) => [
+                  styles.markAllBtn,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                {markAllAsRead.isPending ? (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                ) : (
+                  <Text style={styles.markAllText}>Mark all read</Text>
+                )}
+              </Pressable>
+            ) : undefined
           }
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
         />
-      )}
+
+        {isLoading ? (
+          <SkeletonList
+            count={8}
+            RowComponent={() => <SkeletonListRow lines={2} hasAvatar />}
+          />
+        ) : notifications.length === 0 ? (
+          <EmptyState
+            illustration={LayingIllustration}
+            title="No notifications yet"
+            description="You'll see order updates, payments and dispatch alerts here."
+          />
+        ) : (
+          <FlatList
+            data={notifications}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -223,7 +222,12 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     gap: 12,
   },
-  cardUnread: { backgroundColor: Colors.primaryLight, borderColor: Colors.primaryLight },
+  cardUnread: {
+    backgroundColor: Colors.primaryLight,
+    // RowCard separates rows with a bottom hairline, so tint that too rather
+    // than leaving a stray line in the default colour across a tinted row.
+    borderBottomColor: Colors.primaryLight,
+  },
   rowPressed: { opacity: 0.8 },
   iconWrap: {
     width: 44,

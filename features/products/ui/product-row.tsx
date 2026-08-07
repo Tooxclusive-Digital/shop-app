@@ -4,18 +4,6 @@ import { Colors } from "@/shared/constants/colors";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import type { ProductListRow } from "../types/product.type";
 
-const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  active: { bg: "transparent", text: Colors.paidText },
-  draft: { bg: "transparent", text: Colors.placeholder },
-  archived: { bg: "transparent", text: Colors.placeholder },
-};
-
-const STATUS_LABELS: Record<string, string> = {
-  active: "Published",
-  draft: "Draft",
-  archived: "Archived",
-};
-
 function priceLabel(product: ProductListRow): string {
   const { minPrice, maxPrice } = product;
   if (minPrice == null) return "—";
@@ -38,8 +26,6 @@ type Props = {
 };
 
 export function ProductRow({ product, onPress }: Props) {
-  const statusColor = STATUS_COLORS[product.status] ?? STATUS_COLORS.draft;
-
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -56,14 +42,9 @@ export function ProductRow({ product, onPress }: Props) {
 
       {/* Content */}
       <View style={styles.content}>
-        {/* Status first */}
-        <View style={[styles.statusBadge, { backgroundColor: statusColor.bg }]}>
-          <Text style={[styles.statusText, { color: statusColor.text }]}>
-            {STATUS_LABELS[product.status] ?? product.status}
-          </Text>
-        </View>
-
-        {/* Name */}
+        {/* No status label: STATUS_OPTIONS has no "All", so the list is
+            always filtered to a single status and every row would repeat
+            the same word. */}
         <Text style={styles.name} numberOfLines={1}>
           {truncateName(product.name)}
         </Text>
@@ -113,20 +94,14 @@ const styles = StyleSheet.create({
   },
   thumbImg: { width: "100%", height: "100%" },
   content: { flex: 1, gap: 4 },
-  statusBadge: {
-    alignSelf: "flex-start",
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  statusText: { fontSize: 10, fontWeight: "700" },
-  name: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     flexWrap: "wrap",
   },
-  price: { fontSize: 12, color: Colors.foregroundMuted, fontWeight: "600" },
-  meta: { fontSize: 12, color: Colors.foregroundMuted },
-  metaDot: { fontSize: 11, color: Colors.subtle },
+  price: { fontSize: 11, color: Colors.foregroundMuted, fontWeight: "600" },
+  meta: { fontSize: 11, color: Colors.foregroundMuted },
+  metaDot: { fontSize: 10, color: Colors.subtle },
 });

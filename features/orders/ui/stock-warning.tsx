@@ -46,12 +46,13 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
           </Text>
           {anyTransferable && (
             <Text style={styles.headerSubtitle}>
-              <Feather name="repeat" size={11} color="#d97706" />
-              {" "}Stock available at other locations — transfer to fulfil
+              <Feather name="repeat" size={11} color="#d97706" /> Stock
+              available at other locations — transfer to fulfil
             </Text>
           )}
         </View>
-        <Feather name={expanded ? "chevron-up" : "chevron-down"}
+        <Feather
+          name={expanded ? "chevron-up" : "chevron-down"}
           size={16}
           color="#d97706"
         />
@@ -70,16 +71,20 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
                   </Text>
                   <View style={styles.itemStockRow}>
                     <Text style={styles.itemStock}>
-                      Requested: <Text style={styles.itemStockBold}>{item.requested}</Text>
+                      Requested:{" "}
+                      <Text style={styles.itemStockBold}>{item.requested}</Text>
                     </Text>
                     <Text style={styles.dot}>·</Text>
                     <Text style={styles.itemStock}>
-                      Available: <Text style={styles.itemStockBold}>{item.sellable}</Text>
+                      Available:{" "}
+                      <Text style={styles.itemStockBold}>{item.sellable}</Text>
                     </Text>
                   </View>
                 </View>
                 <View style={styles.shortfallBadge}>
-                  <Text style={styles.shortfallText}>−{item.shortfall} short</Text>
+                  <Text style={styles.shortfallText}>
+                    −{item.shortfall} short
+                  </Text>
                 </View>
               </View>
 
@@ -94,9 +99,12 @@ export function StockWarning({ insufficientItems, fulfillmentModel }: Props) {
                     <View key={loc.locationId} style={styles.transferRow}>
                       <Text style={styles.transferLocation}>
                         <Feather name="map-pin" size={11} color="#059669" />
-                        {"  "}{loc.locationName}
+                        {"  "}
+                        {loc.locationName}
                       </Text>
-                      <Text style={styles.transferQty}>{loc.sellable} units</Text>
+                      <Text style={styles.transferQty}>
+                        {loc.sellable} units
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -157,7 +165,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
     color: "#92400e",
   },
   headerSubtitle: {
