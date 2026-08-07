@@ -44,16 +44,6 @@ export type MoreSection = {
 export function buildSections(pendingDispatchCount: number): MoreSection[] {
   return [
     {
-      // A single destination, so it links straight through instead of
-      // opening a drill-down containing one row.
-      title: "Analytics",
-      slug: "analytics",
-      icon: "bar-chart",
-      route: "/(screens)/analytics",
-      permissions: ["analytics.read"],
-      items: [],
-    },
-    {
       title: "Finance",
       slug: "finance",
       // Not dollar-sign: Feather has no Naira glyph and a $ misrepresents a
@@ -149,6 +139,16 @@ export function buildSections(pendingDispatchCount: number): MoreSection[] {
           ],
         },
       ],
+      items: [],
+    },
+    {
+      // A single destination, so it links straight through instead of
+      // opening a drill-down containing one row.
+      title: "Analytics",
+      slug: "analytics",
+      icon: "bar-chart",
+      route: "/(screens)/analytics",
+      permissions: ["analytics.read"],
       items: [],
     },
     {

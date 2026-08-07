@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: Colors.muted },
   left: { flex: 1, gap: 3 },
-  name: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   note: { fontSize: 11, color: Colors.placeholder, fontStyle: "italic" },
   right: { alignItems: "flex-end", gap: 4 },

@@ -40,26 +40,9 @@ export function StoreSwitcher({
     [stores, value],
   );
 
-  // Single store — just show the name, no switcher
-  if (stores.length <= 1) {
-    return (
-      <View style={styles.trigger}>
-        {active?.imageUrl ? (
-          <Image source={{ uri: active.imageUrl }} style={styles.storeImage} />
-        ) : (
-          <View style={styles.storePlaceholder}>
-            <Feather name="shopping-bag"
-              size={14}
-              color={Colors.primary}
-            />
-          </View>
-        )}
-        <Text style={styles.triggerText} numberOfLines={1}>
-          {active?.name ?? placeholder}
-        </Text>
-      </View>
-    );
-  }
+  // Nothing to switch between, and the store's identity is already implicit
+  // in everything on screen — so render nothing rather than a dead label.
+  if (stores.length <= 1) return null;
 
   return (
     <>
@@ -75,10 +58,7 @@ export function StoreSwitcher({
           <Image source={{ uri: active.imageUrl }} style={styles.storeImage} />
         ) : (
           <View style={styles.storePlaceholder}>
-            <Feather name="shopping-bag"
-              size={14}
-              color={Colors.primary}
-            />
+            <Feather name="shopping-bag" size={14} color={Colors.primary} />
           </View>
         )}
 
@@ -86,10 +66,7 @@ export function StoreSwitcher({
           {active?.name ?? placeholder}
         </Text>
 
-        <Feather name="chevron-down"
-          size={14}
-          color={Colors.foregroundMuted}
-        />
+        <Feather name="chevron-down" size={14} color={Colors.foregroundMuted} />
       </Pressable>
 
       {/* Dropdown Modal */}
@@ -133,7 +110,8 @@ export function StoreSwitcher({
                     />
                   ) : (
                     <View style={styles.storePlaceholderLg}>
-                      <Feather name="shopping-bag"
+                      <Feather
+                        name="shopping-bag"
                         size={18}
                         color={Colors.primary}
                       />
@@ -145,10 +123,7 @@ export function StoreSwitcher({
                   </Text>
 
                   {selected && (
-                    <Feather name="check"
-                      size={18}
-                      color={Colors.primary}
-                    />
+                    <Feather name="check" size={18} color={Colors.primary} />
                   )}
                 </Pressable>
               );
@@ -232,7 +207,7 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "700",
     color: Colors.foregroundMuted,
   },
   storeRow: {

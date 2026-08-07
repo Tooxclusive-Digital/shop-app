@@ -26,6 +26,13 @@ import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
 // onlineManager as a module-level side effect (see the file for why) —
 // must run before any query fires, so it's imported here at the app root.
 import "@/shared/hooks/use-network-status";
+import { applyDefaultFont } from "@/shared/lib/apply-default-font";
+
+// Plus Jakarta Sans is loaded below, but React Native doesn't inherit
+// fontFamily — without this, only the handful of screens that set it
+// explicitly would use it and the rest would fall back to the system font.
+// Runs at module scope so the patch is in place before the first render.
+applyDefaultFont();
 
 export { ErrorBoundary } from "expo-router";
 

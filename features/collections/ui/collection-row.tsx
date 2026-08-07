@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  name: { flex: 1, fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  name: { flex: 1, fontSize: 14, fontWeight: "500", color: Colors.foreground },
   desc: { fontSize: 12, color: Colors.foregroundMuted },
   meta: { fontSize: 12, color: Colors.foregroundMuted },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },

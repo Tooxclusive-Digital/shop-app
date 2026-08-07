@@ -35,14 +35,24 @@ function Avatar({ name, email }: { name: string; email: string | null }) {
 function RecoveryBadge({ sentAt }: { sentAt: string | null }) {
   const sent = !!sentAt;
   return (
-    <View style={[styles.recoveryBadge, sent ? styles.recoveryBadgeSent : styles.recoveryBadgePending]}>
+    <View
+      style={[
+        styles.recoveryBadge,
+        sent ? styles.recoveryBadgeSent : styles.recoveryBadgePending,
+      ]}
+    >
       <Feather
         name="mail"
         size={11}
         color={sent ? Colors.success : Colors.warning}
         style={{ marginRight: 3 }}
       />
-      <Text style={[styles.recoveryText, { color: sent ? Colors.success : Colors.warning }]}>
+      <Text
+        style={[
+          styles.recoveryText,
+          { color: sent ? Colors.success : Colors.warning },
+        ]}
+      >
         {sent ? "Sent" : "Not sent"}
       </Text>
     </View>
@@ -119,7 +129,7 @@ const styles = StyleSheet.create({
   },
 
   info: { flex: 1, gap: 2 },
-  name: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   email: { fontSize: 12, color: Colors.foregroundMuted },
   time: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
 

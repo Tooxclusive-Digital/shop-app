@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
   customer: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "600",
+    fontWeight: "500",
     color: Colors.foreground,
   },
   amount: {

@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -27,6 +26,7 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { RowCard } from "@/shared/ui/row-card";
+import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
@@ -107,45 +107,20 @@ export function CustomersScreen() {
 
   const contentWidth = useContentWidth();
 
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.container, contentWidth]}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Customers</Text>
-          {canUpdate && (
-            <Pressable
-              style={styles.headerAddBtn}
-              onPress={() => setCreateOpen(true)}
-            >
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
-          )}
-        </View>
+        <ListScreenHeader
+          title="Customers"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by name, email, phone..."
+          onAdd={canUpdate ? () => setCreateOpen(true) : undefined}
+        />
 
         <View style={styles.tabsWrapper}>
           <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by name, email, phone..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
-          </View>
         </View>
 
         <FlatList
@@ -227,37 +202,7 @@ export function CustomersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: Colors.foreground },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: { paddingHorizontal: 16, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: {
     paddingTop: 4,
     paddingBottom: 40,

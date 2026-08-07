@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 15, fontWeight: "700", color: Colors.primary },
   info: { flex: 1, gap: 2 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  name: { fontSize: 14, fontWeight: "700", color: Colors.foreground, flex: 1 },
+  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground, flex: 1 },
   email: { fontSize: 13, color: Colors.foregroundMuted },
   meta: { fontSize: 12, color: Colors.foregroundMuted },
   subscriberBadge: {

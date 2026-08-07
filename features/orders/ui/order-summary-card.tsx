@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { Colors } from "@/shared/constants/colors";
 import type { OrderWithItems } from "../types/order.type";
@@ -34,7 +35,27 @@ const badgeStyles = StyleSheet.create({
   badgeText: { fontSize: 11, fontWeight: "600" },
 });
 
-export function OrderSummaryCard({ order }: { order: OrderWithItems }) {
+export function OrderSummaryCard({
+  order,
+  canEditOrigin = false,
+  onEditOrigin,
+}: {
+  order: OrderWithItems;
+  canEditOrigin?: boolean;
+  onEditOrigin?: () => void;
+}) {
+  const metaItems: { label: string; value: React.ReactNode }[] = [
+    { label: "Channel", value: order.channel ?? "—" },
+    { label: "Delivery", value: order.deliveryMethodType ?? "—" },
+  ];
+  if (order.shippingMethodLabel) {
+    metaItems.push({ label: "Method", value: order.shippingMethodLabel });
+  }
+  metaItems.push({
+    label: "Created",
+    value: order.createdAt ? <FormattedDate date={order.createdAt} /> : "—",
+  });
+
   return (
     <View style={styles.card}>
       <View style={styles.titleRow}>
@@ -43,24 +64,26 @@ export function OrderSummaryCard({ order }: { order: OrderWithItems }) {
       </View>
 
       <View style={styles.metaGrid}>
-        {[
-          { label: "Channel", value: order.channel ?? "—" },
-          { label: "Delivery", value: order.deliveryMethodType ?? "—" },
-          { label: "Method", value: order.shippingMethodLabel ?? "—" },
-          {
-            label: "Created",
-            value: order.createdAt ? (
-              <FormattedDate date={order.createdAt} />
-            ) : (
-              "—"
-            ),
-          },
-        ].map((m) => (
+        {metaItems.map((m) => (
           <View key={m.label} style={styles.metaItem}>
             <Text style={styles.metaLabel}>{m.label}</Text>
             <Text style={styles.metaValue}>{m.value}</Text>
           </View>
         ))}
+
+        <View style={styles.metaItem}>
+          <Text style={styles.metaLabel}>Fulfillment location</Text>
+          <View style={styles.metaValueRow}>
+            <Text style={styles.metaValue}>
+              {order.originLocationName ?? "—"}
+            </Text>
+            {canEditOrigin && (
+              <Pressable onPress={onEditOrigin} hitSlop={8}>
+                <Feather name="edit-2" size={13} color={Colors.foregroundMuted} />
+              </Pressable>
+            )}
+          </View>
+        </View>
       </View>
 
       <View style={styles.divider} />
@@ -113,6 +136,7 @@ const styles = StyleSheet.create({
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: "#8888a0", marginBottom: 2 },
   metaValue: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
+  metaValueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   divider: { height: 1, backgroundColor: "#f4f4f8", marginVertical: 4 },
   row: {
     flexDirection: "row",

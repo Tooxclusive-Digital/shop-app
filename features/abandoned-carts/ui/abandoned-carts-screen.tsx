@@ -7,10 +7,12 @@ import {
   Pressable,
   ScrollView,
   Alert,
-  TextInput,
 } from "react-native";
 import { useCallback, useState } from "react";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -25,7 +27,10 @@ import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { format, parseISO, isValid } from "date-fns";
 import { formatMoneyNGN } from "@/shared/utils/format-naira";
 import { SkeletonAbandonedCartRow, SkeletonList } from "@/shared/ui/skeleton";
-import { useGetAbandonedCarts, useSendCartRecovery } from "../hooks/use-abandoned-carts";
+import {
+  useGetAbandonedCarts,
+  useSendCartRecovery,
+} from "../hooks/use-abandoned-carts";
 import { AbandonedCartRow } from "./abandoned-cart-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -62,71 +67,71 @@ function CartDetailModal({
       padded={false}
       sheetStyle={{ maxHeight: "65%", paddingBottom: insets.bottom + 16 }}
     >
-        <View style={styles.sheetHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.sheetTitle} numberOfLines={1}>
-              {name || cart.customerEmail || "Guest cart"}
+      <View style={styles.sheetHeader}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sheetTitle} numberOfLines={1}>
+            {name || cart.customerEmail || "Guest cart"}
+          </Text>
+          {name && cart.customerEmail ? (
+            <Text style={styles.sheetSub} numberOfLines={1}>
+              {cart.customerEmail}
             </Text>
-            {name && cart.customerEmail ? (
-              <Text style={styles.sheetSub} numberOfLines={1}>
-                {cart.customerEmail}
-              </Text>
-            ) : null}
+          ) : null}
+        </View>
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={22} color={Colors.placeholder} />
+        </Pressable>
+      </View>
+
+      <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
+        <View style={styles.grid}>
+          <View style={styles.gridCell}>
+            <Text style={styles.gridLabel}>Abandoned</Text>
+            <Text style={styles.gridValue}>{fmt(cart.abandonedAt)}</Text>
           </View>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
+          <View style={styles.gridCell}>
+            <Text style={styles.gridLabel}>Recovery email</Text>
+            <Text style={styles.gridValue}>
+              {cart.recoverySentAt ? fmt(cart.recoverySentAt) : "Not sent"}
+            </Text>
+          </View>
+          <View style={styles.gridCell}>
+            <Text style={styles.gridLabel}>Cart total</Text>
+            <Text style={styles.gridValue}>
+              {formatMoneyNGN(Number(cart.total ?? 0), cart.currency ?? "NGN")}
+            </Text>
+          </View>
+          <View style={styles.gridCell}>
+            <Text style={styles.gridLabel}>Items</Text>
+            <Text style={styles.gridValue}>{cart.itemCount}</Text>
+          </View>
+          {cart.storeName ? (
+            <View style={styles.gridCell}>
+              <Text style={styles.gridLabel}>Store</Text>
+              <Text style={styles.gridValue}>{cart.storeName}</Text>
+            </View>
+          ) : null}
         </View>
 
-        <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
-          <View style={styles.grid}>
-            <View style={styles.gridCell}>
-              <Text style={styles.gridLabel}>Abandoned</Text>
-              <Text style={styles.gridValue}>{fmt(cart.abandonedAt)}</Text>
-            </View>
-            <View style={styles.gridCell}>
-              <Text style={styles.gridLabel}>Recovery email</Text>
-              <Text style={styles.gridValue}>
-                {cart.recoverySentAt ? fmt(cart.recoverySentAt) : "Not sent"}
-              </Text>
-            </View>
-            <View style={styles.gridCell}>
-              <Text style={styles.gridLabel}>Cart total</Text>
-              <Text style={styles.gridValue}>
-                {formatMoneyNGN(Number(cart.total ?? 0), cart.currency ?? "NGN")}
-              </Text>
-            </View>
-            <View style={styles.gridCell}>
-              <Text style={styles.gridLabel}>Items</Text>
-              <Text style={styles.gridValue}>{cart.itemCount}</Text>
-            </View>
-            {cart.storeName ? (
-              <View style={styles.gridCell}>
-                <Text style={styles.gridLabel}>Store</Text>
-                <Text style={styles.gridValue}>{cart.storeName}</Text>
-              </View>
-            ) : null}
-          </View>
-
-          {cart.customerEmail ? (
-            <Pressable
-              style={[styles.sendBtn, isSending && styles.sendBtnDisabled]}
-              onPress={() => !isSending && onSendRecovery(cart.id)}
-            >
-              <Text style={styles.sendBtnText}>
-                {isSending
-                  ? "Sending…"
-                  : cart.recoverySentAt
-                    ? "Resend recovery email"
-                    : "Send recovery email"}
-              </Text>
-            </Pressable>
-          ) : (
-            <Text style={styles.noEmail}>
-              No customer email — cannot send recovery email.
+        {cart.customerEmail ? (
+          <Pressable
+            style={[styles.sendBtn, isSending && styles.sendBtnDisabled]}
+            onPress={() => !isSending && onSendRecovery(cart.id)}
+          >
+            <Text style={styles.sendBtnText}>
+              {isSending
+                ? "Sending…"
+                : cart.recoverySentAt
+                  ? "Resend recovery email"
+                  : "Send recovery email"}
             </Text>
-          )}
-        </ScrollView>
+          </Pressable>
+        ) : (
+          <Text style={styles.noEmail}>
+            No customer email — cannot send recovery email.
+          </Text>
+        )}
+      </ScrollView>
     </SheetModal>
   );
 }
@@ -178,7 +183,9 @@ function AbandonedCartsScreenInner() {
               onSuccess: () => {
                 refetch();
                 setSelected((prev) =>
-                  prev?.id === cartId ? { ...prev, recoverySentAt: new Date().toISOString() } : prev,
+                  prev?.id === cartId
+                    ? { ...prev, recoverySentAt: new Date().toISOString() }
+                    : prev,
                 );
               },
             }),
@@ -193,67 +200,54 @@ function AbandonedCartsScreenInner() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Abandoned Carts" />
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by name or email..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
-          </View>
-        </View>
-
-        {isLoading ? (
-          <SkeletonList count={8} RowComponent={SkeletonAbandonedCartRow} />
-        ) : (
-          <FlatList
-            data={carts}
-            keyExtractor={(c) => c.id}
-            renderItem={({ item }) => (
-              <RowCard>
-                <AbandonedCartRow
-                  cart={item}
-                  onPress={() => setSelected(item)}
-                />
-              </RowCard>
-            )}
-            refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-            }
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: tabBarHeight + 16 },
-            ]}
-            ListEmptyComponent={
-              <EmptyState
-                illustration={RollingIllustration}
-                title="No abandoned carts"
-                description="Carts idle for over 1 hour will appear here."
-              />
-            }
+          <WashHeader
+            title="Abandoned Carts"
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search by name or email...",
+            }}
           />
-        )}
 
-        <CartDetailModal
-          cart={selected}
-          onClose={() => setSelected(null)}
-          onSendRecovery={handleSendRecovery}
-          isSending={isSending}
-        />
-      </View>
+          {isLoading ? (
+            <SkeletonList count={8} RowComponent={SkeletonAbandonedCartRow} />
+          ) : (
+            <FlatList
+              data={carts}
+              keyExtractor={(c) => c.id}
+              renderItem={({ item }) => (
+                <RowCard>
+                  <AbandonedCartRow
+                    cart={item}
+                    onPress={() => setSelected(item)}
+                  />
+                </RowCard>
+              )}
+              refreshControl={
+                <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+              }
+              contentContainerStyle={[
+                styles.listContent,
+                { paddingBottom: tabBarHeight + 16 },
+              ]}
+              ListEmptyComponent={
+                <EmptyState
+                  illustration={RollingIllustration}
+                  title="No abandoned carts"
+                  description="Carts idle for over 1 hour will appear here."
+                />
+              }
+            />
+          )}
+
+          <CartDetailModal
+            cart={selected}
+            onClose={() => setSelected(null)}
+            onSendRecovery={handleSendRecovery}
+            isSending={isSending}
+          />
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -262,19 +256,6 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: { paddingTop: 4 },
 
   // Modal
@@ -312,7 +293,12 @@ const styles = StyleSheet.create({
 
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 24 },
   gridCell: { width: "45%", gap: 3 },
-  gridLabel: { fontSize: 11, color: Colors.placeholder, textTransform: "uppercase", letterSpacing: 0.4 },
+  gridLabel: {
+    fontSize: 11,
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
   gridValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
   sendBtn: {

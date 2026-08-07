@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -115,92 +114,82 @@ function QuotesScreenInner() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader
-          title="Quotes"
-          right={
-            canCreateQuote ? (
-              <Pressable
-                style={styles.headerAddBtn}
-                onPress={() => setCreateOpen(true)}
-              >
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
-            ) : undefined
-          }
-        />
+          <WashHeader
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search by name or email...",
+            }}
+            title="Quotes"
+            right={
+              canCreateQuote ? (
+                <Pressable
+                  style={styles.headerAddBtn}
+                  onPress={() => setCreateOpen(true)}
+                >
+                  <Feather name="plus" size={20} color="#fff" />
+                </Pressable>
+              ) : undefined
+            }
+          />
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} scrollable />
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by name or email..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
+          <View style={styles.tabsWrapper}>
+            <SegmentedTabs
+              tabs={chips}
+              value={tab}
+              onChange={setTab}
+              scrollable
             />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
           </View>
-        </View>
 
-        <FlatList
-          data={isLoading ? [] : quotes}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-          contentContainerStyle={
-            quotes.length === 0 && !isLoading
-              ? styles.emptyContainer
-              : styles.listContent
-          }
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            isLoading ? (
-              <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
-            ) : (
-              <EmptyState
-                illustration={SittingReadingIllustration}
-                title="No quotes found"
-                description={
-                  search
-                    ? "Try a different search"
-                    : "Quote requests will appear here"
-                }
-                primaryAction={
-                  canCreateQuote
-                    ? {
-                        label: "Create Quote",
-                        onPress: () => setCreateOpen(true),
-                      }
-                    : undefined
-                }
+          <FlatList
+            data={isLoading ? [] : quotes}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
               />
-            )
-          }
-        />
+            }
+            contentContainerStyle={
+              quotes.length === 0 && !isLoading
+                ? styles.emptyContainer
+                : styles.listContent
+            }
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              isLoading ? (
+                <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
+              ) : (
+                <EmptyState
+                  illustration={SittingReadingIllustration}
+                  title="No quotes found"
+                  description={
+                    search
+                      ? "Try a different search"
+                      : "Quote requests will appear here"
+                  }
+                  primaryAction={
+                    canCreateQuote
+                      ? {
+                          label: "Create Quote",
+                          onPress: () => setCreateOpen(true),
+                        }
+                      : undefined
+                  }
+                />
+              )
+            }
+          />
 
-        <CreateQuoteSheet
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-        />
-      </View>
+          <CreateQuoteSheet
+            open={createOpen}
+            onClose={() => setCreateOpen(false)}
+          />
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -218,19 +207,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: {
     paddingTop: 4,
     paddingBottom: 40,

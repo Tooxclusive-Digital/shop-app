@@ -20,7 +20,7 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useCollectionPermissions } from "@/features/collections/hooks/use-collection-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { DropdownButton } from "@/shared/ui/dropdown-button";
+import { FilterSheet, type FilterGroup } from "@/shared/ui/filter-sheet";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { RowCard } from "@/shared/ui/row-card";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -51,12 +51,7 @@ import PlantIllustration from "@/assets/illustrations/plant.svg";
 type CatalogTab = "products" | "collections";
 type StatusFilter = "active" | "draft" | "archived";
 type ProductSort =
-  | "newest"
-  | "oldest"
-  | "name_asc"
-  | "name_desc"
-  | "stock_desc"
-  | "stock_asc";
+  "newest" | "oldest" | "name_asc" | "name_desc" | "stock_desc" | "stock_asc";
 type CollectionSort = "newest" | "oldest" | "name_asc" | "name_desc";
 
 const STATUS_OPTIONS: { label: string; value: StatusFilter }[] = [
@@ -119,8 +114,11 @@ export function ProductsScreen() {
   const [createCollectionOpen, setCreateCollectionOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canCreate: canCreateProduct } = useProductPermissions(permissions);
-  const { canCreate: canCreateCollection } = useCollectionPermissions(permissions);
+  const { canCreate: canCreateCollection } =
+    useCollectionPermissions(permissions);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const debouncedSearch = useDebounceValue(search, 400);
   const deleteMutation = useDeleteProduct();
@@ -166,6 +164,40 @@ export function ProductsScreen() {
     });
   }, [productsData]);
   const productsTotal = productsData?.pages[0]?.total ?? 0;
+  // Only count deviations from the defaults, so an untouched screen doesn't
+  // show a badge implying filters are applied.
+  const activeFilterCount =
+    tab === "products"
+      ? (statusFilter !== "active" ? 1 : 0) + (productSort !== "newest" ? 1 : 0)
+      : collectionSort !== COLLECTION_SORT_OPTIONS[0].value
+        ? 1
+        : 0;
+
+  const filterGroups: FilterGroup<any>[] =
+    tab === "products"
+      ? [
+          {
+            label: "Status",
+            value: statusFilter,
+            options: STATUS_OPTIONS,
+            onChange: setStatusFilter,
+          },
+          {
+            label: "Sort by",
+            value: productSort,
+            options: PRODUCT_SORT_OPTIONS,
+            onChange: setProductSort,
+          },
+        ]
+      : [
+          {
+            label: "Sort by",
+            value: collectionSort,
+            options: COLLECTION_SORT_OPTIONS,
+            onChange: setCollectionSort,
+          },
+        ];
+
   const sortedProducts = products;
 
   const {
@@ -223,85 +255,107 @@ export function ProductsScreen() {
 
   const contentWidth = useContentWidth();
 
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash height={420} />
       <View style={[styles.container, contentWidth]}>
-        {/* Header */}
+        {/* Header — search takes over the title row when open, so the
+            screen never carries a title band and a search band at once. */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Product</Text>
-          {(tab === "products" ? canCreateProduct : canCreateCollection) && (
-            <Pressable
-              style={styles.headerAddBtn}
-              onPress={() =>
-                tab === "products"
-                  ? router.push("/(screens)/products/create" as any)
-                  : setCreateCollectionOpen(true)
-              }
-            >
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
+          {searchOpen ? (
+            <View style={styles.searchBox}>
+              <Feather name="search" size={16} color={Colors.placeholder} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder={
+                  tab === "products"
+                    ? "Search products…"
+                    : "Search collections…"
+                }
+                placeholderTextColor={Colors.placeholder}
+                value={search}
+                onChangeText={setSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoFocus
+              />
+              <Pressable
+                onPress={() => {
+                  setSearch("");
+                  setSearchOpen(false);
+                }}
+                hitSlop={8}
+              >
+                <Feather name="x" size={18} color={Colors.placeholder} />
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.headerTitle}>Product</Text>
+              <View style={styles.headerActions}>
+                <Pressable
+                  style={styles.headerIconBtn}
+                  onPress={() => setSearchOpen(true)}
+                  hitSlop={8}
+                >
+                  <Feather name="search" size={20} color={Colors.foreground} />
+                </Pressable>
+                {(tab === "products"
+                  ? canCreateProduct
+                  : canCreateCollection) && (
+                  <Pressable
+                    style={styles.headerAddBtn}
+                    onPress={() =>
+                      tab === "products"
+                        ? router.push("/(screens)/products/create" as any)
+                        : setCreateCollectionOpen(true)
+                    }
+                  >
+                    <Feather name="plus" size={20} color="#fff" />
+                  </Pressable>
+                )}
+              </View>
+            </>
           )}
         </View>
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={catalogTabs} value={tab} onChange={setTab} />
-        </View>
-
-        {/* Search */}
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={
-                tab === "products" ? "Search products…" : "Search collections…"
-              }
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
+        {/* Tabs and the filter/scan actions share one row — a whole band for
+            a single button wasn't paying for itself. */}
+        <View style={styles.tabsRow}>
+          <View style={styles.tabsFlex}>
+            <SegmentedTabs tabs={catalogTabs} value={tab} onChange={setTab} />
           </View>
-        </View>
 
-        {/* Filters row */}
-        <View style={styles.filtersRow}>
-          {tab === "products" ? (
-            <>
-              <DropdownButton
-                label="Filters"
-                value={statusFilter}
-                options={STATUS_OPTIONS}
-                onChange={setStatusFilter}
-              />
-              <DropdownButton
-                label="Sort by"
-                value={productSort}
-                options={PRODUCT_SORT_OPTIONS}
-                onChange={setProductSort}
-              />
-              <Pressable
-                style={styles.scannerBtn}
-                onPress={() => setScannerOpen(true)}
-              >
-                <Ionicons name="scan" size={18} color={Colors.foreground} />
-              </Pressable>
-            </>
-          ) : (
-            <DropdownButton
-              label="Sort by"
-              value={collectionSort}
-              options={COLLECTION_SORT_OPTIONS}
-              onChange={setCollectionSort}
+          <Pressable
+            style={({ pressed }) => [
+              styles.iconAction,
+              activeFilterCount > 0 && styles.iconActionActive,
+              pressed && styles.filterBtnPressed,
+            ]}
+            onPress={() => setFiltersOpen(true)}
+          >
+            <Feather
+              name="sliders"
+              size={17}
+              color={activeFilterCount > 0 ? Colors.primary : Colors.foreground}
             />
+            {activeFilterCount > 0 && (
+              <View style={styles.filterCount}>
+                <Text style={styles.filterCountText}>{activeFilterCount}</Text>
+              </View>
+            )}
+          </Pressable>
+
+          {tab === "products" && (
+            <Pressable
+              style={({ pressed }) => [
+                styles.iconAction,
+                pressed && styles.filterBtnPressed,
+              ]}
+              onPress={() => setScannerOpen(true)}
+            >
+              <Ionicons name="scan" size={17} color={Colors.foreground} />
+            </Pressable>
           )}
         </View>
 
@@ -404,6 +458,12 @@ export function ProductsScreen() {
           </ScrollView>
         )}
 
+        <FilterSheet
+          visible={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          groups={filterGroups}
+        />
+
         <CreateCollectionSheet
           open={createCollectionOpen}
           onClose={() => setCreateCollectionOpen(false)}
@@ -432,9 +492,42 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: "800",
+    fontSize: 22,
+    fontWeight: "700",
     color: Colors.foreground,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  headerIconBtn: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterBtnPressed: { opacity: 0.6 },
+  // Corner badge on the icon button rather than inline — the button is a
+  // 38px square now, not a wide labelled control.
+  filterCount: {
+    position: "absolute",
+    top: -5,
+    right: -5,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: Colors.background,
+  },
+  filterCountText: {
+    fontSize: 10,
+    fontWeight: "700",
+    color: "#fff",
   },
   headerAddBtn: {
     width: 40,
@@ -444,12 +537,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  searchRow: {
+  tabsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingTop: 10,
     paddingHorizontal: 16,
-    paddingTop: 12,
   },
-  tabsWrapper: { paddingTop: 10, paddingHorizontal: 16 },
+  tabsFlex: { flex: 1 },
+  iconAction: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  iconActionActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
   searchBox: {
+    // Fills the header row it now lives in, where it used to be the sole
+    // child of its own full-width band.
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.card,
@@ -464,23 +577,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: Colors.foreground,
-  },
-  filtersRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  scannerBtn: {
-    marginLeft: "auto",
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
   },
   listContent: { paddingTop: 10 },
 });

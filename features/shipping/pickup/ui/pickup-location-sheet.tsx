@@ -6,8 +6,8 @@ import {
   TextInput,
   ScrollView,
   FlatList,
-  Switch,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useState, useEffect, useMemo } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SheetModal } from "@/shared/ui/sheet-modal";
@@ -156,7 +156,10 @@ export function PickupLocationSheet({
       });
       onClose();
     } catch (e: any) {
-      setError(getApiErrorMessage(e) ?? "Could not save pickup location — please try again.");
+      setError(
+        getApiErrorMessage(e) ??
+          "Could not save pickup location — please try again.",
+      );
     }
   };
 
@@ -313,7 +316,8 @@ export function PickupLocationSheet({
               >
                 {selectedLocation?.name ?? "Select location"}
               </Text>
-              <Feather name="chevron-right"
+              <Feather
+                name="chevron-right"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -354,7 +358,8 @@ export function PickupLocationSheet({
               >
                 {state ? state.replace(/_/g, " ") : "Select state"}
               </Text>
-              <Feather name="chevron-right"
+              <Feather
+                name="chevron-right"
                 size={16}
                 color={Colors.placeholder}
               />
@@ -380,10 +385,9 @@ export function PickupLocationSheet({
                   Allow customers to select this pickup location
                 </Text>
               </View>
-              <Switch
+              <Toggle
                 value={isActive}
                 onValueChange={setIsActive}
-                trackColor={{ false: Colors.border, true: Colors.primary }}
                 thumbColor="#fff"
               />
             </View>

@@ -4,7 +4,6 @@ import {
   StyleSheet,
   RefreshControl,
   FlatList,
-  TextInput,
   Pressable,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
@@ -104,73 +103,60 @@ export function ReviewsScreen() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Reviews" />
+          <WashHeader
+            title="Reviews"
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search by name, email...",
+            }}
+          />
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by name, email..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
+          <View style={styles.tabsWrapper}>
+            <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
           </View>
-        </View>
 
-        <FlatList
-          data={isLoading ? [] : reviews}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-          contentContainerStyle={
-            reviews.length === 0 && !isLoading
-              ? styles.emptyContainer
-              : styles.listContent
-          }
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            isLoading ? (
-              <SkeletonList count={6} RowComponent={SkeletonReviewRow} />
-            ) : (
-              <EmptyState
-                illustration={ChillingIllustration}
-                title="No reviews found"
-                description={
-                  tab === "pending"
-                    ? "No reviews pending moderation"
-                    : "Reviews will appear here"
-                }
+          <FlatList
+            data={isLoading ? [] : reviews}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
               />
-            )
-          }
-        />
+            }
+            contentContainerStyle={
+              reviews.length === 0 && !isLoading
+                ? styles.emptyContainer
+                : styles.listContent
+            }
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              isLoading ? (
+                <SkeletonList count={6} RowComponent={SkeletonReviewRow} />
+              ) : (
+                <EmptyState
+                  illustration={ChillingIllustration}
+                  title="No reviews found"
+                  description={
+                    tab === "pending"
+                      ? "No reviews pending moderation"
+                      : "Reviews will appear here"
+                  }
+                />
+              )
+            }
+          />
 
-        <ModerateReviewSheet
-          open={!!selectedReview}
-          onClose={() => setSelectedReview(null)}
-          review={selectedReview}
-        />
-      </View>
+          <ModerateReviewSheet
+            open={!!selectedReview}
+            onClose={() => setSelectedReview(null)}
+            review={selectedReview}
+          />
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -179,19 +165,6 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  searchRow: { paddingHorizontal: 16, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },

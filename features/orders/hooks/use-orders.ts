@@ -398,6 +398,34 @@ export function useRecordOrderPayment() {
   });
 }
 
+export function useUpdateOrderOriginLocation() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      locationId,
+    }: {
+      orderId: string;
+      locationId: string;
+    }) => {
+      try {
+        const res = await axios.patch(
+          `/api/orders/${orderId}/origin-location`,
+          { locationId },
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
 export function useUpdateShippingFee() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();

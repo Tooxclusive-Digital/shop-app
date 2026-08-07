@@ -4,7 +4,6 @@ import {
   StyleSheet,
   RefreshControl,
   FlatList,
-  TextInput,
   Pressable,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
@@ -174,94 +173,73 @@ export function StockMovementsScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Stock Movements" />
-
-      <View style={styles.tabsWrapper}>
-        <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} scrollable />
-      </View>
-
-      <View style={styles.searchRow}>
-        <View style={styles.searchBox}>
-          <Feather
-            name="search"
-            size={16}
-            color={Colors.placeholder}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search note or variant..."
-            placeholderTextColor={Colors.placeholder}
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {search.length > 0 && (
-            <Pressable onPress={() => setSearch("")} hitSlop={8}>
-              <Feather
-                name="x-circle"
-                size={16}
-                color={Colors.placeholder}
-              />
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {isLoading ? (
-        <SkeletonList count={8} RowComponent={SkeletonLedgerRow} />
-      ) : (
-        <FlatList
-          data={rows}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={
-            rows.length === 0 ? styles.emptyContainer : styles.listContent
-          }
-          ListHeaderComponent={
-            rows.length > 0 ? (
-              <View style={styles.countRow}>
-                <Text style={styles.countText}>
-                  {data?.count ?? rows.length} movement
-                  {(data?.count ?? rows.length) !== 1 ? "s" : ""}
-                </Text>
-              </View>
-            ) : null
-          }
-          ListFooterComponent={
-            rows.length > 0 ? (
-              <View style={styles.endRow}>
-                <View style={styles.endLine} />
-                <Text style={styles.endText}>
-                  {rows.length} movements loaded
-                </Text>
-                <View style={styles.endLine} />
-              </View>
-            ) : null
-          }
-          ListEmptyComponent={
-            <EmptyState
-              illustration={RollerSkatingIllustration}
-              title="No movements found"
-              description={
-                search
-                  ? "Try a different search"
-                  : tab === "all"
-                    ? "Stock movements will appear here"
-                    : `No ${tab} movements yet`
-              }
-            />
-          }
+        <WashHeader
+          title="Stock Movements"
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: "Search note or variant...",
+          }}
         />
-      )}
+
+        <View style={styles.tabsWrapper}>
+          <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} scrollable />
+        </View>
+
+        {isLoading ? (
+          <SkeletonList count={8} RowComponent={SkeletonLedgerRow} />
+        ) : (
+          <FlatList
+            data={rows}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={
+              rows.length === 0 ? styles.emptyContainer : styles.listContent
+            }
+            ListHeaderComponent={
+              rows.length > 0 ? (
+                <View style={styles.countRow}>
+                  <Text style={styles.countText}>
+                    {data?.count ?? rows.length} movement
+                    {(data?.count ?? rows.length) !== 1 ? "s" : ""}
+                  </Text>
+                </View>
+              ) : null
+            }
+            ListFooterComponent={
+              rows.length > 0 ? (
+                <View style={styles.endRow}>
+                  <View style={styles.endLine} />
+                  <Text style={styles.endText}>
+                    {rows.length} movements loaded
+                  </Text>
+                  <View style={styles.endLine} />
+                </View>
+              ) : null
+            }
+            ListEmptyComponent={
+              <EmptyState
+                illustration={RollerSkatingIllustration}
+                title="No movements found"
+                description={
+                  search
+                    ? "Try a different search"
+                    : tab === "all"
+                      ? "Stock movements will appear here"
+                      : `No ${tab} movements yet`
+                }
+              />
+            }
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -271,19 +249,6 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {

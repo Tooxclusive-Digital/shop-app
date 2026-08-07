@@ -5,6 +5,7 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { useState, useEffect } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -15,6 +16,7 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useCustomerSearch } from "../../orders/hooks/use-customer-search";
 
 type Props = {
   open: boolean;
@@ -25,19 +27,45 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
   const { activeStoreId } = useStoreScope();
   const createQuote = useCreateQuote();
 
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerNote, setCustomerNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const {
+    data: customers = [],
+    isLoading: customersLoading,
+    search: customerSearch,
+    setSearch: setCustomerSearch,
+  } = useCustomerSearch(open ? activeStoreId : null);
+
   useEffect(() => {
     if (!open) {
+      setCustomerId(null);
+      setCustomerPickerOpen(false);
       setCustomerName("");
       setCustomerEmail("");
       setCustomerNote("");
       setError(null);
     }
   }, [open]);
+
+  // Picking a customer always syncs name/email to that customer's real
+  // record — switching to a different customer must update the fields,
+  // not leave the previous pick's values behind. Clearing back to "No
+  // customer" leaves whatever's typed as-is, since the merchant may still
+  // want free-text details.
+  const handleSelectCustomer = (id: string) => {
+    setCustomerId(id);
+    setCustomerPickerOpen(false);
+    const c = customers.find((x) => x.id === id);
+    if (!c) return;
+    const name = [c.firstName, c.lastName].filter(Boolean).join(" ");
+    setCustomerName(name || "");
+    setCustomerEmail(c.email ?? "");
+  };
 
   const handleCreate = async () => {
     if (!customerName.trim()) {
@@ -53,6 +81,7 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
     try {
       const created = await createQuote.mutateAsync({
         storeId: activeStoreId ?? "",
+        customerId,
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim(),
         customerNote: customerNote.trim() || null,
@@ -83,6 +112,112 @@ export function CreateQuoteSheet({ open, onClose }: Props) {
         </View>
 
         <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+          <Text style={styles.label}>Customer (optional)</Text>
+          <Pressable
+            style={styles.pickerToggle}
+            onPress={() => setCustomerPickerOpen((v) => !v)}
+          >
+            <Text style={styles.pickerToggleText} numberOfLines={1}>
+              {customerId
+                ? (() => {
+                    const c = customers.find((x) => x.id === customerId);
+                    if (!c) return "Selected customer";
+                    const name = [c.firstName, c.lastName]
+                      .filter(Boolean)
+                      .join(" ");
+                    return name || c.email;
+                  })()
+                : "Link an existing customer"}
+            </Text>
+            <Feather
+              name={customerPickerOpen ? "chevron-up" : "chevron-down"}
+              size={18}
+              color={Colors.placeholder}
+            />
+          </Pressable>
+
+          {customerPickerOpen && (
+            <View style={styles.customerPicker}>
+              <View style={styles.searchBox}>
+                <Feather name="search" size={16} color={Colors.placeholder} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search by name or email..."
+                  placeholderTextColor={Colors.placeholder}
+                  value={customerSearch}
+                  onChangeText={setCustomerSearch}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                {customersLoading && (
+                  <ActivityIndicator size="small" color={Colors.primary} />
+                )}
+              </View>
+
+              {customerId && (
+                <Pressable
+                  style={styles.clearCustomerRow}
+                  onPress={() => setCustomerId(null)}
+                >
+                  <Feather name="x-circle" size={14} color={Colors.error} />
+                  <Text style={styles.clearCustomerText}>
+                    Clear selected customer
+                  </Text>
+                </Pressable>
+              )}
+
+              <View style={styles.customerList}>
+                {customers.map((c) => {
+                  const isSelected = customerId === c.id;
+                  const name =
+                    [c.firstName, c.lastName].filter(Boolean).join(" ") ||
+                    "—";
+                  return (
+                    <Pressable
+                      key={c.id}
+                      style={[
+                        styles.customerOption,
+                        isSelected && styles.customerOptionActive,
+                      ]}
+                      onPress={() => handleSelectCustomer(c.id)}
+                    >
+                      <View style={styles.customerOptionRow}>
+                        <View>
+                          <Text
+                            style={[
+                              styles.customerOptionLabel,
+                              isSelected && styles.customerOptionLabelActive,
+                            ]}
+                          >
+                            {name}
+                          </Text>
+                          <Text style={styles.customerOptionEmail}>
+                            {c.email}
+                          </Text>
+                        </View>
+                        {isSelected && (
+                          <Feather
+                            name="check-circle"
+                            size={16}
+                            color={Colors.primary}
+                          />
+                        )}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+                {!customersLoading && customers.length === 0 && (
+                  <Text style={styles.emptyText}>No customers found.</Text>
+                )}
+              </View>
+            </View>
+          )}
+
+          <Text style={styles.hint}>
+            Link this quote to an existing customer, or leave blank and just
+            fill in their details below.
+          </Text>
+
           <Text style={styles.label}>Customer Name</Text>
           <TextInput
             style={styles.input}
@@ -195,4 +330,64 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: 13, color: Colors.error },
   submitBtn: { marginTop: 20 },
+  hint: { fontSize: 12, color: Colors.placeholder, marginTop: 6 },
+  pickerToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
+  },
+  pickerToggleText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
+  customerPicker: { marginTop: 10, gap: 10 },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.muted,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  clearCustomerRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  clearCustomerText: { fontSize: 12, color: Colors.error, fontWeight: "600" },
+  customerList: { gap: 8 },
+  customerOption: {
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  customerOptionActive: {
+    backgroundColor: Colors.primaryLight,
+    borderColor: Colors.primary,
+  },
+  customerOptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  customerOptionLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
+  customerOptionLabelActive: { color: Colors.primary },
+  customerOptionEmail: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    marginTop: 2,
+  },
+  emptyText: { fontSize: 13, color: Colors.placeholder, padding: 8 },
 });

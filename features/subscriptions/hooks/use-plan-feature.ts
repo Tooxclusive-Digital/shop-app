@@ -30,13 +30,13 @@ export function usePlanFeature(feature: PlanFeatureKey) {
     return {
       hasAccess: true,
       isLoading,
-      currentPlan: subscription.plan.name,
+      currentPlan: subscription.plan?.name ?? "Free",
       requiredPlan: FEATURE_MIN_PLAN[feature],
       isTrialing: true,
     };
   }
 
-  const planName = subscription?.plan.name ?? "Free";
+  const planName = subscription?.plan?.name ?? "Free";
 
   return {
     hasAccess:

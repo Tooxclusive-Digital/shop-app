@@ -8,7 +8,7 @@ import { isEnterprisePlan } from "../config/plan-features.map";
 
 export function UnlockInsightsBanner() {
   const { data, isLoading } = useMySubscription();
-  const planName = data?.plan.name;
+  const planName = data?.plan?.name;
 
   // Always something more to unlock below the top tier — this is a
   // generic upsell, not gated to one specific feature.

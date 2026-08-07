@@ -4,7 +4,6 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
-  Switch,
   Alert,
   Modal,
   TouchableOpacity,
@@ -13,6 +12,7 @@ import {
   Platform,
   ScrollView,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -36,23 +36,27 @@ import type { LoyaltySettings } from "../types/loyalty.type";
 import type { TopCustomer } from "../types/loyalty.type";
 
 function initials(first: string | null, last: string | null) {
-  return [first?.[0], last?.[0]]
-    .filter(Boolean)
-    .join("")
-    .toUpperCase() || "?";
+  return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";
 }
 
 function CustomerRow({ item }: { item: TopCustomer }) {
-  const name = [item.firstName, item.lastName].filter(Boolean).join(" ") || "Guest";
+  const name =
+    [item.firstName, item.lastName].filter(Boolean).join(" ") || "Guest";
   return (
     <View style={styles.row}>
       <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{initials(item.firstName, item.lastName)}</Text>
+        <Text style={styles.avatarText}>
+          {initials(item.firstName, item.lastName)}
+        </Text>
       </View>
       <View style={styles.rowInfo}>
-        <Text style={styles.rowName} numberOfLines={1}>{name}</Text>
+        <Text style={styles.rowName} numberOfLines={1}>
+          {name}
+        </Text>
         {item.email ? (
-          <Text style={styles.rowSub} numberOfLines={1}>{item.email}</Text>
+          <Text style={styles.rowSub} numberOfLines={1}>
+            {item.email}
+          </Text>
         ) : null}
       </View>
       <View style={styles.rowRight}>
@@ -84,7 +88,9 @@ function EditRatesModal({
   const handleOpen = () => {
     setEarnRate(String(settings?.earnRate ?? 1));
     setEarnAmount(String(settings?.earnAmount ?? 100));
-    setPointValue(String(((settings?.pointValueMinor ?? 1000) / 100).toFixed(2)));
+    setPointValue(
+      String(((settings?.pointValueMinor ?? 1000) / 100).toFixed(2)),
+    );
     setMinPoints(String(settings?.minRedemptionPoints ?? 50));
   };
 
@@ -242,11 +248,10 @@ function SettingsCard() {
               {settings?.enabled ? "Active" : "Paused"} · All stores
             </Text>
           </View>
-          <Switch
+          <Toggle
             value={settings?.enabled ?? false}
             onValueChange={toggle}
             disabled={isPending || !canManage}
-            trackColor={{ true: Colors.primary, false: Colors.border }}
             thumbColor="#fff"
           />
         </View>
@@ -306,40 +311,40 @@ export function LoyaltyScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Loyalty Program" />
+        <WashHeader title="Loyalty Program" />
 
-      <FlatList
-        data={topCustomers}
-        keyExtractor={(item) => item.customerId}
-        ListHeaderComponent={
-          <View>
-            <SettingsCard />
-            {topCustomers.length > 0 ? (
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Top Customers</Text>
-              </View>
-            ) : null}
-          </View>
-        }
-        renderItem={({ item }) => (
-          <RowCard>
-            <CustomerRow item={item} />
-          </RowCard>
-        )}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
-        contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}
-        ListEmptyComponent={
-          !isLoading ? (
-            <EmptyState
-              illustration={MeditatingIllustration}
-              title="No loyalty data yet"
-              description="Points are awarded automatically when orders are paid."
-            />
-          ) : null
-        }
-      />
+        <FlatList
+          data={topCustomers}
+          keyExtractor={(item) => item.customerId}
+          ListHeaderComponent={
+            <View>
+              <SettingsCard />
+              {topCustomers.length > 0 ? (
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>Top Customers</Text>
+                </View>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item }) => (
+            <RowCard>
+              <CustomerRow item={item} />
+            </RowCard>
+          )}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+          contentContainerStyle={{ paddingBottom: tabBarHeight + 16 }}
+          ListEmptyComponent={
+            !isLoading ? (
+              <EmptyState
+                illustration={MeditatingIllustration}
+                title="No loyalty data yet"
+                description="Points are awarded automatically when orders are paid."
+              />
+            ) : null
+          }
+        />
       </View>
     </SafeAreaView>
   );
@@ -381,15 +386,31 @@ const styles = StyleSheet.create({
   },
   statItem: { flex: 1, padding: 12, alignItems: "center", gap: 3 },
   statDivider: { width: 1, backgroundColor: Colors.borderFaint },
-  statLabel: { fontSize: 10, color: Colors.placeholder, textTransform: "uppercase", letterSpacing: 0.4 },
-  statValue: { fontSize: 11, fontWeight: "600", color: Colors.foreground, textAlign: "center" },
+  statLabel: {
+    fontSize: 10,
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  statValue: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.foreground,
+    textAlign: "center",
+  },
 
   sectionHeader: {
     paddingHorizontal: 16,
     paddingTop: 8,
     paddingBottom: 6,
   },
-  sectionTitle: { fontSize: 12, fontWeight: "700", color: Colors.placeholder, textTransform: "uppercase", letterSpacing: 0.5 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
 
   row: {
     flexDirection: "row",
@@ -463,7 +484,11 @@ const styles = StyleSheet.create({
 
   fieldRow: { flexDirection: "row", gap: 12 },
   field: { flex: 1, gap: 5 },
-  fieldLabel: { fontSize: 12, fontWeight: "600", color: Colors.foregroundMuted },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
   fieldHint: { fontSize: 11, color: Colors.placeholder },
   input: {
     borderWidth: 1,

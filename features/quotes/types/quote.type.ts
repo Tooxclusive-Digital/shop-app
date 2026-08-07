@@ -15,6 +15,12 @@ export type QuoteItem = {
   attributes: Record<string, string> | null;
   imageUrl: string | null;
   quantity: number;
+  /**
+   * Naira, despite the column name — verified against production data, not
+   * kobo. Null until the item has been quoted, which is distinct from a
+   * genuine zero price.
+   */
+  unitPriceMinor: number | null;
   position: number;
   createdAt: string;
   deletedAt: string | null;
@@ -27,6 +33,7 @@ export type Quote = {
   storeId: string;
   quoteNumber: string | null;
   status: QuoteStatus;
+  customerId: string | null;
   customerEmail: string;
   customerName: string;
   customerNote: string | null;

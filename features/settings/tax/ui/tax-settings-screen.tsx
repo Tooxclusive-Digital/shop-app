@@ -6,10 +6,10 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Switch,
   Alert,
   RefreshControl,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useState, useEffect, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -117,102 +117,109 @@ function TaxSheet({
 
   return (
     <SheetModal visible={open} onClose={onClose} padded={false}>
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {mode === "edit" ? "Edit Tax Rate" : "Add Tax Rate"}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          {mode === "edit" ? "Edit Tax Rate" : "Add Tax Rate"}
+        </Text>
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={22} color={Colors.placeholder} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        automaticallyAdjustKeyboardInsets
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.fieldLabel}>Name *</Text>
+        <TextInput
+          style={styles.input}
+          value={form.name}
+          onChangeText={(v) => setField("name", v)}
+          placeholder="e.g. VAT"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="words"
+        />
+
+        <Text style={styles.fieldLabel}>
+          Code <Text style={styles.optional}>(optional)</Text>
+        </Text>
+        <TextInput
+          style={styles.input}
+          value={form.code}
+          onChangeText={(v) => setField("code", v)}
+          placeholder="e.g. VAT_NG"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="characters"
+        />
+
+        <Text style={styles.fieldLabel}>Rate (%) *</Text>
+        <TextInput
+          style={styles.input}
+          value={form.ratePercent}
+          onChangeText={(v) => setField("ratePercent", v)}
+          placeholder="e.g. 7.5"
+          placeholderTextColor={Colors.placeholder}
+          keyboardType="decimal-pad"
+        />
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Inclusive tax</Text>
+            <Text style={styles.hint}>
+              Rate is already included in item prices.
+            </Text>
+          </View>
+          <Toggle
+            value={form.isInclusive}
+            onValueChange={(v) => setField("isInclusive", v)}
+          />
         </View>
 
-        <ScrollView
-          style={styles.body}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          automaticallyAdjustKeyboardInsets
-          showsVerticalScrollIndicator={false}
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Set as default</Text>
+            <Text style={styles.hint}>
+              Applied automatically to new orders.
+            </Text>
+          </View>
+          <Toggle
+            value={form.isDefault}
+            onValueChange={(v) => setField("isDefault", v)}
+          />
+        </View>
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Active</Text>
+            <Text style={styles.hint}>
+              Inactive tax rates aren't applied to orders.
+            </Text>
+          </View>
+          <Toggle
+            value={form.isActive}
+            onValueChange={(v) => setField("isActive", v)}
+          />
+        </View>
+
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <Button
+          onPress={handleSave}
+          loading={isSubmitting}
+          style={styles.submitBtn}
         >
-          <Text style={styles.fieldLabel}>Name *</Text>
-          <TextInput
-            style={styles.input}
-            value={form.name}
-            onChangeText={(v) => setField("name", v)}
-            placeholder="e.g. VAT"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="words"
-          />
-
-          <Text style={styles.fieldLabel}>
-            Code <Text style={styles.optional}>(optional)</Text>
-          </Text>
-          <TextInput
-            style={styles.input}
-            value={form.code}
-            onChangeText={(v) => setField("code", v)}
-            placeholder="e.g. VAT_NG"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="characters"
-          />
-
-          <Text style={styles.fieldLabel}>Rate (%) *</Text>
-          <TextInput
-            style={styles.input}
-            value={form.ratePercent}
-            onChangeText={(v) => setField("ratePercent", v)}
-            placeholder="e.g. 7.5"
-            placeholderTextColor={Colors.placeholder}
-            keyboardType="decimal-pad"
-          />
-
-          <View style={styles.switchRow}>
-            <View style={styles.switchLabelWrap}>
-              <Text style={styles.switchLabel}>Inclusive tax</Text>
-              <Text style={styles.hint}>Rate is already included in item prices.</Text>
-            </View>
-            <Switch
-              value={form.isInclusive}
-              onValueChange={(v) => setField("isInclusive", v)}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
-            />
-          </View>
-
-          <View style={styles.switchRow}>
-            <View style={styles.switchLabelWrap}>
-              <Text style={styles.switchLabel}>Set as default</Text>
-              <Text style={styles.hint}>Applied automatically to new orders.</Text>
-            </View>
-            <Switch
-              value={form.isDefault}
-              onValueChange={(v) => setField("isDefault", v)}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
-            />
-          </View>
-
-          <View style={styles.switchRow}>
-            <View style={styles.switchLabelWrap}>
-              <Text style={styles.switchLabel}>Active</Text>
-              <Text style={styles.hint}>Inactive tax rates aren't applied to orders.</Text>
-            </View>
-            <Switch
-              value={form.isActive}
-              onValueChange={(v) => setField("isActive", v)}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
-            />
-          </View>
-
-          {error && (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          <Button onPress={handleSave} loading={isSubmitting} style={styles.submitBtn}>
-            {mode === "edit" ? "Save Changes" : "Add Tax Rate"}
-          </Button>
-          <View style={{ height: 40 }} />
-        </ScrollView>
-      </SheetModal>
+          {mode === "edit" ? "Save Changes" : "Add Tax Rate"}
+        </Button>
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </SheetModal>
   );
 }
 
@@ -255,22 +262,24 @@ function TaxRow({
           {tax.isDefault && (
             <View style={[styles.badge, styles.badgeDefault]}>
               <Feather name="star" size={10} color={Colors.primary} />
-              <Text style={[styles.badgeText, styles.badgeDefaultText]}>Default</Text>
+              <Text style={[styles.badgeText, styles.badgeDefaultText]}>
+                Default
+              </Text>
             </View>
           )}
         </View>
         {!tax.isDefault && (
-          <Pressable onPress={onSetDefault} hitSlop={8} style={styles.setDefaultBtn}>
+          <Pressable
+            onPress={onSetDefault}
+            hitSlop={8}
+            style={styles.setDefaultBtn}
+          >
             <Text style={styles.setDefaultText}>Set as default</Text>
           </Pressable>
         )}
       </View>
       <View style={styles.rowRight}>
-        <Switch
-          value={tax.isActive}
-          onValueChange={onToggle}
-          trackColor={{ false: Colors.border, true: Colors.primary }}
-        />
+        <Toggle value={tax.isActive} onValueChange={onToggle} />
         {onDelete && (
           <Pressable onPress={onDelete} hitSlop={8}>
             <Feather name="trash-2" size={16} color={Colors.error} />
@@ -297,7 +306,11 @@ function TaxSettingsScreenInner() {
   const { activeStoreId } = useStoreScope();
   const [tab, setTab] = useState<TaxActiveFilter>("active");
 
-  const { data: taxes = [], isLoading, refetch } = useGetTaxes(activeStoreId, tab);
+  const {
+    data: taxes = [],
+    isLoading,
+    refetch,
+  } = useGetTaxes(activeStoreId, tab);
   const { mutateAsync: create, isPending: creating } = useCreateTax();
   const { mutateAsync: update, isPending: updating } = useUpdateTax();
   const { mutateAsync: deactivate } = useDeactivateTax();
@@ -383,63 +396,71 @@ function TaxSettingsScreenInner() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader
-        title="Tax Settings"
-        right={
-          canCreateTax ? (
-            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
-          ) : undefined
-        }
-      />
-
-
-      <View style={styles.tabsWrapper}>
-        <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
-      </View>
-
-      {isLoading ? (
-        <SkeletonList count={4} RowComponent={() => <SkeletonListRow lines={2} />} />
-      ) : (
-        <FlatList
-          data={taxes}
-          keyExtractor={(t) => t.id}
-          renderItem={({ item }) => (
-            <RowCard>
-              <TaxRow
-                tax={item}
-                onEdit={canUpdateTax ? () => openEdit(item) : undefined}
-                onDelete={canDeleteTax ? () => handleDelete(item) : undefined}
-                onToggle={() => handleToggle(item)}
-                onSetDefault={() => handleSetDefault(item)}
-              />
-            </RowCard>
-          )}
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={Colors.primary} />
-          }
-          contentContainerStyle={taxes.length === 0 ? styles.emptyContainer : styles.listContent}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <EmptyState
-              illustration={GroovyIllustration}
-              title="No tax rates yet"
-              description="Add a tax rate to start charging tax on orders."
-              primaryAction={{ label: "Add Tax Rate", onPress: openCreate }}
-            />
+        <WashHeader
+          title="Tax Settings"
+          right={
+            canCreateTax ? (
+              <Pressable style={styles.headerAddBtn} onPress={openCreate}>
+                <Feather name="plus" size={20} color="#fff" />
+              </Pressable>
+            ) : undefined
           }
         />
-      )}
 
-      <TaxSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        mode={mode}
-        initialValues={selected}
-        onSubmit={handleSubmit}
-        isSubmitting={creating || updating}
-      />
+        <View style={styles.tabsWrapper}>
+          <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
+
+        {isLoading ? (
+          <SkeletonList
+            count={4}
+            RowComponent={() => <SkeletonListRow lines={2} />}
+          />
+        ) : (
+          <FlatList
+            data={taxes}
+            keyExtractor={(t) => t.id}
+            renderItem={({ item }) => (
+              <RowCard>
+                <TaxRow
+                  tax={item}
+                  onEdit={canUpdateTax ? () => openEdit(item) : undefined}
+                  onDelete={canDeleteTax ? () => handleDelete(item) : undefined}
+                  onToggle={() => handleToggle(item)}
+                  onSetDefault={() => handleSetDefault(item)}
+                />
+              </RowCard>
+            )}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
+              />
+            }
+            contentContainerStyle={
+              taxes.length === 0 ? styles.emptyContainer : styles.listContent
+            }
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <EmptyState
+                illustration={GroovyIllustration}
+                title="No tax rates yet"
+                description="Add a tax rate to start charging tax on orders."
+                primaryAction={{ label: "Add Tax Rate", onPress: openCreate }}
+              />
+            }
+          />
+        )}
+
+        <TaxSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          mode={mode}
+          initialValues={selected}
+          onSubmit={handleSubmit}
+          isSubmitting={creating || updating}
+        />
       </View>
     </SafeAreaView>
   );
@@ -505,7 +526,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   badgeDefault: { borderColor: Colors.primary },
-  badgeText: { fontSize: 10, fontWeight: "700", color: Colors.foregroundMuted },
+  badgeText: { fontSize: 10, fontWeight: "600", color: Colors.foregroundMuted },
   badgeDefaultText: { color: Colors.primary },
   setDefaultBtn: { alignSelf: "flex-start" },
   setDefaultText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
@@ -545,7 +566,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     marginTop: 16,
   },
-  optional: { fontSize: 11, color: Colors.placeholder, fontWeight: "400", textTransform: "none" },
+  optional: {
+    fontSize: 11,
+    color: Colors.placeholder,
+    fontWeight: "400",
+    textTransform: "none",
+  },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

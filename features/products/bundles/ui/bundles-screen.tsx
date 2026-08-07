@@ -7,7 +7,6 @@ import {
   Pressable,
   Image,
   Alert,
-  TextInput,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useMemo, useCallback } from "react";
@@ -126,74 +125,60 @@ function BundlesScreenInner() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader
-          title="Bundles"
-          right={
-            <Pressable
-              style={styles.addBtn}
-              onPress={() =>
-                router.push("/(screens)/products/bundles/new" as any)
-              }
-            >
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
-          }
-        />
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search bundles…"
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
+          <WashHeader
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search bundles…",
+            }}
+            title="Bundles"
+            right={
+              <Pressable
+                style={styles.addBtn}
+                onPress={() =>
+                  router.push("/(screens)/products/bundles/new" as any)
+                }
+              >
+                <Feather name="plus" size={20} color="#fff" />
               </Pressable>
-            )}
-          </View>
-        </View>
+            }
+          />
 
-        {isLoading ? (
-          <SkeletonList count={6} RowComponent={SkeletonOrderRow} />
-        ) : bundles.length === 0 ? (
-          <EmptyState
-            illustration={UnboxingIllustration}
-            title="No bundles yet"
-            description="Combine products into a bundle with a special price."
-            primaryAction={
-              !search
-                ? {
-                    label: "Create Bundle",
-                    onPress: () =>
-                      router.push("/(screens)/products/bundles/new" as any),
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <FlatList
-            data={bundles}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={Colors.primary}
-              />
-            }
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.listContent}
-          />
-        )}
-      </View>
+          {isLoading ? (
+            <SkeletonList count={6} RowComponent={SkeletonOrderRow} />
+          ) : bundles.length === 0 ? (
+            <EmptyState
+              illustration={UnboxingIllustration}
+              title="No bundles yet"
+              description="Combine products into a bundle with a special price."
+              primaryAction={
+                !search
+                  ? {
+                      label: "Create Bundle",
+                      onPress: () =>
+                        router.push("/(screens)/products/bundles/new" as any),
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <FlatList
+              data={bundles}
+              keyExtractor={(item) => item.id}
+              renderItem={renderItem}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={Colors.primary}
+                />
+              }
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContent}
+            />
+          )}
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -218,19 +203,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  searchRow: { paddingHorizontal: 16, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: { paddingTop: 10, paddingBottom: 40 },
   row: {
     flexDirection: "row",

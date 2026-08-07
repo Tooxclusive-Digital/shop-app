@@ -1,0 +1,56 @@
+import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Colors } from "@/shared/constants/colors";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useListDispatches } from "@/features/inventory/dispatches/hooks/use-dispatches";
+import { buildSections, filterSections } from "../data/more-sections";
+import { MoreSectionCard } from "./more-section-card";
+
+export function MoreSectionScreen({ slug }: { slug: string }) {
+  const contentWidth = useContentWidth();
+  const { permissions } = useAuthPermissions();
+  const { data: pendingDispatches = [] } = useListDispatches("pending");
+
+  const sections = filterSections(
+    buildSections(pendingDispatches.length),
+    permissions,
+  );
+  const section = sections.find((s) => s.slug === slug);
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.container, contentWidth]}>
+        <WashHeader title={section?.title ?? "More"} />
+
+        {section ? (
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Title already sits in the header — don't repeat it above the card. */}
+            <MoreSectionCard section={section} showTitle={false} />
+            <View style={{ height: 24 }} />
+          </ScrollView>
+        ) : (
+          <View style={styles.empty}>
+            <Text style={styles.emptyText}>Section not found.</Text>
+          </View>
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  container: { flex: 1 },
+  scroll: { flex: 1 },
+  content: { paddingTop: 4 },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center" },
+  emptyText: { fontSize: 14, color: Colors.placeholder },
+});

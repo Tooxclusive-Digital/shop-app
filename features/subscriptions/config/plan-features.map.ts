@@ -25,6 +25,7 @@ export type PlanFeatureKey =
   | "pos"
   | "productReviews"
   | "revenueReports"
+  | "seoGeneration"
   | "shippingIntegrations"
   | "shippingZones"
   | "sms"
@@ -63,6 +64,7 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   pos: "Growth",
   productReviews: "Growth",
   revenueReports: "Growth",
+  seoGeneration: "Growth",
   shippingIntegrations: "Growth",
   sms: "Growth",
   staffActivityLogs: "Growth",
@@ -98,6 +100,12 @@ export const ENTERPRISE_PLAN_NAME = "Enterprise" as const;
 
 export function isEnterprisePlan(planName: string | null | undefined): boolean {
   return planName === ENTERPRISE_PLAN_NAME;
+}
+
+// Mirrors admin's plan-features.map.ts describeRequiredPlan.
+export function describeRequiredPlan(planName: PlanName): string {
+  const isTopTier = planName === ENTERPRISE_PLAN_NAME;
+  return isTopTier ? `${planName} plan` : `${planName} plan or higher`;
 }
 
 /**

@@ -66,7 +66,8 @@ export function DispatchRow({ dispatch: d }: Props) {
             } catch (e: any) {
               Alert.alert(
                 "Error",
-                getApiErrorMessage(e) ?? "Could not confirm dispatch — please try again.",
+                getApiErrorMessage(e) ??
+                  "Could not confirm dispatch — please try again.",
               );
             }
           },
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   orderNumber: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "500",
     color: Colors.foreground,
   },
   meta: { fontSize: 12, color: Colors.placeholder },

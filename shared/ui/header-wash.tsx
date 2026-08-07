@@ -2,14 +2,15 @@ import { StyleSheet, useWindowDimensions } from "react-native";
 import Svg, { Rect, Defs, LinearGradient, Stop } from "react-native-svg";
 import { Colors } from "@/shared/constants/colors";
 
-
-// Soft brand-color wash behind a screen's header, fading to transparent
-// as it extends down into the body — not just a strip behind the header
-// itself. Sits absolutely positioned behind content — pair with a
-// transparent header (or no header background) so it shows through.
-// One shared height/shape used everywhere (auth screens, tab screens,
-// and any (screens) route that wants it) so the effect reads the same
-// across the whole app.
+// Backdrop behind a screen's header, extending down into the body rather
+// than being a strip behind the header itself. Currently flat white — it
+// was a soft brand-color wash, and the shape is kept so a tint can be
+// reinstated by changing the first gradient stop.
+//
+// Sits absolutely positioned behind content — pair with a transparent
+// header (or no header background) so it shows through. One shared
+// height/shape used everywhere (auth screens, tab screens, and any
+// (screens) route that wants it) so it reads the same across the app.
 export function HeaderWash({ height = 320 }: { height?: number }) {
   // Live width — stays correct through rotation and iPad Split View,
   // unlike a module-load Dimensions snapshot.
@@ -17,13 +18,11 @@ export function HeaderWash({ height = 320 }: { height?: number }) {
   return (
     <Svg width={width} height={height} style={styles.wash} pointerEvents="none">
       <Defs>
+        {/* Flat white — the brand tint was dropped, so this now just matches
+            the page background. Kept as a gradient definition so restoring a
+            tint later is a one-line change to the first stop. */}
         <LinearGradient id="headerWash" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor={Colors.primaryMuted} stopOpacity={1} />
-          <Stop offset="55%" stopColor={Colors.primaryMuted} stopOpacity={0.6} />
-          {/* Fade to the page's own background color, not to transparent —
-              so the gradient blends into whatever sits below it (e.g. an
-              opaque white list row) instead of leaving a visible seam
-              where the tint abruptly meets a flat white background. */}
+          <Stop offset="0%" stopColor={Colors.background} stopOpacity={1} />
           <Stop offset="100%" stopColor={Colors.background} stopOpacity={1} />
         </LinearGradient>
       </Defs>

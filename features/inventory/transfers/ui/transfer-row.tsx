@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 8,
   },
-  route: { flex: 1, fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  route: { flex: 1, fontSize: 14, fontWeight: "500", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   products: { fontSize: 11, color: Colors.subtle, fontStyle: "italic" },
   updateBtn: {

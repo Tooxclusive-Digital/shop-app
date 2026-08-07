@@ -32,7 +32,6 @@ const PRESETS: { label: string; value: SalesChartPreset }[] = [
   { label: "1Y", value: "12m" },
 ];
 
-
 const CHART_HEIGHT = 200;
 const PAD_LEFT = 48;
 const PAD_RIGHT = 8;
@@ -396,7 +395,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cardHeader: { gap: 10 },
-  cardTitle: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
+  cardTitle: { fontSize: 13, fontWeight: "700", color: "#1a1a2e" },
   presets: { flexDirection: "row", gap: 6 },
   presetBtn: {
     paddingHorizontal: 12,

@@ -6,12 +6,12 @@ export const Colors = {
   primaryMuted: "#e6edf5",
 
   // Backgrounds
-  background: "#f4f5f7",
+  background: "#ffffff",
   card: "#ffffff",
   muted: "#f6f9fc",
 
   // Text
-  foreground: "#30313d",    // Stripe dashboard charcoal
+  foreground: "#000000",
   foregroundMuted: "#6b7c93",
   placeholder: "#9ba3af",
   subtle: "#c8d0db",

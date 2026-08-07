@@ -4,13 +4,13 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  Switch,
   Pressable,
   Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect, useRef } from "react";
 import { router } from "expo-router";
@@ -88,12 +88,12 @@ export function EditBlogPostScreen({ postId }: Props) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Edit Post" />
+          <WashHeader title="Edit Post" />
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <SkeletonDetailCard rows={4} />
-          <SkeletonDetailCard rows={3} />
-        </ScrollView>
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            <SkeletonDetailCard rows={4} />
+            <SkeletonDetailCard rows={3} />
+          </ScrollView>
         </View>
       </SafeAreaView>
     );
@@ -234,10 +234,9 @@ export function EditBlogPostScreen({ postId }: Props) {
               <Text style={styles.toggleLabel}>Featured</Text>
               <Text style={styles.toggleSub}>Show in featured sections</Text>
             </View>
-            <Switch
+            <Toggle
               value={isFeatured}
               onValueChange={setIsFeatured}
-              trackColor={{ false: Colors.border, true: Colors.primary }}
               thumbColor="#fff"
             />
           </View>

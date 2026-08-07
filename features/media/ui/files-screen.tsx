@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   FlatList,
   StyleSheet,
   RefreshControl,
@@ -108,104 +107,91 @@ export function FilesScreen() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader
-          title="Files"
-          right={
-            canUpload ? (
-              <Pressable
-                style={styles.headerAddBtn}
-                onPress={() => setUploadOpen(true)}
-              >
-                <Feather name="upload-cloud" size={18} color="#fff" />
-              </Pressable>
-            ) : undefined
-          }
-        />
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search files…"
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
-          </View>
-        </View>
-
-        {!isLoading && files.length > 0 && (
-          <View style={styles.statsBar}>
-            <Text style={styles.statsText}>
-              {filtered.length} file{filtered.length !== 1 ? "s" : ""}
-              {search ? ` matching "${search}"` : ""}
-            </Text>
-            <Text style={styles.statsText}>{formatBytes(totalSize)} total</Text>
-          </View>
-        )}
-
-        {isLoading ? (
-          <SkeletonFileGrid columns={3} rows={5} />
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            illustration={DoggieIllustration}
-            title={search ? "No files found" : "No files yet"}
-            description={
-              search
-                ? "Try a different search term"
-                : "Upload your first file using the button above"
-            }
-            primaryAction={
-              !search && canUpload
-                ? { label: "Upload file", onPress: () => setUploadOpen(true) }
-                : undefined
-            }
-          />
-        ) : (
-          <FlatList
-            data={gridData}
-            keyExtractor={(item) => item.id}
-            numColumns={NUM_COLUMNS}
-            contentContainerStyle={styles.grid}
-            renderItem={({ item }) => {
-              if ((item.id as string).startsWith("__pad_")) {
-                return <View style={styles.padCell} />;
-              }
-              return <FileGridItem item={item} onPress={setSelected} />;
+          <WashHeader
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search files…",
             }}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefetching}
-                onRefresh={refetch}
-                tintColor={Colors.primary}
-              />
+            title="Files"
+            right={
+              canUpload ? (
+                <Pressable
+                  style={styles.headerAddBtn}
+                  onPress={() => setUploadOpen(true)}
+                >
+                  <Feather name="upload-cloud" size={18} color="#fff" />
+                </Pressable>
+              ) : undefined
             }
-            showsVerticalScrollIndicator={false}
           />
-        )}
 
-        <FileDetailSheet
-          file={selected}
-          onClose={() => setSelected(null)}
-          onDelete={(id) => deleteMutation.mutate(id)}
-          deleting={deleteMutation.isPending}
-        />
+          {!isLoading && files.length > 0 && (
+            <View style={styles.statsBar}>
+              <Text style={styles.statsText}>
+                {filtered.length} file{filtered.length !== 1 ? "s" : ""}
+                {search ? ` matching "${search}"` : ""}
+              </Text>
+              <Text style={styles.statsText}>
+                {formatBytes(totalSize)} total
+              </Text>
+            </View>
+          )}
 
-        <UploadSheet
-          visible={uploadOpen}
-          onClose={() => setUploadOpen(false)}
-          onUpload={handleUpload}
-        />
-      </View>
+          {isLoading ? (
+            <SkeletonFileGrid columns={3} rows={5} />
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              illustration={DoggieIllustration}
+              title={search ? "No files found" : "No files yet"}
+              description={
+                search
+                  ? "Try a different search term"
+                  : "Upload your first file using the button above"
+              }
+              primaryAction={
+                !search && canUpload
+                  ? { label: "Upload file", onPress: () => setUploadOpen(true) }
+                  : undefined
+              }
+            />
+          ) : (
+            <FlatList
+              data={gridData}
+              keyExtractor={(item) => item.id}
+              numColumns={NUM_COLUMNS}
+              contentContainerStyle={styles.grid}
+              renderItem={({ item }) => {
+                if ((item.id as string).startsWith("__pad_")) {
+                  return <View style={styles.padCell} />;
+                }
+                return <FileGridItem item={item} onPress={setSelected} />;
+              }}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefetching}
+                  onRefresh={refetch}
+                  tintColor={Colors.primary}
+                />
+              }
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+
+          <FileDetailSheet
+            file={selected}
+            onClose={() => setSelected(null)}
+            onDelete={(id) => deleteMutation.mutate(id)}
+            deleting={deleteMutation.isPending}
+          />
+
+          <UploadSheet
+            visible={uploadOpen}
+            onClose={() => setUploadOpen(false)}
+            onUpload={handleUpload}
+          />
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -222,19 +208,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   statsBar: {
     flexDirection: "row",
     justifyContent: "space-between",

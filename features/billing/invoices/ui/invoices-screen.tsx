@@ -2,7 +2,6 @@ import {
   View,
   Text,
   Pressable,
-  TextInput,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -91,74 +90,60 @@ export function InvoicesScreen() {
 
   const contentWidth = useContentWidth();
 
-
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Invoices" />
+          <WashHeader
+            title="Invoices"
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search invoices...",
+            }}
+          />
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
-        </View>
-
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search" size={16} color={Colors.placeholder} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search invoices..."
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={setSearch}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search.length > 0 && (
-              <Pressable onPress={() => setSearch("")} hitSlop={8}>
-                <Feather name="x-circle" size={16} color={Colors.placeholder} />
-              </Pressable>
-            )}
+          <View style={styles.tabsWrapper}>
+            <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
           </View>
-        </View>
 
-        <FlatList
-          data={isLoading ? [] : invoices}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={Colors.primary}
-            />
-          }
-          contentContainerStyle={
-            invoices.length === 0 && !isLoading
-              ? styles.emptyContainer
-              : styles.listContent
-          }
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            isLoading ? (
-              <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
-            ) : (
-              <EmptyState
-                illustration={SleekIllustration}
-                title="No invoices found"
-                description={
-                  search
-                    ? "Try a different search"
-                    : "Invoices will appear here"
-                }
+          <FlatList
+            data={isLoading ? [] : invoices}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={Colors.primary}
               />
-            )
-          }
-        />
-      </View>
+            }
+            contentContainerStyle={
+              invoices.length === 0 && !isLoading
+                ? styles.emptyContainer
+                : styles.listContent
+            }
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              isLoading ? (
+                <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
+              ) : (
+                <EmptyState
+                  illustration={SleekIllustration}
+                  title="No invoices found"
+                  description={
+                    search
+                      ? "Try a different search"
+                      : "Invoices will appear here"
+                  }
+                />
+              )
+            }
+          />
         </View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -168,19 +153,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  searchRow: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   listContent: {
     paddingTop: 4,
     paddingBottom: 40,

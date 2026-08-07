@@ -80,8 +80,8 @@ export function BarcodeScannerSheet({
           <View style={styles.center}>
             <Feather name="camera-off" size={48} color="#fff" />
             <Text style={styles.permText}>
-              Camera access is turned off for this app. Enable it in your
-              device settings to scan barcodes.
+              Camera access is turned off for this app. Enable it in your device
+              settings to scan barcodes.
             </Text>
           </View>
         ) : !permission.granted ? (
@@ -95,24 +95,31 @@ export function BarcodeScannerSheet({
             </Pressable>
           </View>
         ) : (
-          <CameraView
-            style={styles.camera}
-            facing="back"
-            onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-            barcodeScannerSettings={{
-              barcodeTypes: [
-                "code128",
-                "code39",
-                "ean13",
-                "ean8",
-                "qr",
-                "upc_a",
-                "upc_e",
-              ],
-            }}
-          >
-            {/* Scan overlay */}
-            <View style={styles.overlay}>
+          <View style={styles.camera}>
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
+              barcodeScannerSettings={{
+                barcodeTypes: [
+                  "code128",
+                  "code39",
+                  "ean13",
+                  "ean8",
+                  "qr",
+                  "upc_a",
+                  "upc_e",
+                ],
+              }}
+            />
+
+            {/* Sibling, not a child: CameraView doesn't support children —
+                it warns and can behave inconsistently. Absolute positioning
+                over the camera is the documented approach. */}
+            <View
+              style={[StyleSheet.absoluteFill, styles.overlay]}
+              pointerEvents="none"
+            >
               <View style={styles.overlayTop} />
               <View style={styles.overlayMiddle}>
                 <View style={styles.overlaySide} />
@@ -125,7 +132,8 @@ export function BarcodeScannerSheet({
 
                   {scanned && (
                     <View style={styles.scannedOverlay}>
-                      <Feather name="check-circle"
+                      <Feather
+                        name="check-circle"
                         size={48}
                         color={Colors.success}
                       />
@@ -141,7 +149,7 @@ export function BarcodeScannerSheet({
                 </Text>
               </View>
             </View>
-          </CameraView>
+          </View>
         )}
       </View>
     </Modal>

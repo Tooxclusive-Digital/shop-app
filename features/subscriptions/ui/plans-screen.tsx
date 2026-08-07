@@ -1,4 +1,14 @@
-import { View, Text, ScrollView, Pressable, Switch, Platform, Alert, Linking, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  ScrollView,
+  Pressable,
+  Platform,
+  Alert,
+  Linking,
+  StyleSheet,
+} from "react-native";
+import { Toggle } from "@/shared/ui/toggle";
 import { useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -43,7 +53,10 @@ function isIncludedValue(val: unknown) {
 // re-list everything Growth already showed — paired with an "Everything
 // in [previous]" line in the UI instead. With no previous tier (the
 // first visible plan), this returns the full included list instead.
-function getNewFeatures(planName: PlanName, previousPlanName?: PlanName): string[] {
+function getNewFeatures(
+  planName: PlanName,
+  previousPlanName?: PlanName,
+): string[] {
   const highlights: string[] = [];
 
   for (const category of PLAN_COMPARISON.categories) {
@@ -104,7 +117,9 @@ function PlansScreenInner() {
   const initiateSubscription = useInitiateSubscriptionMobile();
   const verifySubscription = useVerifySubscriptionMobile();
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
-  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
+  const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">(
+    "monthly",
+  );
   const [upgrading, setUpgrading] = useState(false);
   const [checkout, setCheckout] = useState<{
     accessCode: string;
@@ -113,7 +128,7 @@ function PlansScreenInner() {
   } | null>(null);
 
   const subscription = billing?.subscription;
-  const currentPlanName = subscription?.plan.name;
+  const currentPlanName = subscription?.plan?.name;
   const isEnterpriseUser = isEnterprisePlan(currentPlanName);
 
   const visiblePlans = useMemo(
@@ -132,8 +147,11 @@ function PlansScreenInner() {
       // arriving here is almost always "I want to upgrade" — not "show
       // me my own plan back to myself". Falls back to the current plan
       // (or the first plan) only if there's nothing higher to offer.
-      const currentIndex = visiblePlans.findIndex((p) => p.name === currentPlanName);
-      const next = currentIndex >= 0 ? visiblePlans[currentIndex + 1] : undefined;
+      const currentIndex = visiblePlans.findIndex(
+        (p) => p.name === currentPlanName,
+      );
+      const next =
+        currentIndex >= 0 ? visiblePlans[currentIndex + 1] : undefined;
       const current = visiblePlans.find((p) => p.name === currentPlanName);
       setSelectedPlanId((next ?? current ?? visiblePlans[0]).id);
     }
@@ -171,9 +189,11 @@ function PlansScreenInner() {
       // instead of inferring outcomes from navigation or window.close().
       setCheckout({ accessCode, reference, planName: plan.name });
     } catch (e: any) {
-      const backendMessage: string | undefined =
-        getApiErrorMessage(e);
-      Alert.alert("Error", backendMessage ?? `Failed to start checkout for ${plan.name}`);
+      const backendMessage: string | undefined = getApiErrorMessage(e);
+      Alert.alert(
+        "Error",
+        backendMessage ?? `Failed to start checkout for ${plan.name}`,
+      );
     } finally {
       setUpgrading(false);
     }
@@ -187,8 +207,7 @@ function PlansScreenInner() {
       await verifySubscription.mutateAsync(reference);
       Alert.alert("Success", `You're now on ${planName}!`);
     } catch (e: any) {
-      const backendMessage: string | undefined =
-        getApiErrorMessage(e);
+      const backendMessage: string | undefined = getApiErrorMessage(e);
 
       Alert.alert(
         "Payment not confirmed",
@@ -204,198 +223,227 @@ function PlansScreenInner() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Pricing" onBack={() => router.back()} />
+        <WashHeader title="Pricing" onBack={() => router.back()} />
 
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 24 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={styles.heading}>Pricing on your terms</Text>
+          <Text style={styles.subheading}>
+            Pick the plan that fits your store — upgrade or switch anytime.
+          </Text>
 
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        <Text style={styles.heading}>Pricing on your terms</Text>
-        <Text style={styles.subheading}>
-          Pick the plan that fits your store — upgrade or switch anytime.
-        </Text>
-
-        {isLoading || !selectedPlan ? (
-          <Text style={styles.loadingText}>Loading plans…</Text>
-        ) : (
-          <>
-            {/* Monthly / Annual toggle */}
-            <View style={styles.cycleToggle}>
-              <Text
-                style={[
-                  styles.cycleOptionText,
-                  billingCycle === "monthly" && styles.cycleOptionTextActive,
-                ]}
-              >
-                Monthly
-              </Text>
-              <Switch
-                value={billingCycle === "annual"}
-                onValueChange={(v) => setBillingCycle(v ? "annual" : "monthly")}
-                trackColor={{ false: Colors.border, true: Colors.primary }}
-                thumbColor={
-                  Platform.OS === "android"
-                    ? billingCycle === "annual"
-                      ? Colors.primary
-                      : "#f4f3f4"
-                    : undefined
-                }
-                ios_backgroundColor={Colors.border}
-              />
-              <Text
-                style={[
-                  styles.cycleOptionText,
-                  billingCycle === "annual" && styles.cycleOptionTextActive,
-                ]}
-              >
-                Annual
-              </Text>
-              <View style={styles.saveBadge}>
-                <Text style={styles.saveBadgeText}>Save up to 17%</Text>
-              </View>
-            </View>
-
-            {/* Segmented tabs */}
-            <View style={styles.tabs}>
-              {visiblePlans.map((plan) => {
-                const active = plan.id === selectedPlanId;
-                return (
-                  <Pressable
-                    key={plan.id}
-                    style={[styles.tab, active && styles.tabActive]}
-                    onPress={() => setSelectedPlanId(plan.id)}
-                  >
-                    <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                      {plan.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Next tier teaser */}
-            {nextPlan && (
-              <Pressable
-                style={styles.teaser}
-                onPress={() => setSelectedPlanId(nextPlan.id)}
-              >
-                <View>
-                  <Text style={styles.teaserLabel}>Upgrade to {nextPlan.name}</Text>
-                  <Text style={styles.teaserValue}>
-                    {nextPlan.monthlyCredits.toLocaleString()}{" "}
-                    <Text style={styles.teaserValueSuffix}>Credits per month</Text>
-                  </Text>
-                </View>
-                <Feather name="chevron-right" size={18} color={Colors.foregroundMuted} />
-              </Pressable>
-            )}
-
-            {/* Selected plan detail */}
-            <View
-              style={[
-                styles.planCard,
-                isEnterprisePlan(selectedPlan.name) && styles.planCardEnterprise,
-              ]}
-            >
-              {currentPlanName === selectedPlan.name ? (
-                <View style={[styles.popularBadge, styles.currentBadge]}>
-                  <Text style={styles.popularBadgeText}>Current plan</Text>
-                </View>
-              ) : isEnterprisePlan(selectedPlan.name) ? (
-                <View style={[styles.popularBadge, styles.enterpriseBadge]}>
-                  <Feather name="award" size={12} color="#1a1a2e" />
-                  <Text style={styles.enterpriseBadgeText}>White-glove service</Text>
-                </View>
-              ) : (
-                selectedPlan.name === POPULAR_PLAN && (
-                  <View style={styles.popularBadge}>
-                    <Text style={styles.popularBadgeText}>Most popular</Text>
-                  </View>
-                )
-              )}
-
-              <View style={styles.priceRow}>
-                <Text style={styles.price}>
-                  ₦{getPrice(selectedPlan, billingCycle).amount.toLocaleString()}
-                </Text>
-                <Text style={styles.priceSuffix}>
-                  {getPrice(selectedPlan, billingCycle).suffix}
-                </Text>
-              </View>
-              {getPrice(selectedPlan, billingCycle).saving > 0 && (
-                <Text style={styles.savingText}>
-                  Save {getPrice(selectedPlan, billingCycle).saving}% vs monthly
-                </Text>
-              )}
-              {selectedPlan.description && (
-                <Text style={styles.planDesc}>{selectedPlan.description}</Text>
-              )}
-
-              <View style={styles.featureList}>
-                {previousPlan && (
-                  <View style={styles.featureRow}>
-                    <Feather name="check" size={15} color={Colors.primary} />
-                    <Text style={[styles.featureText, styles.featureTextEmphasis]}>
-                      Everything in {previousPlan.name}
-                    </Text>
-                  </View>
-                )}
-
-                {isEnterprisePlan(selectedPlan.name) &&
-                  ENTERPRISE_PERKS.map((f) => (
-                    <View key={f} style={styles.featureRow}>
-                      <Feather name="award" size={15} color="#b8860b" />
-                      <Text style={[styles.featureText, styles.featureTextGold]}>{f}</Text>
-                    </View>
-                  ))}
-
-                {getNewFeatures(
-                  selectedPlan.name as PlanName,
-                  previousPlan?.name as PlanName | undefined,
-                ).map((f) => (
-                  <View key={f} style={styles.featureRow}>
-                    <Feather name="check" size={15} color={Colors.primary} />
-                    <Text style={styles.featureText}>{f}</Text>
-                  </View>
-                ))}
-              </View>
-
-              {currentPlanName === selectedPlan.name ? (
-                <View style={[styles.ctaBtn, styles.ctaBtnDisabled]}>
-                  <Text style={styles.ctaBtnText}>Current plan</Text>
-                </View>
-              ) : (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.ctaBtn,
-                    pressed && { opacity: 0.85 },
+          {isLoading || !selectedPlan ? (
+            <Text style={styles.loadingText}>Loading plans…</Text>
+          ) : (
+            <>
+              {/* Monthly / Annual toggle */}
+              <View style={styles.cycleToggle}>
+                <Text
+                  style={[
+                    styles.cycleOptionText,
+                    billingCycle === "monthly" && styles.cycleOptionTextActive,
                   ]}
-                  disabled={upgrading}
-                  onPress={() => handleGetPlan(selectedPlan)}
                 >
-                  <Text style={styles.ctaBtnText}>
-                    {upgrading
-                      ? "Starting checkout…"
-                      : isEnterprisePlan(selectedPlan.name)
-                        ? "Contact us"
-                        : `Get ${selectedPlan.name}`}
-                  </Text>
+                  Monthly
+                </Text>
+                <Toggle
+                  value={billingCycle === "annual"}
+                  onValueChange={(v) =>
+                    setBillingCycle(v ? "annual" : "monthly")
+                  }
+                  thumbColor={
+                    Platform.OS === "android"
+                      ? billingCycle === "annual"
+                        ? Colors.primary
+                        : "#f4f3f4"
+                      : undefined
+                  }
+                  ios_backgroundColor={Colors.border}
+                />
+                <Text
+                  style={[
+                    styles.cycleOptionText,
+                    billingCycle === "annual" && styles.cycleOptionTextActive,
+                  ]}
+                >
+                  Annual
+                </Text>
+                <View style={styles.saveBadge}>
+                  <Text style={styles.saveBadgeText}>Save up to 17%</Text>
+                </View>
+              </View>
+
+              {/* Segmented tabs */}
+              <View style={styles.tabs}>
+                {visiblePlans.map((plan) => {
+                  const active = plan.id === selectedPlanId;
+                  return (
+                    <Pressable
+                      key={plan.id}
+                      style={[styles.tab, active && styles.tabActive]}
+                      onPress={() => setSelectedPlanId(plan.id)}
+                    >
+                      <Text
+                        style={[styles.tabText, active && styles.tabTextActive]}
+                      >
+                        {plan.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Next tier teaser */}
+              {nextPlan && (
+                <Pressable
+                  style={styles.teaser}
+                  onPress={() => setSelectedPlanId(nextPlan.id)}
+                >
+                  <View>
+                    <Text style={styles.teaserLabel}>
+                      Upgrade to {nextPlan.name}
+                    </Text>
+                    <Text style={styles.teaserValue}>
+                      {nextPlan.monthlyCredits.toLocaleString()}{" "}
+                      <Text style={styles.teaserValueSuffix}>
+                        Credits per month
+                      </Text>
+                    </Text>
+                  </View>
+                  <Feather
+                    name="chevron-right"
+                    size={18}
+                    color={Colors.foregroundMuted}
+                  />
                 </Pressable>
               )}
-            </View>
-          </>
-        )}
-      </ScrollView>
 
-      <PaystackCheckoutModal
-        visible={!!checkout}
-        accessCode={checkout?.accessCode ?? null}
-        reference={checkout?.reference ?? null}
-        onClose={() => setCheckout(null)}
-        onSuccess={handleCheckoutSuccess}
-      />
+              {/* Selected plan detail */}
+              <View
+                style={[
+                  styles.planCard,
+                  isEnterprisePlan(selectedPlan.name) &&
+                    styles.planCardEnterprise,
+                ]}
+              >
+                {currentPlanName === selectedPlan.name ? (
+                  <View style={[styles.popularBadge, styles.currentBadge]}>
+                    <Text style={styles.popularBadgeText}>Current plan</Text>
+                  </View>
+                ) : isEnterprisePlan(selectedPlan.name) ? (
+                  <View style={[styles.popularBadge, styles.enterpriseBadge]}>
+                    <Feather name="award" size={12} color="#1a1a2e" />
+                    <Text style={styles.enterpriseBadgeText}>
+                      White-glove service
+                    </Text>
+                  </View>
+                ) : (
+                  selectedPlan.name === POPULAR_PLAN && (
+                    <View style={styles.popularBadge}>
+                      <Text style={styles.popularBadgeText}>Most popular</Text>
+                    </View>
+                  )
+                )}
+
+                <View style={styles.priceRow}>
+                  <Text style={styles.price}>
+                    ₦
+                    {getPrice(
+                      selectedPlan,
+                      billingCycle,
+                    ).amount.toLocaleString()}
+                  </Text>
+                  <Text style={styles.priceSuffix}>
+                    {getPrice(selectedPlan, billingCycle).suffix}
+                  </Text>
+                </View>
+                {getPrice(selectedPlan, billingCycle).saving > 0 && (
+                  <Text style={styles.savingText}>
+                    Save {getPrice(selectedPlan, billingCycle).saving}% vs
+                    monthly
+                  </Text>
+                )}
+                {selectedPlan.description && (
+                  <Text style={styles.planDesc}>
+                    {selectedPlan.description}
+                  </Text>
+                )}
+
+                <View style={styles.featureList}>
+                  {previousPlan && (
+                    <View style={styles.featureRow}>
+                      <Feather name="check" size={15} color={Colors.primary} />
+                      <Text
+                        style={[styles.featureText, styles.featureTextEmphasis]}
+                      >
+                        Everything in {previousPlan.name}
+                      </Text>
+                    </View>
+                  )}
+
+                  {isEnterprisePlan(selectedPlan.name) &&
+                    ENTERPRISE_PERKS.map((f) => (
+                      <View key={f} style={styles.featureRow}>
+                        <Feather name="award" size={15} color="#b8860b" />
+                        <Text
+                          style={[styles.featureText, styles.featureTextGold]}
+                        >
+                          {f}
+                        </Text>
+                      </View>
+                    ))}
+
+                  {getNewFeatures(
+                    selectedPlan.name as PlanName,
+                    previousPlan?.name as PlanName | undefined,
+                  ).map((f) => (
+                    <View key={f} style={styles.featureRow}>
+                      <Feather name="check" size={15} color={Colors.primary} />
+                      <Text style={styles.featureText}>{f}</Text>
+                    </View>
+                  ))}
+                </View>
+
+                {currentPlanName === selectedPlan.name ? (
+                  <View style={[styles.ctaBtn, styles.ctaBtnDisabled]}>
+                    <Text style={styles.ctaBtnText}>Current plan</Text>
+                  </View>
+                ) : (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.ctaBtn,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                    disabled={upgrading}
+                    onPress={() => handleGetPlan(selectedPlan)}
+                  >
+                    <Text style={styles.ctaBtnText}>
+                      {upgrading
+                        ? "Starting checkout…"
+                        : isEnterprisePlan(selectedPlan.name)
+                          ? "Contact us"
+                          : `Get ${selectedPlan.name}`}
+                    </Text>
+                  </Pressable>
+                )}
+              </View>
+            </>
+          )}
+        </ScrollView>
+
+        <PaystackCheckoutModal
+          visible={!!checkout}
+          accessCode={checkout?.accessCode ?? null}
+          reference={checkout?.reference ?? null}
+          onClose={() => setCheckout(null)}
+          onSuccess={handleCheckoutSuccess}
+        />
       </View>
     </SafeAreaView>
   );
@@ -406,9 +454,24 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 4 },
-  heading: { fontSize: 22, fontWeight: "700", color: Colors.foreground, marginTop: 8 },
-  subheading: { fontSize: 13, color: Colors.foregroundMuted, marginTop: 4, marginBottom: 16 },
-  loadingText: { textAlign: "center", marginTop: 40, color: Colors.placeholder, fontSize: 14 },
+  heading: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: Colors.foreground,
+    marginTop: 8,
+  },
+  subheading: {
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    marginTop: 4,
+    marginBottom: 16,
+  },
+  loadingText: {
+    textAlign: "center",
+    marginTop: 40,
+    color: Colors.placeholder,
+    fontSize: 14,
+  },
   cycleToggle: {
     flexDirection: "row",
     justifyContent: "center",
@@ -416,7 +479,11 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 16,
   },
-  cycleOptionText: { fontSize: 13, fontWeight: "600", color: Colors.foregroundMuted },
+  cycleOptionText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
   cycleOptionTextActive: { color: Colors.primary },
   saveBadge: {
     backgroundColor: Colors.successLight,
@@ -454,7 +521,11 @@ const styles = StyleSheet.create({
   },
   teaserLabel: { fontSize: 12, color: Colors.foregroundMuted, marginBottom: 2 },
   teaserValue: { fontSize: 15, fontWeight: "700", color: Colors.primary },
-  teaserValueSuffix: { fontSize: 13, fontWeight: "500", color: Colors.foregroundMuted },
+  teaserValueSuffix: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: Colors.foregroundMuted,
+  },
   planCard: {
     backgroundColor: Colors.card,
     borderRadius: 16,
@@ -487,7 +558,12 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
   price: { fontSize: 30, fontWeight: "700", color: Colors.foreground },
   priceSuffix: { fontSize: 14, color: Colors.placeholder, marginBottom: 4 },
-  savingText: { fontSize: 12, fontWeight: "600", color: Colors.success, marginTop: 2 },
+  savingText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.success,
+    marginTop: 2,
+  },
   planDesc: { fontSize: 13, color: Colors.foregroundMuted, marginBottom: 8 },
   featureList: { gap: 10, marginTop: 8, marginBottom: 16 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 8 },

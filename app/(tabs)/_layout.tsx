@@ -18,11 +18,11 @@ function TabBadge({ count }: { count: number }) {
 }
 
 const TAB_CONFIG = [
-  { name: "index", icon: "home", iconOutline: "home" },
+  { name: "index", icon: "grid", iconOutline: "grid" },
   { name: "products", icon: "box", iconOutline: "box" },
   { name: "orders", icon: "shopping-bag", iconOutline: "shopping-bag" },
   { name: "customers", icon: "users", iconOutline: "users" },
-  { name: "more", icon: "grid", iconOutline: "grid" },
+  { name: "more", icon: "menu", iconOutline: "menu" },
 ];
 
 function FloatingTabBar({
@@ -48,54 +48,61 @@ function FloatingTabBar({
       pointerEvents="box-none"
     >
       <View
-        style={[styles.tabBarContainer, isTablet && styles.tabBarContainerTablet]}
+        style={[
+          styles.tabBarContainer,
+          isTablet && styles.tabBarContainerTablet,
+        ]}
       >
         {/* White background */}
         <View style={StyleSheet.absoluteFill} />
         <View style={styles.tabBarInner}>
-          {state.routes.filter((route: any) => TAB_CONFIG.some((t) => t.name === route.name)).map((route: any) => {
-            const index = state.routes.indexOf(route);
-            const cfg = TAB_CONFIG.find((t) => t.name === route.name);
-            const isFocused = state.index === index;
+          {state.routes
+            .filter((route: any) =>
+              TAB_CONFIG.some((t) => t.name === route.name),
+            )
+            .map((route: any) => {
+              const index = state.routes.indexOf(route);
+              const cfg = TAB_CONFIG.find((t) => t.name === route.name);
+              const isFocused = state.index === index;
 
-            const onPress = () => {
-              const event = navigation.emit({
-                type: "tabPress",
-                target: route.key,
-                canPreventDefault: true,
-              });
-              if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name);
-              }
-            };
+              const onPress = () => {
+                const event = navigation.emit({
+                  type: "tabPress",
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+                if (!isFocused && !event.defaultPrevented) {
+                  navigation.navigate(route.name);
+                }
+              };
 
-            const iconName = isFocused
-              ? (cfg?.icon as any)
-              : (cfg?.iconOutline as any);
+              const iconName = isFocused
+                ? (cfg?.icon as any)
+                : (cfg?.iconOutline as any);
 
-            return (
-              <TouchableOpacity
-                key={route.key}
-                style={styles.tabItem}
-                onPress={onPress}
-                activeOpacity={0.8}
-              >
-                {/* Active = black pill, inactive = nothing */}
-                {isFocused && <View style={styles.activePill} />}
+              return (
+                <TouchableOpacity
+                  key={route.key}
+                  style={styles.tabItem}
+                  onPress={onPress}
+                  activeOpacity={0.8}
+                >
+                  {/* Active = black pill, inactive = nothing */}
+                  {isFocused && <View style={styles.activePill} />}
 
-                <View style={styles.tabIconWrapper}>
-                  <Feather
-                    name={iconName}
-                    size={22}
-                    color={isFocused ? "#ffffff" : Colors.foregroundMuted}
-                  />
-                  {route.name === "orders" && orderBadge > 0 && (
-                    <TabBadge count={orderBadge} />
-                  )}
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+                  <View style={styles.tabIconWrapper}>
+                    <Feather
+                      name={iconName}
+                      size={(cfg as any)?.size ?? 19}
+                      color={isFocused ? "#ffffff" : Colors.foregroundMuted}
+                    />
+                    {route.name === "orders" && orderBadge > 0 && (
+                      <TabBadge count={orderBadge} />
+                    )}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
         </View>
       </View>
     </View>
@@ -164,7 +171,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    height: 52,
+    // Tracks the smaller glyph so the active pill doesn't look oversized
+    // around it.
+    height: 46,
     borderRadius: 32,
     overflow: "hidden",
   },
@@ -195,7 +204,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#fff",
   },
 });
