@@ -31,13 +31,17 @@ import {
   useDeleteVariant,
 } from "../hooks/use-product-variants";
 import { VariantSheet } from "./variant-sheet";
+import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductVariant, ProductOption } from "../types/product.type";
 import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
+
+const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 
 type OptionCardProps = {
   option: ProductOption;
@@ -212,6 +216,7 @@ type Props = { productId: string };
 
 export function ProductVariantsScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
+  const { money } = useFormatMoney();
   const {
     data: options = [],
     isLoading: optionsLoading,
@@ -237,6 +242,34 @@ export function ProductVariantsScreen({ productId }: Props) {
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
+  const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+
+  // Bulk-assign works on whichever option is actually named Color/Colour
+  // (independent of which position it's in) — that's the axis a shared
+  // photo makes sense for, unlike Size/Material/etc. Matches admin web.
+  const sortedOptions = [...options].sort((a, b) => a.position - b.position);
+  const colorOption = sortedOptions.find((o) => norm(o.name).includes("colo"));
+  const colorOptionIndex = colorOption
+    ? sortedOptions.findIndex((o) => o.id === colorOption.id)
+    : -1;
+
+  const colorValues =
+    colorOptionIndex === -1
+      ? []
+      : Array.from(
+          new Set(
+            variants
+              .map((v) =>
+                (colorOptionIndex === 0
+                  ? v.option1
+                  : colorOptionIndex === 1
+                    ? v.option2
+                    : v.option3
+                )?.trim(),
+              )
+              .filter((v): v is string => Boolean(v)),
+          ),
+        ).sort((a, b) => a.localeCompare(b));
 
   const handleAddOption = async () => {
     const alreadyExists = options.some(
@@ -459,13 +492,29 @@ export function ProductVariantsScreen({ productId }: Props) {
                 }}
               />
             ) : (
+              <>
+                {colorValues.length > 0 && (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.bulkAssignBtn,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                    onPress={() => setBulkAssignFor(colorValues[0])}
+                  >
+                    <Feather name="image" size={16} color={Colors.primary} />
+                    <Text style={styles.bulkAssignBtnText}>
+                      Assign Photo to Colour
+                    </Text>
+                  </Pressable>
+                )}
+
               <View style={styles.variantsList}>
                 {variants.map((v, index) => (
                   <View key={`${v.id}-${index}`} style={styles.variantRow}>
                     <View style={styles.variantInfo}>
                       <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
                       <Text style={styles.variantMeta}>
-                        ₦{Number(v.regularPrice ?? 0).toLocaleString()} · Stock:{" "}
+                        {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
@@ -501,6 +550,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                   </View>
                 ))}
               </View>
+              </>
             )}
           </>
         )}
@@ -513,6 +563,17 @@ export function ProductVariantsScreen({ productId }: Props) {
         onClose={() => setEditingVariant(null)}
         variant={editingVariant}
         productId={productId}
+      />
+
+      <BulkAssignImageSheet
+        key={bulkAssignFor ?? "none"}
+        open={Boolean(bulkAssignFor)}
+        onClose={() => setBulkAssignFor(null)}
+        productId={productId}
+        variants={variants}
+        colorOptionIndex={colorOptionIndex}
+        colorValues={colorValues}
+        initialColorValue={bulkAssignFor}
       />
       </View>
     </SafeAreaView>
@@ -573,6 +634,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   generateBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+  bulkAssignBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  bulkAssignBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   errorBox: {
     marginTop: 10,
     backgroundColor: Colors.errorLight,

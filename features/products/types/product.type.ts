@@ -57,6 +57,7 @@ export type Product = {
   width?: string | number | null;
   height?: string | number | null;
   categoryIds?: string[];
+  channels?: ("storefront" | "pos")[];
   links?: {
     related: string[];
     upsell: string[];
@@ -94,7 +95,7 @@ export type ProductVariant = {
   length: string | null;
   width: string | null;
   height: string | null;
-  image?: { url: string; altText?: string | null } | null;
+  image?: { id: string; url: string; altText?: string | null } | null;
   inventory?: {
     stockQuantity: number | null;
     lowStockThreshold: number | null;
