@@ -47,7 +47,7 @@ type OptionCardProps = {
   option: ProductOption;
   onDeleteOption: () => void;
   onDeleteValue: (valueId: string) => void;
-  onAddValue: (optionId: string, value: string) => void;
+  onAddValue: (optionId: string, value: string) => Promise<void>;
   isLoading: boolean;
 };
 
@@ -60,12 +60,27 @@ function OptionCard({
 }: OptionCardProps) {
   const [expanded, setExpanded] = useState(true);
   const [newValue, setNewValue] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  const handleAdd = () => {
-    const v = newValue.trim();
-    if (!v) return;
-    onAddValue(option.id, v);
-    setNewValue("");
+  // Comma-separated input ("L, M, XL") creates one value per entry,
+  // matching admin web — this previously created a single value literally
+  // named "L, M, XL" instead of three separate ones.
+  const handleAdd = async () => {
+    const values = newValue
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (!values.length) return;
+
+    setAdding(true);
+    try {
+      for (const value of values) {
+        await onAddValue(option.id, value);
+      }
+      setNewValue("");
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -125,7 +140,7 @@ function OptionCard({
               style={optStyles.addInput}
               value={newValue}
               onChangeText={setNewValue}
-              placeholder="e.g. Small, Red, Cotton…"
+              placeholder="e.g. S, M, L, XL"
               placeholderTextColor={Colors.placeholder}
               onSubmitEditing={handleAdd}
               returnKeyType="done"
@@ -136,9 +151,13 @@ function OptionCard({
                 pressed && { opacity: 0.7 },
               ]}
               onPress={handleAdd}
-              disabled={isLoading || !newValue.trim()}
+              disabled={isLoading || adding || !newValue.trim()}
             >
-              <Feather name="plus" size={18} color={Colors.primary} />
+              {adding ? (
+                <ActivityIndicator size="small" color={Colors.primary} />
+              ) : (
+                <Feather name="plus" size={18} color={Colors.primary} />
+              )}
             </Pressable>
           </View>
         </View>
