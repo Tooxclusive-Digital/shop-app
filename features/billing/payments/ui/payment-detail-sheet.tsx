@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import {
   PAYMENT_STATUS_CONFIG,
   PAYMENT_METHOD_LABEL,
@@ -30,6 +30,7 @@ function MetaItem({ label, value }: { label: string; value: string }) {
 }
 
 export function PaymentDetailSheet({ open, onClose, payment }: Props) {
+  const { money } = useFormatMoney();
   const receiptPdf = useGeneratePaymentReceiptPdf();
 
   if (!payment) return null;
@@ -68,7 +69,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
         {/* Amount + status */}
         <View style={styles.amountRow}>
           <Text style={styles.amount}>
-            {formatMoneyNGN(Number(payment.amountMinor ?? 0) / 100)}
+            {money(Number(payment.amountMinor ?? 0) / 100, payment.currency)}
           </Text>
           <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
             <Text style={[styles.badgeText, { color: cfg.color }]}>
@@ -159,7 +160,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16, gap: 0 },
   amountRow: {
     flexDirection: "row",
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 12,
   },
-  amount: { fontSize: 24, fontWeight: "700", color: Colors.foreground },
+  amount: { fontSize: 24, fontWeight: "600", color: Colors.foreground },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   badgeText: { fontSize: 12, fontWeight: "500" },
   divider: { height: 1, backgroundColor: Colors.borderFaint },

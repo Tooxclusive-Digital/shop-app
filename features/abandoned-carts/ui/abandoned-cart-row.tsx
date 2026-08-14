@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { formatDistanceToNow, parseISO, isValid } from "date-fns";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 
@@ -65,6 +65,7 @@ type Props = {
 };
 
 export function AbandonedCartRow({ cart, onPress }: Props) {
+  const { money } = useFormatMoney();
   const name = [cart.customerFirstName, cart.customerLastName]
     .filter(Boolean)
     .join(" ");
@@ -90,7 +91,7 @@ export function AbandonedCartRow({ cart, onPress }: Props) {
 
       <View style={styles.right}>
         <Text style={styles.amount}>
-          {formatMoneyNGN(Number(cart.total ?? 0), cart.currency ?? "NGN")}
+          {money(Number(cart.total ?? 0), cart.currency)}
         </Text>
         <RecoveryBadge sentAt={cart.recoverySentAt} />
         <Text style={styles.items}>
@@ -124,7 +125,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.primary,
   },
 
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
   time: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
 
   right: { alignItems: "flex-end", gap: 5, flexShrink: 0 },
-  amount: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  amount: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   items: { fontSize: 11, color: Colors.placeholder },
 
   recoveryBadge: {

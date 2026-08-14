@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { minorToMajor } from "../utils/invoice.utils";
 import { useUpdateInvoiceLine } from "../hooks/use-invoices";
 import { Colors } from "@/shared/constants/colors";
@@ -145,6 +145,7 @@ export function InvoiceLinesCard({
   isDraft = false,
   invoiceId,
 }: Props) {
+  const { money } = useFormatMoney();
   const sorted = [...lines].sort((a, b) => a.position - b.position);
   const hasDiscount = Number((inv as any).discountMinor ?? 0) > 0;
   const hasTax = Number(inv.taxMinor ?? 0) > 0;
@@ -157,8 +158,8 @@ export function InvoiceLinesCard({
       {sorted.map((line, i) => {
         const isShipping = line.meta?.kind === "shipping";
         const qty = Number(line.quantity ?? 1);
-        const unitPrice = formatMoneyNGN(minorToMajor(line.unitPriceMinor));
-        const lineTotal = formatMoneyNGN(minorToMajor(line.lineTotalMinor));
+        const unitPrice = money(minorToMajor(line.unitPriceMinor), inv.currency);
+        const lineTotal = money(minorToMajor(line.lineTotalMinor), inv.currency);
 
         // Read-only tax label for non-draft
         const readOnlyTaxLabel = isShipping
@@ -213,7 +214,7 @@ export function InvoiceLinesCard({
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Subtotal</Text>
           <Text style={styles.totalValue}>
-            {formatMoneyNGN(minorToMajor(inv.subtotalMinor))}
+            {money(minorToMajor(inv.subtotalMinor), inv.currency)}
           </Text>
         </View>
 
@@ -223,7 +224,7 @@ export function InvoiceLinesCard({
               Discount
             </Text>
             <Text style={[styles.totalValue, { color: Colors.error }]}>
-              -{formatMoneyNGN(minorToMajor((inv as any).discountMinor))}
+              -{money(minorToMajor((inv as any).discountMinor), inv.currency)}
             </Text>
           </View>
         )}
@@ -232,7 +233,7 @@ export function InvoiceLinesCard({
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>VAT / Tax</Text>
             <Text style={styles.totalValue}>
-              {formatMoneyNGN(minorToMajor(inv.taxMinor))}
+              {money(minorToMajor(inv.taxMinor), inv.currency)}
             </Text>
           </View>
         )}
@@ -240,7 +241,7 @@ export function InvoiceLinesCard({
         <View style={[styles.totalRow, styles.grandTotalRow]}>
           <Text style={styles.grandTotalLabel}>Total</Text>
           <Text style={styles.grandTotalValue}>
-            {formatMoneyNGN(minorToMajor(inv.totalMinor))}
+            {money(minorToMajor(inv.totalMinor), inv.currency)}
           </Text>
         </View>
 
@@ -249,7 +250,7 @@ export function InvoiceLinesCard({
             <View style={[styles.totalRow, styles.paidRow]}>
               <Text style={styles.totalLabel}>Paid</Text>
               <Text style={[styles.totalValue, { color: Colors.success }]}>
-                -{formatMoneyNGN(minorToMajor(inv.paidMinor))}
+                -{money(minorToMajor(inv.paidMinor), inv.currency)}
               </Text>
             </View>
             <View style={styles.balanceRow}>
@@ -262,7 +263,7 @@ export function InvoiceLinesCard({
                   },
                 ]}
               >
-                {formatMoneyNGN(minorToMajor(inv.balanceMinor))}
+                {money(minorToMajor(inv.balanceMinor), inv.currency)}
               </Text>
             </View>
           </>
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 12,
   },
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   shippingChipText: { fontSize: 10, fontWeight: "600", color: Colors.info },
   lineTotal: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     flexShrink: 0,
   },
@@ -365,12 +366,12 @@ const styles = StyleSheet.create({
   },
   grandTotalLabel: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   grandTotalValue: {
     fontSize: 17,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   paidRow: {
@@ -385,8 +386,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingTop: 4,
   },
-  balanceLabel: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
-  balanceValue: { fontSize: 16, fontWeight: "700" },
+  balanceLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  balanceValue: { fontSize: 16, fontWeight: "600" },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   pickerSheet: {
     backgroundColor: Colors.card,
@@ -410,7 +411,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  pickerTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  pickerTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   taxOption: {
     flexDirection: "row",
     alignItems: "center",

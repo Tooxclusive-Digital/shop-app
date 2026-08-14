@@ -5,7 +5,7 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { Colors } from "@/shared/constants/colors";
 
@@ -23,6 +23,7 @@ export function NewVsReturning({
   data?: NewVsReturningRow[];
   isLoading: boolean;
 }) {
+  const { fromMinor } = useFormatMoney();
   // Live width — stays correct through rotation/Split View.
   const { width: windowWidth } = useWindowDimensions();
   const WIDTH = windowWidth - 64;
@@ -65,12 +66,12 @@ export function NewVsReturning({
     },
     {
       label: "New Revenue",
-      value: formatMoneyNGN(totalRevNew / 100),
+      value: fromMinor(totalRevNew),
       color: COLORS.new,
     },
     {
       label: "Returning Revenue",
-      value: formatMoneyNGN(totalRevReturning / 100),
+      value: fromMinor(totalRevReturning),
       color: COLORS.returning,
     },
   ];
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   chartCard: {
@@ -229,7 +230,7 @@ const styles = StyleSheet.create({
   },
   chartTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   legend: {

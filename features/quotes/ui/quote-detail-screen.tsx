@@ -32,7 +32,10 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import { AddQuoteItemsSheet } from "./add-quote-items-sheet";
 import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
+import { QuoteItemTaxSheet } from "./quote-item-tax-sheet";
+import { QuotePricingPanel } from "./quote-pricing-panel";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import * as Linking from "expo-linking";
 import type { QuoteStatus, QuoteItem } from "../types/quote.type";
 import { FormattedDate } from "@/shared/utils/format-date";
@@ -67,6 +70,7 @@ const STATUSES: { label: string; value: QuoteStatus }[] = [
 export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
   const { data: quote, isLoading, refetch } = useGetQuote(quoteId);
   const updateStatus = useUpdateQuoteStatus();
   const updateItems = useUpdateQuoteItems();
@@ -78,11 +82,13 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const { permissions } = useAuthPermissions();
   const { canConvert } = useQuotePermissions(permissions);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
+  const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [editingQty, setEditingQty] = useState<{
     id: string;
     value: string;
   } | null>(null);
   const [editPriceItem, setEditPriceItem] = useState<QuoteItem | null>(null);
+  const [taxItem, setTaxItem] = useState<QuoteItem | null>(null);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -316,13 +322,30 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                       Items ({quote.items?.length ?? 0})
                     </Text>
                     {!isLocked && (
-                      <Pressable
-                        style={styles.addItemBtn}
-                        onPress={() => setAddItemsOpen(true)}
-                      >
-                        <Feather name="plus" size={16} color={Colors.primary} />
-                        <Text style={styles.addItemText}>Add</Text>
-                      </Pressable>
+                      <View style={styles.addItemBtnRow}>
+                        <Pressable
+                          style={styles.addItemBtn}
+                          onPress={() => setAddCustomItemOpen(true)}
+                        >
+                          <Feather
+                            name="plus"
+                            size={16}
+                            color={Colors.primary}
+                          />
+                          <Text style={styles.addItemText}>Custom</Text>
+                        </Pressable>
+                        <Pressable
+                          style={styles.addItemBtn}
+                          onPress={() => setAddItemsOpen(true)}
+                        >
+                          <Feather
+                            name="plus"
+                            size={16}
+                            color={Colors.primary}
+                          />
+                          <Text style={styles.addItemText}>Add</Text>
+                        </Pressable>
+                      </View>
                     )}
                   </View>
 
@@ -356,6 +379,12 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                           <View style={styles.itemInfo}>
                             <Text style={styles.itemName} numberOfLines={2}>
                               {item.nameSnapshot}
+                              {!item.productId && !item.variantId && (
+                                <Text style={styles.customBadge}>
+                                  {" "}
+                                  · Custom
+                                </Text>
+                              )}
                             </Text>
                             {item.variantSnapshot && (
                               <Text style={styles.itemVariant}>
@@ -372,7 +401,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                               >
                                 <Text style={styles.unitPrice}>
                                   {item.unitPriceMinor !== null
-                                    ? formatMoneyNGN(item.unitPriceMinor)
+                                    ? money(item.unitPriceMinor)
                                     : "Not quoted"}
                                   {!isLocked && (
                                     <Text style={styles.editHint}>
@@ -387,12 +416,22 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                               </Pressable>
                               {item.unitPriceMinor !== null && (
                                 <Text style={styles.lineTotal}>
-                                  {formatMoneyNGN(
+                                  {money(
                                     item.unitPriceMinor * item.quantity,
                                   )}
                                 </Text>
                               )}
                             </View>
+
+                            {!isLocked && (
+                              <Pressable onPress={() => setTaxItem(item)}>
+                                <Text style={styles.taxHint}>
+                                  {item.taxName
+                                    ? `${item.taxName} (${(item.taxRateBps / 100).toFixed(2)}%)`
+                                    : "No tax · tap to set"}
+                                </Text>
+                              </Pressable>
+                            )}
 
                             {!isLocked && (
                               <View style={styles.qtyRow}>
@@ -500,6 +539,12 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                   )}
                 </View>
 
+                {/* Pricing */}
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Pricing</Text>
+                  <QuotePricingPanel quote={quote} isLocked={isLocked} />
+                </View>
+
                 {/* Convert hint */}
                 {!hasOrder && !isLocked && canConvert && (
                   <Pressable
@@ -537,12 +582,28 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             quoteId={quoteId}
           />
 
+          <AddQuoteCustomItemSheet
+            open={addCustomItemOpen}
+            onClose={() => setAddCustomItemOpen(false)}
+            quoteId={quoteId}
+          />
+
           {editPriceItem && (
             <EditQuoteItemPriceSheet
               open={!!editPriceItem}
               onClose={() => setEditPriceItem(null)}
               quoteId={quoteId}
               item={editPriceItem}
+            />
+          )}
+
+          {taxItem && (
+            <QuoteItemTaxSheet
+              open={!!taxItem}
+              onClose={() => setTaxItem(null)}
+              quoteId={quoteId}
+              storeId={activeStoreId}
+              item={taxItem}
             />
           )}
         </View>
@@ -582,7 +643,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  addItemBtnRow: { flexDirection: "row", gap: 8 },
+  customBadge: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: Colors.placeholder,
+  },
   addItemBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -651,7 +718,7 @@ const styles = StyleSheet.create({
   },
   unitPrice: { fontSize: 12, color: Colors.primary },
   editHint: { fontSize: 10, color: Colors.placeholder },
-  lineTotal: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  lineTotal: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   qtyRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   qtyBtn: {
     width: 28,
@@ -665,7 +732,7 @@ const styles = StyleSheet.create({
   },
   qtyBtnDisabled: { opacity: 0.4 },
   qtyDisplay: { minWidth: 28, alignItems: "center", justifyContent: "center" },
-  qtyText: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  qtyText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   qtyInput: {
     width: 44,
     height: 28,
@@ -674,11 +741,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     textAlign: "center",
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     backgroundColor: Colors.primaryLight,
   },
   qtyLabel: { fontSize: 12, color: Colors.placeholder },
+  taxHint: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   removeBtn: { marginLeft: "auto" },
   emptyText: { fontSize: 13, color: Colors.placeholder },
   convertHint: {

@@ -37,6 +37,7 @@ import {
 import { ProductImages } from "./product-images";
 import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
+import { Toggle } from "@/shared/ui/toggle";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -87,7 +88,7 @@ const fieldStyles = StyleSheet.create({
   wrap: { gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -119,7 +120,7 @@ const sectionStyles = StyleSheet.create({
   wrap: { gap: 0 },
   title: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 14,
     paddingBottom: 10,
@@ -199,7 +200,7 @@ const richStyles = StyleSheet.create({
   wrap: { gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -289,6 +290,7 @@ export function EditProductScreen({ productId }: Props) {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
+  const [channels, setChannels] = useState<string[]>(["storefront", "pos"]);
 
   useEffect(() => {
     if (!product) return;
@@ -324,6 +326,7 @@ export function EditProductScreen({ productId }: Props) {
     setWidth(product.width != null ? String(product.width) : "");
     setHeight(product.height != null ? String(product.height) : "");
     setDefaultIndex(product.defaultImageIndex ?? 0);
+    setChannels(product.channels ?? ["storefront", "pos"]);
 
     // Set rich editor content after mount
     setTimeout(() => {
@@ -378,6 +381,14 @@ export function EditProductScreen({ productId }: Props) {
     }
   };
 
+  const toggleChannel = (channel: string, enabled: boolean) => {
+    setChannels((prev) =>
+      enabled
+        ? [...new Set([...prev, channel])]
+        : prev.filter((c) => c !== channel),
+    );
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       setError("Product name is required");
@@ -418,6 +429,7 @@ export function EditProductScreen({ productId }: Props) {
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
         categoryIds,
+        channels,
         metadata: md,
         moq: moq || "1",
         defaultImageIndex: isSimple ? defaultIndex : 0,
@@ -573,6 +585,30 @@ export function EditProductScreen({ productId }: Props) {
                     </Text>
                   </Pressable>
                 ))}
+              </View>
+            </View>
+
+            {/* Sales channels */}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Sales Channels</Text>
+              <Text style={styles.channelHint}>
+                Where this product is sellable. Turn a channel off to hide
+                it there without affecting other channels.
+              </Text>
+              <View style={styles.channelRow}>
+                <Text style={styles.channelLabel}>Online store</Text>
+                <Toggle
+                  value={channels.includes("storefront")}
+                  onValueChange={(v) => toggleChannel("storefront", v)}
+                />
+              </View>
+              <View style={styles.divider} />
+              <View style={styles.channelRow}>
+                <Text style={styles.channelLabel}>POS</Text>
+                <Toggle
+                  value={channels.includes("pos")}
+                  onValueChange={(v) => toggleChannel("pos", v)}
+                />
               </View>
             </View>
 
@@ -834,7 +870,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
-  cardTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   statusRow: { flexDirection: "row", gap: 8 },
   statusBtn: {
     flex: 1,
@@ -851,6 +887,20 @@ const styles = StyleSheet.create({
   },
   statusBtnText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   statusBtnTextActive: { color: Colors.primary },
+  channelHint: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: -8,
+  },
+  channelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 2,
+  },
+  channelLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  divider: { height: 1, backgroundColor: Colors.borderFaint },
   row: { flexDirection: "row", gap: 10 },
   rowField: { flex: 1 },
   charRow: { alignItems: "flex-end" },
@@ -873,7 +923,7 @@ const styles = StyleSheet.create({
   },
   variantsBtnTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   variantsBtnSub: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },

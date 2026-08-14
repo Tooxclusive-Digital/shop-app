@@ -41,7 +41,7 @@ function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
     <View style={styles.section}>
       {title && <Text style={styles.sectionTitle}>{title}</Text>}
       <View style={styles.card}>
-        {items.map((item, index) => (
+        {items.map((item) => (
           <View key={item.label}>
             <Pressable
               style={({ pressed }) => [
@@ -69,7 +69,7 @@ function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
                       ? Colors.error
                       : item.comingSoon || item.locked
                         ? Colors.placeholder
-                        : Colors.black30
+                        : Colors.foreground
                   }
                 />
               </View>
@@ -98,16 +98,8 @@ function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
                 </View>
               ) : item.locked ? (
                 <Feather name="lock" size={14} color={Colors.placeholder} />
-              ) : (
-                <Feather
-                  name="chevron-right"
-                  size={16}
-                  color={item.destructive ? Colors.errorLight : Colors.subtle}
-                />
-              )}
+              ) : null}
             </Pressable>
-
-            {index < items.length - 1 && <View style={styles.separator} />}
           </View>
         ))}
       </View>
@@ -120,7 +112,7 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "capitalize",
     letterSpacing: 0.5,
@@ -153,12 +145,6 @@ const styles = StyleSheet.create({
   },
   itemLabelMuted: { color: Colors.placeholder },
   itemLabelDestructive: { color: Colors.error },
-  separator: {
-    height: 1,
-    backgroundColor: Colors.borderFaint,
-    // Aligns with the label: item paddingHorizontal 16 + icon 22 + gap 14.
-    marginLeft: 52,
-  },
   badge: {
     minWidth: 20,
     height: 20,

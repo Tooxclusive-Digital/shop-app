@@ -34,6 +34,7 @@ import {
 } from "../hooks/use-shipping-options";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 // ── States picker modal ───────────────────────────────────────────────────────
 
@@ -237,7 +238,7 @@ function OptionSheet({
               autoCapitalize="words"
             />
 
-            <Text style={styles.fieldLabel}>Delivery fee (₦) *</Text>
+            <Text style={styles.fieldLabel}>Delivery fee *</Text>
             <TextInput
               style={styles.input}
               value={price}
@@ -324,6 +325,7 @@ function OptionRow({
   onDelete?: () => void;
   onToggle: () => void;
 }) {
+  const { money } = useFormatMoney();
   const coverageText =
     option.states.length === 0
       ? "All states"
@@ -347,7 +349,7 @@ function OptionRow({
       </View>
       <View style={styles.rowRight}>
         <Text style={styles.rowFee}>
-          ₦{option.price.toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+          {money(option.price)}
         </Text>
         {onDelete && (
           <Pressable onPress={onDelete} hitSlop={8}>
@@ -510,13 +512,13 @@ const styles = StyleSheet.create({
   rowPressed: { backgroundColor: Colors.muted },
   rowLeft: { flex: 1, gap: 3 },
   rowNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  rowName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   statusActive: { backgroundColor: "#22c55e" },
   statusInactive: { backgroundColor: Colors.border },
   rowMeta: { fontSize: 12, color: Colors.placeholder },
   rowRight: { flexDirection: "row", alignItems: "center", gap: 12 },
-  rowFee: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  rowFee: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
@@ -533,11 +535,11 @@ const styles = StyleSheet.create({
     flexDirection: "row", alignItems: "center", justifyContent: "space-between",
     padding: 16, borderBottomWidth: 1, borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
 
   fieldLabel: {
-    fontSize: 12, fontWeight: "700", color: Colors.placeholder,
+    fontSize: 12, fontWeight: "600", color: Colors.placeholder,
     textTransform: "uppercase", marginBottom: 6, marginTop: 16,
   },
   optional: { fontSize: 11, color: Colors.placeholder, fontWeight: "400", textTransform: "none" },
@@ -597,5 +599,5 @@ const styles = StyleSheet.create({
     flex: 1, height: 48, borderRadius: 12,
     backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center",
   },
-  confirmBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  confirmBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
 });

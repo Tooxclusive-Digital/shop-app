@@ -12,7 +12,7 @@ import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import {
   useGetCustomerLoyaltyBalance,
   useRedeemLoyaltyPoints,
@@ -35,6 +35,7 @@ export function LoyaltyRedemptionSheet({
   customerId,
   currency,
 }: Props) {
+  const { money } = useFormatMoney();
   const { data: balance } = useGetCustomerLoyaltyBalance(customerId);
   const { mutate: redeem, isPending, reset } = useRedeemLoyaltyPoints();
 
@@ -99,7 +100,7 @@ export function LoyaltyRedemptionSheet({
                 {(balance?.points ?? 0).toLocaleString()} pts available
               </Text>
               <Text style={styles.balanceValue}>
-                ≈ {formatMoneyNGN(balance?.valueMajor ?? 0, currency ?? "NGN")}
+                ≈ {money(balance?.valueMajor ?? 0, currency)}
               </Text>
             </View>
           </View>
@@ -126,7 +127,7 @@ export function LoyaltyRedemptionSheet({
               />
               <Text style={styles.previewText}>
                 {pointsNum} pts ={" "}
-                {formatMoneyNGN(discountMajor, currency ?? "NGN")} off this order
+                {money(discountMajor, currency)} off this order
               </Text>
             </View>
           )}
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 14 },
 
   balanceCard: {
@@ -190,12 +191,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  balancePts: { fontSize: 15, fontWeight: "700", color: Colors.primary },
+  balancePts: { fontSize: 15, fontWeight: "600", color: Colors.primary },
   balanceValue: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 1 },
 
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.4,

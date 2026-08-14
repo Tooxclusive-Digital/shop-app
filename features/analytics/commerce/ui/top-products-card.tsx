@@ -1,5 +1,5 @@
 import { View, Text, Image, StyleSheet, ScrollView } from "react-native";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { TopProductRow } from "../types/commerce-analytics.type";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
 
@@ -10,6 +10,7 @@ export function TopProductsCard({
   rows?: TopProductRow[] | null;
   isLoading?: boolean;
 }) {
+  const { money } = useFormatMoney();
   if (isLoading) {
     return (
       <ScrollView
@@ -58,7 +59,7 @@ export function TopProductsCard({
             {/* Right */}
             <View style={styles.right}>
               <Text style={styles.revenue}>
-                {formatMoneyNGN(p.revenueMinor)}
+                {money(p.revenueMinor)}
               </Text>
               <Text style={styles.units}>{p.quantity} units</Text>
             </View>
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
     marginBottom: 4,
   },
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
   },
   rank: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#8888a0",
     width: 16,
     textAlign: "center",
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   variant: { fontSize: 11, color: "#8888a0", marginTop: 1 },
   right: { alignItems: "flex-end" },
-  revenue: { fontSize: 13, fontWeight: "700", color: "#1a1a2e" },
+  revenue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   units: { fontSize: 10, color: "#8888a0" },
   empty: { fontSize: 13, color: "#8888a0" },
   skeleton: { height: 52, backgroundColor: "#f4f4f8", borderRadius: 10 },

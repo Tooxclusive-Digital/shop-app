@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUpdateShippingFee } from "../hooks/use-orders";
 import { Button } from "@/shared/ui/button";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -28,6 +28,7 @@ export function EditShippingSheet({
   currentShipping,
   currency,
 }: Props) {
+  const { money } = useFormatMoney();
   const updateShipping = useUpdateShippingFee();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export function EditShippingSheet({
             <View style={styles.currentBox}>
               <Text style={styles.currentLabel}>Current shipping</Text>
               <Text style={styles.currentValue}>
-                {formatMoneyNGN(Number(currentShipping ?? 0))}
+                {money(Number(currentShipping ?? 0), currency)}
               </Text>
             </View>
           )}
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f4f4f8",
   },
-  title: { fontSize: 17, fontWeight: "700", color: "#1a1a2e" },
+  title: { fontSize: 17, fontWeight: "600", color: "#1a1a2e" },
   body: { padding: 20, gap: 12 },
   currentBox: {
     backgroundColor: "#f4f4f8",
@@ -131,10 +132,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   currentLabel: { fontSize: 13, color: "#8888a0" },
-  currentValue: { fontSize: 13, fontWeight: "700", color: "#1a1a2e" },
+  currentValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#8888a0",
     textTransform: "uppercase",
   },

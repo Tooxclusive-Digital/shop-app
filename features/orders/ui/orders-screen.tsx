@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
+import { Feather } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
@@ -17,6 +18,7 @@ import { useOrderCountsForTabs } from "../hooks/use-order-counts";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { OrderRow } from "./order-row";
 import { CreateManualOrderSheet } from "./create-manual-order-sheet";
+import { ManageSalesSheet } from "./manage-sales-sheet";
 import type { OrderTab } from "../constants/order-tabs";
 import { ORDER_TAB_TO_STATUS } from "../constants/order-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -106,6 +108,7 @@ export function OrdersScreen() {
   const [search, setSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [manageOpen, setManageOpen] = useState(false);
 
   const counts = useOrderCountsForTabs(activeStoreId);
   const debouncedSearch = useDebounceValue(search, 400);
@@ -207,6 +210,15 @@ export function OrdersScreen() {
           onSearchChange={setSearch}
           searchPlaceholder="Search orders..."
           onAdd={canCreateManual ? () => setCreateOpen(true) : undefined}
+          actions={
+            <Pressable
+              style={styles.manageBtn}
+              onPress={() => setManageOpen(true)}
+              hitSlop={8}
+            >
+              <Feather name="settings" size={20} color={Colors.foreground} />
+            </Pressable>
+          }
         />
 
         <View style={styles.tabsWrapper}>
@@ -279,6 +291,8 @@ export function OrdersScreen() {
           open={createOpen}
           onClose={() => setCreateOpen(false)}
         />
+
+        <ManageSalesSheet open={manageOpen} onClose={() => setManageOpen(false)} />
       </View>
     </SafeAreaView>
   );
@@ -287,6 +301,12 @@ export function OrdersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
+  manageBtn: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   tabsWrapper: { paddingTop: 10, paddingBottom: 12, paddingHorizontal: 16 },
   listContent: { paddingTop: 4 },
   sectionGap: { height: 14 },
@@ -300,7 +320,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
   },
   sectionCount: {

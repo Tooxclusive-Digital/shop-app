@@ -36,6 +36,7 @@ import { OrderItemsList } from "./order-items-list";
 import { OrderAuditList } from "./order-audit-list";
 import { StockWarning } from "./stock-warning";
 import { AddOrderItemSheet } from "./add-order-item-sheet";
+import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import { ApplyDiscountSheet } from "./apply-discount-sheet";
 import { EditShippingSheet } from "./edit-shipping-sheet";
 import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
@@ -83,6 +84,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const isCustomPlan = mySubscription?.plan?.name === "Custom";
 
   const [addItemOpen, setAddItemOpen] = useState(false);
+  const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
@@ -295,8 +297,10 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                       (order.sourceType === "manual" ||
                         order.sourceType === "quote") &&
                       canEditManual
-                    )
+                    ) {
                       opts.push("Add Item");
+                      opts.push("Add Custom Item");
+                    }
                     if (canUpdate) {
                       opts.push("Apply Discount");
                       opts.push("Edit Shipping");
@@ -310,6 +314,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                         text: label,
                         onPress: () => {
                           if (label === "Add Item") setAddItemOpen(true);
+                          if (label === "Add Custom Item")
+                            setAddCustomItemOpen(true);
                           if (label === "Apply Discount") setDiscountOpen(true);
                           if (label === "Edit Shipping") setShippingOpen(true);
                           if (label === "Edit Customer")
@@ -421,6 +427,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currency={order.currency}
               />
+              <OrderCustomItemSheet
+                open={addCustomItemOpen}
+                onClose={() => setAddCustomItemOpen(false)}
+                orderId={order.id}
+                currency={order.currency}
+              />
               <ApplyDiscountSheet
                 open={discountOpen}
                 onClose={() => setDiscountOpen(false)}
@@ -498,7 +510,7 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, color: Colors.placeholder },
   errorTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 12,
   },
@@ -520,7 +532,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,
     paddingHorizontal: 20,

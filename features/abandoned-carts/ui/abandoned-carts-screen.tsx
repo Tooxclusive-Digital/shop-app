@@ -25,7 +25,7 @@ import { RowCard } from "@/shared/ui/row-card";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { format, parseISO, isValid } from "date-fns";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { SkeletonAbandonedCartRow, SkeletonList } from "@/shared/ui/skeleton";
 import {
   useGetAbandonedCarts,
@@ -54,6 +54,7 @@ function CartDetailModal({
   isSending: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const { money } = useFormatMoney();
   if (!cart) return null;
 
   const name = [cart.customerFirstName, cart.customerLastName]
@@ -98,7 +99,7 @@ function CartDetailModal({
           <View style={styles.gridCell}>
             <Text style={styles.gridLabel}>Cart total</Text>
             <Text style={styles.gridValue}>
-              {formatMoneyNGN(Number(cart.total ?? 0), cart.currency ?? "NGN")}
+              {money(Number(cart.total ?? 0), cart.currency)}
             </Text>
           </View>
           <View style={styles.gridCell}>
@@ -287,7 +288,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
     gap: 12,
   },
-  sheetTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  sheetTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   sheetSub: { fontSize: 13, color: Colors.foregroundMuted, marginTop: 2 },
   sheetBody: { paddingHorizontal: 20, paddingTop: 16 },
 
@@ -309,7 +310,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   sendBtnDisabled: { opacity: 0.6 },
-  sendBtnText: { fontSize: 15, fontWeight: "700", color: "#ffffff" },
+  sendBtnText: { fontSize: 15, fontWeight: "600", color: "#ffffff" },
   noEmail: {
     fontSize: 13,
     color: Colors.placeholder,

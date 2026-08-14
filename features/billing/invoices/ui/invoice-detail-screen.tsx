@@ -16,7 +16,7 @@ import {
   useGenerateInvoicePdf,
 } from "../hooks/use-invoices";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { minorToMajor } from "../utils/invoice.utils";
 import { INVOICE_STATUS_CONFIG } from "../constants/invoice-status";
 import { Colors } from "@/shared/constants/colors";
@@ -27,6 +27,7 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { InvoiceLinesCard } from "./invoice-lines-card";
 import { RecordPaymentSheet } from "./record-payment-sheet";
+import { IssueInvoiceSheet } from "./issue-invoice-sheet";
 import * as Linking from "expo-linking";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { useGetTaxes } from "../hooks/use-taxes";
@@ -75,6 +76,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const { canIssue, canWritePayments } = useBillingPermissions(permissions);
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
   const { data, isLoading, refetch } = useGetInvoiceWithLines(invoiceId);
   const issueMut = useIssueInvoice();
   const genPdf = useGenerateInvoicePdf();
@@ -84,6 +86,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   });
 
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [issueOpen, setIssueOpen] = useState(false);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -95,24 +98,15 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const isVoid = inv?.status === "void";
   const hasBalance = (inv?.balanceMinor ?? 0) > 0;
 
-  const handleIssue = () => {
-    Alert.alert(
-      "Issue invoice?",
-      "Once issued, the invoice cannot be edited.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Issue",
-          onPress: async () => {
-            try {
-              await issueMut.mutateAsync({ invoiceId, input: {} });
-            } catch (e: any) {
-              Alert.alert("Error", e.message);
-            }
-          },
-        },
-      ],
-    );
+  const handleIssue = () => setIssueOpen(true);
+
+  const handleConfirmIssue = async (bankAccountId: string) => {
+    try {
+      await issueMut.mutateAsync({ invoiceId, input: { bankAccountId } });
+      setIssueOpen(false);
+    } catch (e: any) {
+      Alert.alert("Error", e.message);
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -272,15 +266,15 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
 
               <SummaryRow
                 label="Subtotal"
-                value={formatMoneyNGN(minorToMajor(inv.subtotalMinor))}
+                value={money(minorToMajor(inv.subtotalMinor), inv.currency)}
               />
               <SummaryRow
                 label="Tax"
-                value={formatMoneyNGN(minorToMajor(inv.taxMinor))}
+                value={money(minorToMajor(inv.taxMinor), inv.currency)}
               />
               <SummaryRow
                 label="Total"
-                value={formatMoneyNGN(minorToMajor(inv.totalMinor))}
+                value={money(minorToMajor(inv.totalMinor), inv.currency)}
                 bold
               />
 
@@ -289,11 +283,11 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
                   <View style={styles.divider} />
                   <SummaryRow
                     label="Paid"
-                    value={formatMoneyNGN(minorToMajor(inv.paidMinor))}
+                    value={money(minorToMajor(inv.paidMinor), inv.currency)}
                   />
                   <SummaryRow
                     label="Balance Due"
-                    value={formatMoneyNGN(minorToMajor(inv.balanceMinor))}
+                    value={money(minorToMajor(inv.balanceMinor), inv.currency)}
                     bold
                   />
                 </>
@@ -314,13 +308,21 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         )}
 
         {inv && (
-          <RecordPaymentSheet
-            open={paymentOpen}
-            onClose={() => setPaymentOpen(false)}
-            invoiceId={invoiceId}
-            currency={inv.currency}
-            defaultAmountMinor={inv.balanceMinor}
-          />
+          <>
+            <RecordPaymentSheet
+              open={paymentOpen}
+              onClose={() => setPaymentOpen(false)}
+              invoiceId={invoiceId}
+              currency={inv.currency}
+              defaultAmountMinor={inv.balanceMinor}
+            />
+            <IssueInvoiceSheet
+              open={issueOpen}
+              onClose={() => setIssueOpen(false)}
+              isLoading={issueMut.isPending}
+              onConfirm={handleConfirmIssue}
+            />
+          </>
         )}
       </View>
         </View>
@@ -354,7 +356,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
@@ -371,7 +373,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: { fontSize: 13, color: Colors.placeholder },
   summaryValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
-  summaryValueBold: { fontSize: 15, fontWeight: "700" },
+  summaryValueBold: { fontSize: 15, fontWeight: "600" },
   actionsRow: {
     flexDirection: "row",
     flexWrap: "wrap",

@@ -10,7 +10,7 @@ import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useApplyDiscount, useRemoveDiscount } from "../hooks/use-orders";
 import { Button } from "@/shared/ui/button";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -30,6 +30,7 @@ export function ApplyDiscountSheet({
   currency,
   currentDiscount,
 }: Props) {
+  const { money } = useFormatMoney();
   const applyDiscount = useApplyDiscount();
   const removeDiscount = useRemoveDiscount();
 
@@ -90,7 +91,7 @@ export function ApplyDiscountSheet({
             <View style={styles.currentBox}>
               <Text style={styles.currentLabel}>Current discount</Text>
               <Text style={styles.currentValue}>
-                {formatMoneyNGN(Number(currentDiscount ?? 0))}
+                {money(Number(currentDiscount ?? 0), currency)}
               </Text>
             </View>
           )}
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 12 },
   currentBox: {
     backgroundColor: Colors.muted,
@@ -200,10 +201,10 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   currentLabel: { fontSize: 13, color: Colors.placeholder },
-  currentValue: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  currentValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },

@@ -27,6 +27,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import FloatIllustration from "@/assets/illustrations/float.svg";
 import {
   useGetDiscountCodes,
@@ -77,7 +78,7 @@ const EMPTY_FORM: DiscountForm = {
 
 const TYPE_OPTIONS: { value: DiscountType; label: string }[] = [
   { value: "percentage", label: "% Off" },
-  { value: "fixed", label: "₦ Off" },
+  { value: "fixed", label: "Amount Off" },
   { value: "free_shipping", label: "Free Shipping" },
 ];
 
@@ -229,7 +230,7 @@ function DiscountSheet({
         {form.type !== "free_shipping" && (
           <>
             <Text style={styles.fieldLabel}>
-              {form.type === "percentage" ? "Percentage (%) *" : "Amount (₦) *"}
+              {form.type === "percentage" ? "Percentage (%) *" : "Amount *"}
             </Text>
             <TextInput
               style={styles.input}
@@ -406,10 +407,10 @@ const TYPE_LABEL: Record<DiscountType, string> = {
   free_shipping: "Free shipping",
 };
 
-function formatValue(row: DiscountCode) {
+function formatValue(row: DiscountCode, money: (value: unknown) => string) {
   if (row.type === "free_shipping") return "Free shipping";
   if (row.type === "percentage") return `${Number(row.value ?? 0)}%`;
-  return `₦${Number(row.value ?? 0).toLocaleString()}`;
+  return money(row.value ?? 0);
 }
 
 function isExpired(row: DiscountCode) {
@@ -426,6 +427,7 @@ function DiscountRow({
   onDelete?: () => void;
 }) {
   const expired = isExpired(discount);
+  const { money } = useFormatMoney();
 
   return (
     <Pressable
@@ -456,7 +458,7 @@ function DiscountRow({
           </View>
         </View>
         <Text style={styles.rowMeta}>
-          {TYPE_LABEL[discount.type]} · {formatValue(discount)}
+          {TYPE_LABEL[discount.type]} · {formatValue(discount, money)}
         </Text>
         <Text style={styles.rowUsage}>
           {discount.timesRedeemed}
@@ -698,7 +700,7 @@ const styles = StyleSheet.create({
   rowNameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowCode: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     fontFamily: "monospace",
   },
@@ -734,12 +736,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
 
   fieldLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,

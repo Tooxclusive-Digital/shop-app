@@ -20,14 +20,16 @@ import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { TopCropImage } from "@/shared/ui/top-crop-image";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
   useGetProduct,
   useDeleteProduct,
-  useUpdateProductStatus,
+  useUpdateProductChannels,
 } from "../hooks/use-products";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
 import { STATUS_LABEL } from "../types/product.type";
-import type { ProductStatus } from "../types/product.type";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { Toggle } from "@/shared/ui/toggle";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -40,21 +42,17 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
-  { value: "draft", label: "Draft" },
-  { value: "active", label: "Published" },
-  { value: "archived", label: "Archived" },
-];
-
 type Props = { productId: string };
 
 export function ProductDetailScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
+  const { money } = useFormatMoney();
   const { data: product, isLoading, refetch } = useGetProduct(productId);
   const deleteMutation = useDeleteProduct();
   const { permissions } = useAuthPermissions();
   const { canUpdate, canDelete } = useProductPermissions(permissions);
-  const statusMutation = useUpdateProductStatus(productId);
+  const { activeStoreId } = useStoreScope();
+  const channelsMutation = useUpdateProductChannels(productId);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -78,19 +76,17 @@ export function ProductDetailScreen({ productId }: Props) {
     );
   };
 
-  const handleStatusChange = (newStatus: ProductStatus) => {
-    if (newStatus === product?.status) return;
-    Alert.alert(
-      "Change status",
-      `Set product to "${STATUS_LABEL[newStatus]}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Confirm",
-          onPress: () => statusMutation.mutate(newStatus),
-        },
-      ],
-    );
+  const channels = product?.channels ?? ["storefront", "pos"];
+  const toggleChannel = (channel: "storefront" | "pos", enabled: boolean) => {
+    if (!product || !activeStoreId) return;
+    const next = enabled
+      ? [...new Set([...channels, channel])]
+      : channels.filter((c) => c !== channel);
+    channelsMutation.mutate({
+      storeId: activeStoreId,
+      name: product.name,
+      channels: next as ("storefront" | "pos")[],
+    });
   };
 
   if (isLoading) {
@@ -215,32 +211,30 @@ export function ProductDetailScreen({ productId }: Props) {
           />
         ) : null}
 
-        {/* Status quick change */}
+        {/* Sales channels — status is edited from the Edit screen now,
+            alongside the rest of the product's fields. */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Status</Text>
-          <View style={styles.statusRow}>
-            {STATUS_OPTIONS.map((s) => {
-              const isActive = product.status === s.value;
-              return (
-                <Pressable
-                  key={s.value}
-                  style={[styles.statusBtn, isActive && styles.statusBtnActive]}
-                  onPress={() => handleStatusChange(s.value)}
-                  disabled={statusMutation.isPending}
-                >
-                  {statusMutation.isPending && !isActive ? null : (
-                    <Text
-                      style={[
-                        styles.statusBtnText,
-                        isActive && styles.statusBtnTextActive,
-                      ]}
-                    >
-                      {s.label}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
+          <Text style={styles.cardTitle}>Sales Channels</Text>
+          <Text style={styles.cardHint}>
+            Where this product is sellable. Turn a channel off to hide it
+            there without affecting other channels.
+          </Text>
+          <View style={styles.channelRow}>
+            <Text style={styles.channelLabel}>Online store</Text>
+            <Toggle
+              value={channels.includes("storefront")}
+              onValueChange={(v) => toggleChannel("storefront", v)}
+              disabled={channelsMutation.isPending}
+            />
+          </View>
+          <View style={styles.divider} />
+          <View style={styles.channelRow}>
+            <Text style={styles.channelLabel}>POS</Text>
+            <Toggle
+              value={channels.includes("pos")}
+              onValueChange={(v) => toggleChannel("pos", v)}
+              disabled={channelsMutation.isPending}
+            />
           </View>
         </View>
 
@@ -275,7 +269,7 @@ export function ProductDetailScreen({ productId }: Props) {
               <>
                 <InfoRow
                   label="Regular Price"
-                  value={`₦${Number(product.regularPrice).toLocaleString()}`}
+                  value={money(product.regularPrice)}
                 />
                 <View style={styles.divider} />
               </>
@@ -284,7 +278,7 @@ export function ProductDetailScreen({ productId }: Props) {
               <>
                 <InfoRow
                   label="Sale Price"
-                  value={`₦${Number(product.salePrice).toLocaleString()}`}
+                  value={money(product.salePrice)}
                 />
                 <View style={styles.divider} />
               </>
@@ -368,7 +362,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   backBtn: {
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -386,7 +380,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
   },
@@ -405,21 +399,19 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
-  statusRow: { flexDirection: "row", gap: 8 },
-  statusBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
+  cardHint: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: -4,
+  },
+  channelRow: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
   },
-  statusBtnActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary,
-  },
-  statusBtnText: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
-  statusBtnTextActive: { fontWeight: "700", color: "#ffffff" },
+  channelLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   roundBackBtn: {
     width: 38,
     height: 38,

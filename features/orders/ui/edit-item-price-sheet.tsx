@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUpdateOrderItem } from "../hooks/use-orders";
 import { Button } from "@/shared/ui/button";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { OrderItem } from "../types/order.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -29,6 +29,7 @@ export function EditItemPriceSheet({
   item,
   currency,
 }: Props) {
+  const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +82,7 @@ export function EditItemPriceSheet({
 
           <View style={styles.priceRow}>
             <Text style={styles.priceLabel}>Original price</Text>
-            <Text style={styles.priceValue}>{formatMoneyNGN(original)}</Text>
+            <Text style={styles.priceValue}>{money(original, currency)}</Text>
           </View>
 
           <Text style={styles.label}>New price ({currency ?? "NGN"})</Text>
@@ -99,7 +100,7 @@ export function EditItemPriceSheet({
               <View style={styles.previewRow}>
                 <Text style={styles.previewLabel}>Was</Text>
                 <Text style={styles.previewOld}>
-                  {formatMoneyNGN(original)}
+                  {money(original, currency)}
                 </Text>
               </View>
               <View style={styles.previewRow}>
@@ -110,14 +111,14 @@ export function EditItemPriceSheet({
                     { color: saving ? "#16a34a" : "#d97706" },
                   ]}
                 >
-                  {formatMoneyNGN(newPrice)}
+                  {money(newPrice, currency)}
                 </Text>
               </View>
               {saving && (
                 <View style={[styles.previewRow, styles.savingRow]}>
                   <Text style={styles.previewLabel}>Customer saves</Text>
                   <Text style={styles.savingValue}>
-                    {formatMoneyNGN(original - newPrice)}
+                    {money(original - newPrice, currency)}
                   </Text>
                 </View>
               )}
@@ -166,7 +167,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f4f4f8",
   },
-  title: { fontSize: 17, fontWeight: "700", color: "#1a1a2e" },
+  title: { fontSize: 17, fontWeight: "600", color: "#1a1a2e" },
   body: { padding: 20, gap: 12 },
   itemBox: {
     backgroundColor: "#f4f4f8",
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
   priceValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#8888a0",
     textTransform: "uppercase",
   },
@@ -210,14 +211,14 @@ const styles = StyleSheet.create({
     color: "#8888a0",
     textDecorationLine: "line-through",
   },
-  previewNew: { fontSize: 13, fontWeight: "700" },
+  previewNew: { fontSize: 13, fontWeight: "600" },
   savingRow: {
     borderTopWidth: 1,
     borderTopColor: "#e2e2ef",
     paddingTop: 8,
     marginTop: 4,
   },
-  savingValue: { fontSize: 13, fontWeight: "700", color: "#16a34a" },
+  savingValue: { fontSize: 13, fontWeight: "600", color: "#16a34a" },
   errorBox: {
     backgroundColor: "#fef2f2",
     borderRadius: 10,

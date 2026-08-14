@@ -24,7 +24,7 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { EmptyState } from "@/shared/ui/empty-state";
 import MeditatingIllustration from "@/assets/illustrations/meditating.svg";
 import {
@@ -79,6 +79,7 @@ function EditRatesModal({
   onClose: () => void;
 }) {
   const { mutate: save, isPending } = useUpsertLoyaltySettings();
+  const { money } = useFormatMoney();
 
   const [earnRate, setEarnRate] = useState("");
   const [earnAmount, setEarnAmount] = useState("");
@@ -152,7 +153,7 @@ function EditRatesModal({
               <Text style={styles.fieldHint}>Points per unit</Text>
             </View>
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Per spend (₦)</Text>
+              <Text style={styles.fieldLabel}>Per spend</Text>
               <TextInput
                 style={styles.input}
                 value={earnAmount}
@@ -162,14 +163,14 @@ function EditRatesModal({
                 placeholderTextColor={Colors.placeholder}
               />
               <Text style={styles.fieldHint}>
-                e.g. ₦{earnAmount || "100"} → {earnRate || "1"} pt
+                e.g. {money(earnAmount || "100")} → {earnRate || "1"} pt
               </Text>
             </View>
           </View>
 
           <View style={styles.fieldRow}>
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Point value (₦)</Text>
+              <Text style={styles.fieldLabel}>Point value</Text>
               <TextInput
                 style={styles.input}
                 value={pointValue}
@@ -178,7 +179,7 @@ function EditRatesModal({
                 placeholder="10.00"
                 placeholderTextColor={Colors.placeholder}
               />
-              <Text style={styles.fieldHint}>1 pt = ₦{pointValue || "0"}</Text>
+              <Text style={styles.fieldHint}>1 pt = {money(pointValue || "0")}</Text>
             </View>
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>Min to redeem</Text>
@@ -215,6 +216,7 @@ function SettingsCard() {
   const { canManage } = useLoyaltyPermissions(permissions);
   const { data: settings } = useGetLoyaltySettings();
   const { mutate: save, isPending } = useUpsertLoyaltySettings();
+  const { money } = useFormatMoney();
   const [editOpen, setEditOpen] = useState(false);
 
   const toggle = (val: boolean) => {
@@ -228,10 +230,10 @@ function SettingsCard() {
   };
 
   const earnPerAmount = settings
-    ? `${settings.earnRate} pt per ₦${settings.earnAmount}`
+    ? `${settings.earnRate} pt per ${money(settings.earnAmount)}`
     : "—";
   const redemptionRate = settings
-    ? `1 pt = ${formatMoneyNGN(settings.pointValueMinor / 100, "NGN")}`
+    ? `1 pt = ${money(settings.pointValueMinor / 100)}`
     : "—";
   const minRedeem = settings ? `${settings.minRedemptionPoints} pts` : "—";
 
@@ -376,7 +378,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   cardSub: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 1 },
 
   statsRow: {
@@ -406,7 +408,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -430,12 +432,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  avatarText: { fontSize: 14, fontWeight: "700", color: Colors.primary },
+  avatarText: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   rowInfo: { flex: 1, gap: 2 },
   rowName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   rowSub: { fontSize: 12, color: Colors.foregroundMuted },
   rowRight: { alignItems: "flex-end", gap: 2 },
-  rowPoints: { fontSize: 14, fontWeight: "700", color: Colors.primary },
+  rowPoints: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   rowLifetime: { fontSize: 11, color: Colors.placeholder },
 
   editRatesBtn: {
@@ -479,7 +481,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  modalTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  modalTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   modalBody: { padding: 20, gap: 16 },
 
   fieldRow: { flexDirection: "row", gap: 12 },
@@ -509,5 +511,5 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  saveBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
 });
