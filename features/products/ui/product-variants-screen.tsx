@@ -43,6 +43,19 @@ const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
 
+const VALUE_PLACEHOLDER_BY_OPTION: Record<string, string> = {
+  color: "e.g. Red, Blue, Black",
+  colour: "e.g. Red, Blue, Black",
+  size: "e.g. S, M, L, XL",
+  material: "e.g. Cotton, Silk, Wool",
+  style: "e.g. Classic, Modern, Slim Fit",
+  type: "e.g. Standard, Premium, Deluxe",
+};
+
+function valuePlaceholderFor(optionName: string) {
+  return VALUE_PLACEHOLDER_BY_OPTION[norm(optionName)] ?? "e.g. Value 1, Value 2";
+}
+
 type OptionCardProps = {
   option: ProductOption;
   onDeleteOption: () => void;
@@ -140,7 +153,7 @@ function OptionCard({
               style={optStyles.addInput}
               value={newValue}
               onChangeText={setNewValue}
-              placeholder="e.g. S, M, L, XL"
+              placeholder={valuePlaceholderFor(option.name)}
               placeholderTextColor={Colors.placeholder}
               onSubmitEditing={handleAdd}
               returnKeyType="done"
