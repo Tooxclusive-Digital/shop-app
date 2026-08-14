@@ -47,3 +47,14 @@ export function usePlanFeature(feature: PlanFeatureKey) {
     isTrialing: false,
   };
 }
+
+/** Per-company entitlement, independent of plan tier and storefront theme —
+ * a plan can offer the "bookings" feature without every company on it
+ * actually having booking turned on. */
+export function useBookingsEnabled() {
+  const { data: subscription, isLoading } = useMySubscription();
+  return {
+    bookingsEnabled: subscription?.bookingsEnabled === true,
+    isLoading,
+  };
+}
