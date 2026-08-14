@@ -62,7 +62,7 @@ const vStyles = StyleSheet.create({
   field: { gap: 4 },
   label: {
     fontSize: 11,
-    fontWeight: "500",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: "500",
+    fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
   },
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "500",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.4,
