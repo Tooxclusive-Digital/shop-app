@@ -196,7 +196,7 @@ const optStyles = StyleSheet.create({
   },
   headerLeft: { flex: 1, gap: 2 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
-  optionName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  optionName: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   valueCount: { fontSize: 11, color: Colors.placeholder },
   deleteBtn: { padding: 2 },
   body: { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
@@ -214,7 +214,7 @@ const optStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  chipText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
+  chipText: { fontSize: 12, fontWeight: "500", color: Colors.primary },
   addRow: { flexDirection: "row", gap: 8 },
   addInput: {
     flex: 1,
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
-  addOptionTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  addOptionTitle: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
   presetRow: { flexDirection: "row", gap: 8 },
   presetChip: {
     paddingHorizontal: 14,
@@ -641,7 +641,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
   },
-  presetText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
+  presetText: { fontSize: 13, fontWeight: "500", color: Colors.placeholder },
   presetTextActive: { color: Colors.primary },
   addOptionBtn: {
     flexDirection: "row",
@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     backgroundColor: Colors.primaryLight,
   },
-  addOptionBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  addOptionBtnText: { fontSize: 13, fontWeight: "500", color: Colors.primary },
   generateBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     marginTop: 4,
   },
-  generateBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+  generateBtnText: { fontSize: 15, fontWeight: "500", color: "#fff" },
   bulkAssignBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginBottom: 12,
   },
-  bulkAssignBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  bulkAssignBtnText: { fontSize: 13, fontWeight: "500", color: Colors.primary },
   errorBox: {
     marginTop: 10,
     backgroundColor: Colors.errorLight,
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   variantInfo: { flex: 1, gap: 3 },
-  variantLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantLabel: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
   variantMeta: { fontSize: 11, color: Colors.placeholder },
   variantActions: { flexDirection: "row", gap: 8 },
   editBtn: {
