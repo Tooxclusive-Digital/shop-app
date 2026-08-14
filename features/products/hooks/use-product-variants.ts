@@ -69,6 +69,11 @@ export function useUpdateVariant(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      // Stock/price on a variant changes what the product list row and
+      // single-product detail show (stock badge, price range) — without
+      // this the list kept showing stale numbers until a manual refresh.
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -83,6 +88,8 @@ export function useDeleteVariant(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -104,6 +111,8 @@ export function useBulkAssignImage(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
