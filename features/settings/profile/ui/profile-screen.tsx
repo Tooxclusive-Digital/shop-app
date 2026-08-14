@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
-  cardTitle: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   signOutBtn: {
     flexDirection: "row",
     alignItems: "center",

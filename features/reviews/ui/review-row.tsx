@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  avatarText: { fontSize: 14, fontWeight: "700", color: Colors.primary },
+  avatarText: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   info: { flex: 1, gap: 4 },
   topRow: {
     flexDirection: "row",

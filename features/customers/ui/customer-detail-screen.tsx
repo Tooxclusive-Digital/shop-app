@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  errorTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  errorTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,
     paddingHorizontal: 20,
@@ -369,8 +369,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Colors.border,
   },
-  avatarText: { fontSize: 24, fontWeight: "700", color: Colors.primary },
-  profileName: { fontSize: 18, fontWeight: "700", color: Colors.foreground },
+  avatarText: { fontSize: 24, fontWeight: "600", color: Colors.primary },
+  profileName: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
   profileEmail: { fontSize: 13, color: Colors.placeholder },
   statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20 },
   statusText: { fontSize: 12, fontWeight: "600" },
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
   },
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   },
   addressLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },

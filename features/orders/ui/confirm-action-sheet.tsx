@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   iconBox: { alignItems: "center" },
   title: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     textAlign: "center",
   },
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   requireBox: { gap: 8 },
   requireLabel: { fontSize: 13, color: Colors.foreground },
-  requireCode: { fontWeight: "700", color: Colors.foreground },
+  requireCode: { fontWeight: "600", color: Colors.foreground },
   requireInput: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -201,5 +201,5 @@ const styles = StyleSheet.create({
   },
   destructiveConfirmBtn: { backgroundColor: Colors.error },
   disabledBtn: { opacity: 0.5 },
-  confirmBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  confirmBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
 });

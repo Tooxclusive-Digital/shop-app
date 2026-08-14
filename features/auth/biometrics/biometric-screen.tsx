@@ -196,9 +196,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarInitial: { fontSize: 32, fontWeight: "700", color: "#fff" },
+  avatarInitial: { fontSize: 32, fontWeight: "600", color: "#fff" },
   greeting: { fontSize: 14, color: Colors.placeholder },
-  name: { fontSize: 22, fontWeight: "700", color: Colors.foreground },
+  name: { fontSize: 22, fontWeight: "600", color: Colors.foreground },
   middle: { alignItems: "center", gap: 16 },
   biometricBtn: {
     width: 100,

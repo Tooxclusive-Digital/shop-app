@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 12,
   },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   routeLocationName: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   routeArrow: {
@@ -318,13 +318,13 @@ const styles = StyleSheet.create({
   itemQty: { alignItems: "center" },
   itemQtyLabel: {
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },
   itemQtyValue: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 2,
   },

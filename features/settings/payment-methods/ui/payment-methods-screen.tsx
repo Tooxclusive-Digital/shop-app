@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 8 },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 8,
     marginBottom: 4,
@@ -375,7 +375,7 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: "wrap",
   },
-  cardName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  cardName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   cardDescription: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
   cardError: { fontSize: 11, color: Colors.error, lineHeight: 15 },
 
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 20,
   },
-  statusBadgeText: { fontSize: 10, fontWeight: "700" },
+  statusBadgeText: { fontSize: 10, fontWeight: "600" },
   statusBadgeTextConnected: { color: Colors.success },
   statusBadgeTextMuted: { color: Colors.placeholder },
 

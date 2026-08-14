@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   card: {
     backgroundColor: "#f0fdf4",
     borderWidth: 1,
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   },
   cardLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#15803d",
     textTransform: "uppercase",
     letterSpacing: 0.5,

@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { flex: 1, fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { flex: 1, fontSize: 17, fontWeight: "600", color: Colors.foreground },
   phoneBtn: {
     flexDirection: "row",
     alignItems: "center",

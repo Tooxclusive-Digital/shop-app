@@ -1658,7 +1658,7 @@ const styles = StyleSheet.create({
   },
   statusLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
-  statusTitle: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  statusTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   draftBadge: {
     paddingHorizontal: 10,
@@ -1669,7 +1669,7 @@ const styles = StyleSheet.create({
   draftBadgeText: { fontSize: 11, fontWeight: "600", color: Colors.warning },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -1789,7 +1789,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  sheetTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   sheetBody: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   doneBtn: {
     height: 46,

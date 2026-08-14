@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -488,12 +488,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   stockBadgeOut: { backgroundColor: Colors.errorLight },
-  stockBadgeText: { fontSize: 10, fontWeight: "700", color: Colors.paidText },
+  stockBadgeText: { fontSize: 10, fontWeight: "600", color: Colors.paidText },
   stockBadgeTextOut: { color: Colors.error },
   gridInfo: { padding: 10, gap: 2 },
   gridProductName: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   gridVariantTitle: { fontSize: 12, color: Colors.placeholder },
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
   qtyBox: { marginTop: 16, gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },

@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   },
   name: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   meta: {

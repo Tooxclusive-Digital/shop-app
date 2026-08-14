@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     letterSpacing: -0.2,
   },
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   countLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
     fontVariant: ["tabular-nums"],

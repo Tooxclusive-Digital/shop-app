@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
   loadingBox: { flex: 1, alignItems: "center", justifyContent: "center" },
   emptyBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   headerActions: { flexDirection: "row", gap: 4 },
   headerBtn: {
     width: 36,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 12,
   },
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   collectionName: {
     flex: 1,
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

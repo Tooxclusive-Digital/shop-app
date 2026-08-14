@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   backBtn: {
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  statusText: { fontSize: 12, fontWeight: "700" },
+  statusText: { fontSize: 12, fontWeight: "600" },
   publishedText: { color: Colors.paidText },
   draftText: { color: Colors.placeholder },
   featuredBadge: {
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "#fef3c7",
   },
-  featuredText: { fontSize: 12, fontWeight: "700", color: "#b45309" },
+  featuredText: { fontSize: 12, fontWeight: "600", color: "#b45309" },
   card: {
     backgroundColor: Colors.card,
     borderRadius: 10,
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
   },

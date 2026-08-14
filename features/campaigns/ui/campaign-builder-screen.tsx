@@ -832,7 +832,7 @@ const styles = StyleSheet.create({
   stepDotActive: { backgroundColor: Colors.primary, width: 32 },
   stepText: { marginLeft: 4, fontSize: 12, color: Colors.foregroundMuted },
   stepHeader: { marginBottom: 20, gap: 4 },
-  title: { fontSize: 20, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   subtitle: { fontSize: 13, color: Colors.foregroundMuted },
   form: { gap: 16 },
   label: {
@@ -867,7 +867,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  templateLabel: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  templateLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   templateLabelDisabled: { color: Colors.placeholder },
   templateDescription: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 2 },
   comingSoonBadge: {
@@ -952,7 +952,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     gap: 10,
   },
-  previewSubject: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  previewSubject: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   previewPreviewText: { fontSize: 12, color: Colors.foregroundMuted },
   previewBlocksRow: {
     flexDirection: "row",
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   audienceCountLabel: { fontSize: 13, color: Colors.foregroundMuted },
-  audienceCountValue: { fontSize: 18, fontWeight: "700", color: Colors.foreground },
+  audienceCountValue: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
 
   summaryCard: {
     borderWidth: 1,

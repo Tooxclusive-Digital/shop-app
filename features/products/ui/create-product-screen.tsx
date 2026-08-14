@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   hintText: { fontSize: 13, color: Colors.placeholder, lineHeight: 19 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     backgroundColor: Colors.primaryLight,
   },
-  typeLabel: { fontSize: 14, fontWeight: "700", color: Colors.placeholder },
+  typeLabel: { fontSize: 14, fontWeight: "600", color: Colors.placeholder },
   typeLabelActive: { color: Colors.primary },
   typeDesc: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
   statusRow: { flexDirection: "row", gap: 10 },

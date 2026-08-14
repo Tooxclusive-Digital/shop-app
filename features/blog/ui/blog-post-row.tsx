@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  statusText: { fontSize: 10, fontWeight: "700" },
+  statusText: { fontSize: 10, fontWeight: "600" },
   publishedText: { color: Colors.paidText },
   draftText: { color: Colors.placeholder },
   featuredBadge: {
@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: "#fef3c7",
   },
-  featuredText: { fontSize: 10, fontWeight: "700", color: "#b45309" },
+  featuredText: { fontSize: 10, fontWeight: "600", color: "#b45309" },
   date: { fontSize: 11, color: Colors.subtle },
 });

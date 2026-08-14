@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   historyDesc: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   historyDate: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   historyRight: { alignItems: "flex-end", gap: 4 },
-  historyAmount: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  historyAmount: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   historyStatus: { paddingHorizontal: 6, paddingVertical: 2 },
   historyStatusText: { fontSize: 10, fontWeight: "600" },
   historySep: { height: 1, backgroundColor: Colors.borderFaint },

@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   },
   appName: {
     fontSize: 20,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   prompt: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   },
   thankYouTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   thankYouSub: {

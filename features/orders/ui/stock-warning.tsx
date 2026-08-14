@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#92400e",
   },
   headerSubtitle: {
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     color: "#d97706",
   },
   itemStockBold: {
-    fontWeight: "700",
+    fontWeight: "600",
   },
   dot: {
     fontSize: 11,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   },
   shortfallText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#dc2626",
   },
 
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   transferQty: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#047857",
   },
 
@@ -273,6 +273,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   footerBold: {
-    fontWeight: "700",
+    fontWeight: "600",
   },
 });

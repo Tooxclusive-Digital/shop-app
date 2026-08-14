@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 10 },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     paddingHorizontal: 4,
     marginTop: 8,

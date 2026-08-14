@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: "#000",
   },
-  title: { fontSize: 17, fontWeight: "700", color: "#fff" },
+  title: { fontSize: 17, fontWeight: "600", color: "#fff" },
   camera: { flex: 1 },
   center: {
     flex: 1,
@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  scannedText: { color: "#fff", fontWeight: "700", fontSize: 16 },
+  scannedText: { color: "#fff", fontWeight: "600", fontSize: 16 },
 
   // Corner markers
   corner: {

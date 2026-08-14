@@ -315,11 +315,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  headerTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  headerTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   typeBtnTextActive: { color: Colors.primary },
   sectionHeading: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 20,
     marginBottom: 2,

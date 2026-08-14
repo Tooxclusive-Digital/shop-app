@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.primary ?? "#4032c8",
   },
   userInfo: { flex: 1, gap: 2 },
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f0f0f5",
   },
-  sheetTitle: { fontSize: 16, fontWeight: "700", color: "#1a1a2e" },
+  sheetTitle: { fontSize: 16, fontWeight: "600", color: "#1a1a2e" },
   sheetBody: { padding: 16, gap: 8 },
   label: {
     fontSize: 12,

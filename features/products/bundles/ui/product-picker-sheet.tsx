@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   closeBtn: { padding: 4 },
   searchWrap: { paddingHorizontal: 16, paddingVertical: 12 },
   searchBox: {

@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 8,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  sectionTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   summaryText: { fontSize: 12, color: Colors.placeholder },
   emptyComponents: {
     alignItems: "center",

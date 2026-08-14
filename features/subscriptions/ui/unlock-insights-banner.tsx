@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   textCol: { flex: 1, gap: 3 },
   title: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   subtitle: {

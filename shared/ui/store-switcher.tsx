@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   triggerText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
   },
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foregroundMuted,
   },
   storeRow: {

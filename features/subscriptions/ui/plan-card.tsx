@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   planNameCol: { flexShrink: 1, flexGrow: 1 },
-  planName: { fontSize: 18, fontWeight: "700", color: Colors.foreground },
+  planName: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
   planDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   statusBadge: {
     paddingHorizontal: 6,
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   statusText: { fontSize: 12, fontWeight: "600" },
   planPriceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  planPrice: { fontSize: 28, fontWeight: "700", color: Colors.foreground },
+  planPrice: { fontSize: 28, fontWeight: "600", color: Colors.foreground },
   planPriceSuffix: { fontSize: 13, color: Colors.placeholder, marginBottom: 4 },
   planDaysRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   planDaysText: { fontSize: 12, color: Colors.placeholder },
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     marginTop: 4,
   },
-  upgradeBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  upgradeBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   customNote: {
     fontSize: 12,
     color: Colors.placeholder,

@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   },
   errorTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 12,
   },
@@ -197,5 +197,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
-  retryBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  retryBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     flex: 1,
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   closeBtn: { padding: 4 },
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   },
   previewExt: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
   },
   metaCard: {

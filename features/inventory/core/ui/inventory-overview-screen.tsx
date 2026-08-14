@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.warningLight,
     borderRadius: 4,
   },
-  lowStockBadgeText: { fontSize: 9, fontWeight: "700", color: Colors.warning },
+  lowStockBadgeText: { fontSize: 9, fontWeight: "600", color: Colors.warning },
   stockCols: { flexDirection: "row", gap: 12 },
   stockCol: { alignItems: "center", minWidth: 44 },
   stockColLabel: {
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
   },
   stockColValue: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 2,
   },

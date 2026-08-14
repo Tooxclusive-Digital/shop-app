@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   rowCode: { fontSize: 11, color: Colors.placeholder, fontFamily: "monospace" },
   rowAddress: { fontSize: 12, color: Colors.placeholder },
   statusBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  statusText: { fontSize: 10, fontWeight: "700" },
+  statusText: { fontSize: 10, fontWeight: "600" },
   activeText: { color: Colors.paidText },
   inactiveText: { color: Colors.placeholder },
   rowActions: { flexDirection: "row", alignItems: "center", gap: 8 },

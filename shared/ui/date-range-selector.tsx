@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.6,
@@ -188,6 +188,6 @@ const styles = StyleSheet.create({
   },
   optionTextActive: {
     color: Colors.primary,
-    fontWeight: "700",
+    fontWeight: "600",
   },
 });

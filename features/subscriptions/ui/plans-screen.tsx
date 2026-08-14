@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 4 },
   heading: {
     fontSize: 22,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 8,
   },
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
-  saveBadgeText: { fontSize: 10, fontWeight: "700", color: Colors.success },
+  saveBadgeText: { fontSize: 10, fontWeight: "600", color: Colors.success },
   tabs: {
     flexDirection: "row",
     backgroundColor: Colors.muted,
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   teaserLabel: { fontSize: 12, color: Colors.foregroundMuted, marginBottom: 2 },
-  teaserValue: { fontSize: 15, fontWeight: "700", color: Colors.primary },
+  teaserValue: { fontSize: 15, fontWeight: "600", color: Colors.primary },
   teaserValueSuffix: {
     fontSize: 13,
     fontWeight: "500",
@@ -551,12 +551,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     marginBottom: 8,
   },
-  popularBadgeText: { fontSize: 11, fontWeight: "700", color: "#fff" },
+  popularBadgeText: { fontSize: 11, fontWeight: "600", color: "#fff" },
   currentBadge: { backgroundColor: Colors.success },
   enterpriseBadge: { backgroundColor: "#f2d98e" },
-  enterpriseBadgeText: { fontSize: 11, fontWeight: "700", color: "#1a1a2e" },
+  enterpriseBadgeText: { fontSize: 11, fontWeight: "600", color: "#1a1a2e" },
   priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 4 },
-  price: { fontSize: 30, fontWeight: "700", color: Colors.foreground },
+  price: { fontSize: 30, fontWeight: "600", color: Colors.foreground },
   priceSuffix: { fontSize: 14, color: Colors.placeholder, marginBottom: 4 },
   savingText: {
     fontSize: 12,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   featureList: { gap: 10, marginTop: 8, marginBottom: 16 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   featureText: { fontSize: 13, color: Colors.foreground, flexShrink: 1 },
-  featureTextEmphasis: { fontWeight: "700" },
+  featureTextEmphasis: { fontWeight: "600" },
   featureTextGold: { fontWeight: "600", color: "#8a6d1a" },
   ctaBtn: {
     backgroundColor: Colors.primary,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   ctaBtnDisabled: { backgroundColor: Colors.border },
-  ctaBtnText: { fontSize: 15, fontWeight: "700", color: "#fff" },
+  ctaBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
 });
 
 export function PlansScreen() {

@@ -290,11 +290,11 @@ const styles = StyleSheet.create({
   deltaGroup: { alignItems: "center", gap: 2 },
   deltaLabel: {
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.subtle,
     textTransform: "uppercase",
   },
-  delta: { fontSize: 14, fontWeight: "700" },
+  delta: { fontSize: 14, fontWeight: "600" },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: "600" },
   endRow: {

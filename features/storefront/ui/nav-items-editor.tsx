@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   picker: { paddingBottom: 8 },
   pickerTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 8,
   },
