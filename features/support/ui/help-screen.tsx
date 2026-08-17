@@ -164,8 +164,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   content: { padding: 16, gap: 10 },
   sectionTitle: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     paddingHorizontal: 4,
     marginTop: 8,

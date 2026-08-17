@@ -46,7 +46,7 @@ export function useInfiniteCustomers(params: {
       sp.set("offset", String(pageParam));
 
       const res = await axios.get(`/api/admin/customers?${sp.toString()}`);
-      const raw = res.data.data;
+      const raw = res.data?.data;
       const rows = (Array.isArray(raw) ? raw : (raw?.rows ?? [])) as AdminCustomerRow[];
       return { rows, offset: pageParam as number };
     },
@@ -83,7 +83,7 @@ export function useCustomerCounts(params: {
       const res = await axios.get(
         `/api/admin/customers/status-counts?${sp.toString()}`,
       );
-      return res.data.data ?? res.data;
+      return res.data?.data ?? res.data;
     },
   });
 
@@ -103,7 +103,7 @@ export function useGetCustomerDetail(customerId?: string | null) {
     enabled: enabled && !!customerId,
     queryFn: async (): Promise<CustomerDetail> => {
       const res = await axios.get(`/api/admin/customers/${customerId}`);
-      return res.data.data as CustomerDetail;
+      return res.data?.data as CustomerDetail;
     },
   });
 }
@@ -122,7 +122,7 @@ export function useCreateCustomer() {
       storeId?: string | null;
     }) => {
       const res = await axios.post("/api/admin/customers/register", payload);
-      return res.data.data;
+      return res.data?.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin", "customers"] });
@@ -146,7 +146,7 @@ export function useUpdateCustomer(customerId: string) {
         `/api/admin/customers/${customerId}`,
         payload,
       );
-      return res.data.data;
+      return res.data?.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["customers", "detail", customerId] });
@@ -165,7 +165,7 @@ export function useCreateCustomerAddress(customerId: string) {
         `/api/admin/customers/${customerId}/addresses`,
         payload,
       );
-      return res.data.data;
+      return res.data?.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["customers", "detail", customerId] });
@@ -186,7 +186,7 @@ export function useUpdateCustomerAddress(
         `/api/admin/customers/${customerId}/addresses/${addressId}`,
         payload,
       );
-      return res.data.data;
+      return res.data?.data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["customers", "detail", customerId] });

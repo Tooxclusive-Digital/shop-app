@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   saveBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 8,

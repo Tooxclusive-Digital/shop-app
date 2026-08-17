@@ -170,6 +170,7 @@ export function MediaPickerSheet({
       onClose={handleClose}
       padded={false}
       sheetStyle={{ maxHeight: "88%", minHeight: "70%" }}
+      keyboardAvoiding
     >
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { flex: 1, fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { flex: 1, fontSize: 17, fontWeight: "600", color: Colors.foreground },
   phoneBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -355,7 +356,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginVertical: 8,
   },
-  loadMoreText: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  loadMoreText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   footer: {
     padding: 16,
     paddingBottom: 28,

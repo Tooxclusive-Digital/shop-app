@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: Colors.muted,
   },
-  monthLabel: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  monthLabel: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
 
   weekdayRow: { flexDirection: "row" },
   grid: { flexDirection: "row", flexWrap: "wrap" },
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
   },
   weekdayText: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },
@@ -172,6 +172,6 @@ const styles = StyleSheet.create({
 
   dayText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   dayTextDisabled: { color: Colors.subtle },
-  dayTextSelected: { color: "#fff", fontWeight: "700" },
+  dayTextSelected: { color: "#fff", fontWeight: "600" },
   dayTextToday: { color: Colors.primary },
 });

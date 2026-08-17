@@ -120,13 +120,13 @@ const styles = StyleSheet.create({
   },
   categoryLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: "600",
     textTransform: "uppercase",
     letterSpacing: 0.3,
   },
   title: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
   },
   body: {

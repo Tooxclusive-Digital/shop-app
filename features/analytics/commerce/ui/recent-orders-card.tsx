@@ -1,5 +1,5 @@
 import { View, Text, Image, StyleSheet, ScrollView } from "react-native";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { RecentOrderRow } from "../types/commerce-analytics.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
@@ -34,6 +34,7 @@ export function RecentOrdersCard({
   rows?: RecentOrderRow[] | null;
   isLoading?: boolean;
 }) {
+  const { money } = useFormatMoney();
   if (isLoading) {
     return (
       <ScrollView
@@ -101,7 +102,7 @@ export function RecentOrdersCard({
               <View style={styles.orderRight}>
                 <StatusBadge status={o.status} />
                 <Text style={styles.orderTotal}>
-                  {formatMoneyNGN(o.totalMinor ?? 0)}
+                  {money(o.totalMinor ?? 0)}
                 </Text>
                 <Text style={styles.orderDate}>
                   {when ? <FormattedDate date={when} /> : "—"}
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
     marginBottom: 4,
   },
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
   orderInfo: { flex: 1, minWidth: 0 },
   orderNumber: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#635bff",
   },
   orderItem: {
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   orderRight: { alignItems: "flex-end", gap: 2 },
-  orderTotal: { fontSize: 12, fontWeight: "700", color: "#1a1a2e" },
+  orderTotal: { fontSize: 12, fontWeight: "600", color: "#1a1a2e" },
   orderDate: { fontSize: 10, color: "#8888a0" },
   badge: {
     paddingHorizontal: 6,

@@ -1,39 +1,13 @@
-import { View, Pressable, StyleSheet, Image, Text } from "react-native";
+import { View, Pressable, StyleSheet, Text } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { StoreSwitcher } from "@/shared/ui/store-switcher";
 import { useStores } from "../hooks/use-stores";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "../constants/colors";
-import { useGetProfile } from "@/features/settings/profile/hooks/use-profile";
 import { useGetUnreadCount } from "@/features/notifications/hooks/use-notifications";
-
-function AvatarButton({
-  avatarUrl,
-  initials,
-  onPress,
-}: {
-  avatarUrl?: string | null;
-  initials: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.avatarBtn, pressed && styles.pressed]}
-      hitSlop={8}
-    >
-      {avatarUrl ? (
-        <Image source={{ uri: avatarUrl }} style={styles.avatar} />
-      ) : (
-        <View style={styles.avatarPlaceholder}>
-          <Text style={styles.avatarInitials}>{initials}</Text>
-        </View>
-      )}
-    </Pressable>
-  );
-}
+import { useContentWidth } from "@/shared/ui/content-container";
 
 type HeaderProps = {
   title?: string;
@@ -41,23 +15,13 @@ type HeaderProps = {
 };
 
 export function Header({ transparent }: HeaderProps) {
+  const navigation = useNavigation("/(drawer)");
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { stores } = useStores();
   const insets = useSafeAreaInsets();
-  const { data: profile } = useGetProfile();
   const { data: unreadData } = useGetUnreadCount();
   const unreadCount = unreadData?.count ?? 0;
-
-  const initials = profile
-    ? `${profile.first_name?.[0] ?? ""}${profile.last_name?.[0] ?? ""}`.toUpperCase() ||
-      profile.email?.[0]?.toUpperCase() ||
-      "?"
-    : "?";
-
-  // React Query cache invalidation on profile save already refetches
-  // the profile — new avatar URL comes back automatically, no extra
-  // cache-busting needed since the URL itself changes on each upload.
-  const avatarUrl = profile?.avatar ?? null;
+  const contentWidth = useContentWidth();
 
   return (
     <View
@@ -67,35 +31,53 @@ export function Header({ transparent }: HeaderProps) {
         transparent && styles.headerTransparent,
       ]}
     >
-      {/* Left — store switcher */}
-      <StoreSwitcher
-        stores={stores}
-        value={activeStoreId}
-        onChange={setActiveStoreId}
-      />
+      {/* Capped row so the hamburger/search/bell line up with the content
+          column on tablets, instead of hugging the true screen edges. */}
+      <View style={[styles.headerRow, contentWidth]}>
+        {/* Left — hamburger + store switcher */}
+        <View style={styles.left}>
+          <Pressable
+            style={styles.iconBtn}
+            hitSlop={8}
+            onPress={() => (navigation as any).openDrawer()}
+          >
+            <Feather name="menu" size={24} color={Colors.foreground} />
+          </Pressable>
 
-      {/* Right — avatar + notifications */}
-      <View style={styles.right}>
-        <Pressable
-          onPress={() => router.push("/(screens)/notifications" as any)}
-        >
-          <View>
-            <Feather name="bell" size={26} color={Colors.foreground} />
-            {unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {unreadCount > 99 ? "99+" : String(unreadCount)}
-                </Text>
-              </View>
-            )}
-          </View>
-        </Pressable>
+          <StoreSwitcher
+            stores={stores}
+            value={activeStoreId}
+            onChange={setActiveStoreId}
+          />
+        </View>
 
-        <AvatarButton
-          avatarUrl={avatarUrl}
-          initials={initials}
-          onPress={() => router.push("/(screens)/settings/profile" as any)}
-        />
+        {/* Right — search + notifications */}
+        <View style={styles.right}>
+          <Pressable
+            style={styles.iconBtn}
+            hitSlop={8}
+            onPress={() => router.push("/(screens)/search" as any)}
+          >
+            <Feather name="search" size={22} color={Colors.foreground} />
+          </Pressable>
+
+          <Pressable
+            style={styles.iconBtn}
+            hitSlop={8}
+            onPress={() => router.push("/(screens)/notifications" as any)}
+          >
+            <View>
+              <Feather name="bell" size={22} color={Colors.foreground} />
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {unreadCount > 99 ? "99+" : String(unreadCount)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -103,10 +85,6 @@ export function Header({ transparent }: HeaderProps) {
 
 const styles = StyleSheet.create({
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
     paddingVertical: 12,
     backgroundColor: Colors.card,
     borderBottomWidth: 1,
@@ -116,46 +94,29 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
     borderBottomWidth: 0,
   },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingLeft: 8,
+    paddingRight: 16,
+  },
+  left: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   right: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    // Stays pinned right even when StoreSwitcher renders nothing (single
-    // store) — space-between alone would pull it to the left edge.
+    gap: 4,
     marginLeft: "auto",
   },
-  pressed: { opacity: 0.7 },
   iconBtn: {
     width: 36,
     height: 36,
     alignItems: "center",
     justifyContent: "center",
-  },
-  avatarBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    overflow: "hidden",
-  },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-  },
-  avatarPlaceholder: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  avatarInitials: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: Colors.primary,
   },
   badge: {
     position: "absolute",

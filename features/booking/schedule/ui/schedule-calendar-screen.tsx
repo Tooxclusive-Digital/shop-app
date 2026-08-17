@@ -1,0 +1,330 @@
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  FlatList,
+  useWindowDimensions,
+  type ViewToken,
+} from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Feather } from "@expo/vector-icons";
+import { addMonths, startOfMonth, format } from "date-fns";
+import { Colors } from "@/shared/constants/colors";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { DropdownButton } from "@/shared/ui/dropdown-button";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { useResources } from "@/features/booking/resources/hooks/use-resources";
+import {
+  useWeeklyHours,
+  useDateOverrides,
+} from "@/features/booking/resources/hooks/use-availability";
+import type {
+  WeeklyHoursSlot,
+  DateOverride,
+} from "@/features/booking/resources/types/resource.type";
+import { useScheduleEvents } from "../hooks/use-schedule-events";
+import { MonthGrid, monthCellSize, monthGridHeight } from "./month-grid";
+import { DayDetailSheet } from "./day-detail-sheet";
+import { ManageBookingSheet } from "./manage-booking-sheet";
+import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
+import { useAppointment } from "@/features/booking/appointments/hooks/use-appointments";
+import { EmptyState } from "@/shared/ui/empty-state";
+import PlantIllustration from "@/assets/illustrations/plant.svg";
+
+// Continuous month-list, like iOS Calendar's month view, instead of a
+// single grid with prev/next buttons — a fixed 27-month window (13 back,
+// 13 forward from today) rather than true infinite loading, since that
+// covers realistic booking-lookback/lookahead use without the extra
+// complexity of dynamically growing the list as the user nears either
+// edge.
+const MONTHS_BEFORE = 13;
+const MONTHS_AFTER = 13;
+const TODAY_MONTH = startOfMonth(new Date());
+
+function buildMonthWindow() {
+  const months: Date[] = [];
+  for (let i = -MONTHS_BEFORE; i <= MONTHS_AFTER; i++) {
+    months.push(addMonths(TODAY_MONTH, i));
+  }
+  return months;
+}
+const MONTH_WINDOW = buildMonthWindow();
+const MONTH_GAP_HEIGHT = 20;
+
+// Every month shows weekday labels (see renderItem below), so this is a
+// fixed calculation per month — computed once at module scope since
+// MONTH_WINDOW never changes at runtime, giving FlatList's getItemLayout
+// exact offsets without re-deriving them on every render.
+const ITEM_LAYOUTS = (() => {
+  let offset = 0;
+  return MONTH_WINDOW.map((month) => {
+    const length = monthGridHeight(month, true);
+    const layout = { length, offset, index: 0 };
+    offset += length + MONTH_GAP_HEIGHT;
+    return layout;
+  }).map((layout, index) => ({ ...layout, index }));
+})();
+
+const EMPTY_SLOTS: WeeklyHoursSlot[] = [];
+const EMPTY_OVERRIDES: DateOverride[] = [];
+
+export function ScheduleCalendarScreen() {
+  const contentWidth = useContentWidth();
+  const { width: windowWidth } = useWindowDimensions();
+  const containerWidth = Math.min(windowWidth, 720);
+  const { cellSize, rowWidth } = monthCellSize(containerWidth);
+
+  const [visibleMonth, setVisibleMonth] = useState(TODAY_MONTH);
+  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(
+    null,
+  );
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [dayDetailOpen, setDayDetailOpen] = useState(false);
+  const [viewingAppointmentId, setViewingAppointmentId] = useState<
+    string | null
+  >(null);
+  const [manageOpen, setManageOpen] = useState(false);
+
+  const { data: resources = [], isLoading: resourcesLoading } =
+    useResources();
+
+  const activeResourceId =
+    selectedResourceId ?? (resources.length > 0 ? resources[0].id : null);
+
+  // Stable empty-array fallbacks (module-level, not a fresh [] literal
+  // per render) so MonthGrid's React.memo isn't defeated while these
+  // queries are still loading.
+  const { data: weeklyHours = EMPTY_SLOTS } = useWeeklyHours(activeResourceId);
+  const { data: overrides = EMPTY_OVERRIDES } =
+    useDateOverrides(activeResourceId);
+
+  // Events are fetched for a window around the visible month rather than
+  // per-month or for the whole 27-month list — a moving ±1 month range
+  // keeps the query cheap while still covering adjacent months the user
+  // is likely to scroll into next, without refetching on every frame of
+  // scroll.
+  const range = useMemo(() => {
+    const from = addMonths(visibleMonth, -1);
+    const to = addMonths(visibleMonth, 2);
+    return {
+      from: format(from, "yyyy-MM-dd"),
+      to: format(to, "yyyy-MM-dd'T'23:59:59"),
+    };
+  }, [visibleMonth]);
+
+  const { events, isLoading: eventsLoading } = useScheduleEvents(range);
+
+  const { data: viewingAppointment = null } = useAppointment(
+    viewingAppointmentId,
+  );
+
+  const openDay = useCallback((date: Date) => {
+    setSelectedDate(date);
+    setDayDetailOpen(true);
+  }, []);
+
+  const onEventPress = useCallback((appointmentId: string) => {
+    setViewingAppointmentId(appointmentId);
+  }, []);
+
+  // Tracks whichever month is most visible in the viewport so the header
+  // label and event-fetch window follow scroll position instead of a
+  // button-driven "current month" state.
+  const onViewableItemsChanged = useCallback(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      const first = viewableItems[0]?.item as Date | undefined;
+      if (first) setVisibleMonth(startOfMonth(first));
+    },
+    [],
+  );
+
+  const viewabilityConfig = useMemo(
+    () => ({ itemVisiblePercentThreshold: 40 }),
+    [],
+  );
+
+  const listRef = useRef<FlatList<Date>>(null);
+  const goToToday = () => {
+    const index = MONTH_WINDOW.findIndex(
+      (m) => m.getTime() === TODAY_MONTH.getTime(),
+    );
+    if (index >= 0) listRef.current?.scrollToIndex({ index, animated: true });
+  };
+
+  if (!resourcesLoading && resources.length === 0) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <View style={[styles.contentColumn, contentWidth]}>
+          <WashHeader title="Schedule" />
+          <EmptyState
+            illustration={PlantIllustration}
+            title="No staff yet"
+            description="Add a staff member before managing their schedule."
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title="Schedule"
+          right={
+            <Pressable
+              style={styles.manageBtn}
+              onPress={() => setManageOpen(true)}
+              hitSlop={8}
+            >
+              <Feather name="settings" size={18} color={Colors.foreground} />
+            </Pressable>
+          }
+        />
+
+        <View style={styles.toolbar}>
+          {resources.length > 1 ? (
+            <DropdownButton
+              label="Staff"
+              value={activeResourceId ?? ""}
+              options={resources.map((r) => ({ label: r.name, value: r.id }))}
+              onChange={setSelectedResourceId}
+              icon="user"
+            />
+          ) : (
+            <Text style={styles.resourceName}>
+              {resources[0]?.name ?? ""}
+            </Text>
+          )}
+
+          <View style={styles.monthHeader}>
+            <Text style={styles.monthHeaderLabel}>
+              {format(visibleMonth, "MMMM yyyy")}
+            </Text>
+            <Pressable
+              onPress={goToToday}
+              hitSlop={8}
+              style={styles.todayBtn}
+            >
+              <Text style={styles.todayBtnText}>Today</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <FlatList
+          ref={listRef}
+          data={MONTH_WINDOW}
+          keyExtractor={(m) => format(m, "yyyy-MM")}
+          initialScrollIndex={MONTHS_BEFORE}
+          getItemLayout={(_, index) => ITEM_LAYOUTS[index]}
+          // getItemLayout above should make this unreachable in normal
+          // operation, but kept as a safety net in case actual rendered
+          // heights ever drift from monthGridHeight's estimate (e.g. a
+          // future style change to MonthGrid not mirrored there).
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              listRef.current?.scrollToIndex({
+                index: info.index,
+                animated: false,
+              });
+            }, 100);
+          }}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={viewabilityConfig}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.listContent}
+          renderItem={({ item }) => (
+            <MonthGrid
+              month={item}
+              cellSize={cellSize}
+              rowWidth={rowWidth}
+              showWeekdayLabels
+              events={events}
+              weeklyHours={weeklyHours}
+              overrides={overrides}
+              onDayPress={openDay}
+              onEventPress={onEventPress}
+            />
+          )}
+          ItemSeparatorComponent={() => <View style={styles.monthGap} />}
+        />
+
+        {eventsLoading && (
+          <Text style={styles.loadingText}>Loading appointments…</Text>
+        )}
+      </View>
+
+      <DayDetailSheet
+        open={dayDetailOpen}
+        onClose={() => {
+          setDayDetailOpen(false);
+          setSelectedDate(null);
+        }}
+        date={selectedDate}
+        resourceId={activeResourceId}
+        weeklyHours={weeklyHours}
+        events={events}
+        onViewEvent={(appointmentId) => setViewingAppointmentId(appointmentId)}
+      />
+
+      <AppointmentDetailSheet
+        open={!!viewingAppointmentId}
+        onClose={() => setViewingAppointmentId(null)}
+        appointment={viewingAppointment}
+      />
+
+      <ManageBookingSheet
+        open={manageOpen}
+        onClose={() => setManageOpen(false)}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  manageBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  toolbar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    gap: 8,
+  },
+  resourceName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  monthHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  monthHeaderLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
+  todayBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    backgroundColor: Colors.muted,
+  },
+  todayBtnText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
+  listContent: { paddingTop: 8, paddingBottom: 24 },
+  monthGap: { height: MONTH_GAP_HEIGHT },
+  loadingText: {
+    textAlign: "center",
+    fontSize: 12,
+    color: Colors.foregroundMuted,
+    marginTop: 10,
+  },
+});

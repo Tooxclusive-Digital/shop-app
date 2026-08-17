@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sectionHeader: { paddingHorizontal: 16, gap: 2 },
-  sectionTitle: { fontSize: 14, fontWeight: "700", color: "#1a1a2e" },
+  sectionTitle: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
   sectionSubtitle: { fontSize: 12, color: "#8888a0" },
   table: {
     marginHorizontal: 12,
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tierText: { fontSize: 11, fontWeight: "700" },
+  tierText: { fontSize: 11, fontWeight: "600" },
   barContainer: {
     flexDirection: "row",
     alignItems: "center",
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   statLabel: { fontSize: 11, color: "#8888a0", fontWeight: "500" },
-  statValue: { fontSize: 20, fontWeight: "700", color: "#1a1a2e" },
+  statValue: { fontSize: 20, fontWeight: "600", color: "#1a1a2e" },
   empty: { paddingHorizontal: 16, paddingVertical: 20 },
   emptyText: { fontSize: 13, color: "#8888a0" },
   skeletonRow: { height: 44, backgroundColor: "#f4f4f8", borderRadius: 10 },

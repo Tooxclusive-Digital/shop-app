@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flex: 1, marginRight: 12 },
   backBtn: { padding: 4 },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   subtitle: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   body: { padding: 16, gap: 0 },
   descBox: {
@@ -258,10 +258,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  descText: { flex: 1, fontSize: 12, color: Colors.foreground, lineHeight: 18 },
+  descText: { flex: 1, fontSize: 14, color: Colors.foreground, lineHeight: 18 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,

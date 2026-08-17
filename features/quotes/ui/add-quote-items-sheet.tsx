@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   searchWrap: {
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -414,12 +414,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   stockBadgeOut: { backgroundColor: Colors.errorLight },
-  stockBadgeText: { fontSize: 10, fontWeight: "700", color: Colors.paidText },
+  stockBadgeText: { fontSize: 10, fontWeight: "600", color: Colors.paidText },
   stockBadgeTextOut: { color: Colors.error },
   gridInfo: { padding: 10, gap: 2 },
   gridProductName: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
   },
   gridVariantTitle: { fontSize: 12, color: Colors.placeholder },
@@ -455,14 +455,14 @@ const styles = StyleSheet.create({
   },
   listThumbImage: { width: "100%", height: "100%" },
   variantInfo: { flex: 1 },
-  variantName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder },
   variantStock: { fontSize: 11, color: Colors.placeholder },
 
   // ── Shared ──
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 8,
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  qtyName: { flex: 1, fontSize: 13, color: Colors.foreground },
+  qtyName: { flex: 1, fontSize: 14, color: Colors.foreground },
   qtyInput: {
     width: 60,
     height: 36,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 4,
   },
-  selectedLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  selectedLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   selectedQty: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   errorBox: {
     backgroundColor: Colors.errorLight,

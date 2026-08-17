@@ -49,7 +49,12 @@ export function useCreateTax() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["taxes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["taxes"] });
+      // "tax_review" onboarding task — invalidate so the checklist
+      // reflects any tax action immediately instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -65,7 +70,12 @@ export function useUpdateTax() {
       const res = await axios.patch(`/api/taxes/${id}`, body);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["taxes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["taxes"] });
+      // "tax_review" onboarding task — invalidate so the checklist
+      // reflects any tax action immediately instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -78,7 +88,12 @@ export function useDeactivateTax() {
       const res = await axios.delete(`/api/taxes/${id}`);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["taxes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["taxes"] });
+      // "tax_review" onboarding task — invalidate so the checklist
+      // reflects any tax action immediately instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -91,6 +106,11 @@ export function useSetDefaultTax() {
       const res = await axios.post(`/api/taxes/${id}/default`);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["taxes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["taxes"] });
+      // "tax_review" onboarding task — invalidate so the checklist
+      // reflects any tax action immediately instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }

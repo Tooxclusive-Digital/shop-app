@@ -1,6 +1,5 @@
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { fmtCompactMajor } from "@/shared/utils/format-naira";
 import { CommerceGrossSalesCards } from "../types/commerce-analytics.type";
 
 type Delta = {
@@ -135,11 +134,11 @@ const styles = StyleSheet.create({
   },
   cardValue: {
     fontSize: 17,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   deltaRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  deltaText: { fontSize: 10, fontWeight: "700" },
+  deltaText: { fontSize: 10, fontWeight: "600" },
   neutral: { fontSize: 10, color: "#8888a0" },
   skeleton: {
     width: 140,

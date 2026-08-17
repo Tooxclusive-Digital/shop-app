@@ -10,7 +10,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -20,14 +20,17 @@ import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { TopCropImage } from "@/shared/ui/top-crop-image";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
   useGetProduct,
   useDeleteProduct,
-  useUpdateProductStatus,
+  useUpdateProductChannels,
 } from "../hooks/use-products";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
 import { STATUS_LABEL } from "../types/product.type";
-import type { ProductStatus } from "../types/product.type";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { Toggle } from "@/shared/ui/toggle";
+import { ProductActionsMenuSheet } from "./product-actions-menu-sheet";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -40,21 +43,18 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
-  { value: "draft", label: "Draft" },
-  { value: "active", label: "Published" },
-  { value: "archived", label: "Archived" },
-];
-
 type Props = { productId: string };
 
 export function ProductDetailScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
+  const { money } = useFormatMoney();
   const { data: product, isLoading, refetch } = useGetProduct(productId);
   const deleteMutation = useDeleteProduct();
   const { permissions } = useAuthPermissions();
   const { canUpdate, canDelete } = useProductPermissions(permissions);
-  const statusMutation = useUpdateProductStatus(productId);
+  const { activeStoreId } = useStoreScope();
+  const channelsMutation = useUpdateProductChannels(productId);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -78,19 +78,17 @@ export function ProductDetailScreen({ productId }: Props) {
     );
   };
 
-  const handleStatusChange = (newStatus: ProductStatus) => {
-    if (newStatus === product?.status) return;
-    Alert.alert(
-      "Change status",
-      `Set product to "${STATUS_LABEL[newStatus]}"?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Confirm",
-          onPress: () => statusMutation.mutate(newStatus),
-        },
-      ],
-    );
+  const channels = product?.channels ?? ["storefront", "pos"];
+  const toggleChannel = (channel: "storefront" | "pos", enabled: boolean) => {
+    if (!product || !activeStoreId) return;
+    const next = enabled
+      ? [...new Set([...channels, channel])]
+      : channels.filter((c) => c !== channel);
+    channelsMutation.mutate({
+      storeId: activeStoreId,
+      name: product.name,
+      channels: next as ("storefront" | "pos")[],
+    });
   };
 
   if (isLoading) {
@@ -137,223 +135,232 @@ export function ProductDetailScreen({ productId }: Props) {
   const imageUrl =
     product.images?.[product.defaultImageIndex ?? 0]?.url ?? product.imageUrl;
 
+  const moreMenuItems: {
+    label: string;
+    icon: keyof typeof Feather.glyphMap;
+    destructive?: boolean;
+    onPress: () => void;
+  }[] = [];
+  if (canUpdate) {
+    moreMenuItems.push({
+      label: "Edit Product",
+      icon: "edit-2",
+      onPress: () => router.push(`/(screens)/products/${productId}/edit` as any),
+    });
+  }
+  if (!isSimple && canUpdate) {
+    moreMenuItems.push({
+      label: "Options & Variants",
+      icon: "git-branch",
+      onPress: () =>
+        router.push(`/(screens)/products/${productId}/variants` as any),
+    });
+  }
+  if (canDelete) {
+    moreMenuItems.push({
+      label: "Delete Product",
+      icon: "trash-2",
+      destructive: true,
+      onPress: handleDelete,
+    });
+  }
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: Colors.background }}
       edges={["top"]}
     >
       <HeaderWash />
-      <WashHeader
-        title={product.name}
-        right={
-          <Pressable
-            style={styles.roundBackBtn}
-            onPress={() =>
-              Alert.alert(product.name, "Choose an action", [
-                ...(canUpdate
-                  ? [
-                      {
-                        text: "Edit Product",
-                        onPress: () =>
-                          router.push(
-                            `/(screens)/products/${productId}/edit` as any,
-                          ),
-                      },
-                    ]
-                  : []),
-                ...(!isSimple && canUpdate
-                  ? [
-                      {
-                        text: "Options & Variants",
-                        onPress: () =>
-                          router.push(
-                            `/(screens)/products/${productId}/variants` as any,
-                          ),
-                      },
-                    ]
-                  : []),
-                ...(canDelete
-                  ? [
-                      {
-                        text: "Delete Product",
-                        style: "destructive" as const,
-                        onPress: handleDelete,
-                      },
-                    ]
-                  : []),
-                { text: "Cancel", style: "cancel" as const },
-              ])
-            }
-          >
-            <Feather
-              name="more-horizontal"
-              size={20}
-              color={Colors.foreground}
+      {/* Capped column: title bar + cover image + content share one width;
+          wash stays full-bleed. */}
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={product.name}
+          right={
+            <Pressable
+              style={styles.roundBackBtn}
+              onPress={() => setMoreMenuOpen(true)}
+            >
+              <Feather
+                name="more-horizontal"
+                size={20}
+                color={Colors.foreground}
+              />
+            </Pressable>
+          }
+        />
+
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={false}
+              onRefresh={onRefresh}
+              tintColor={Colors.primary}
             />
-          </Pressable>
-        }
-      />
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={false}
-            onRefresh={onRefresh}
-            tintColor={Colors.primary}
-          />
-        }
-      >
-        {/* Cover image */}
-        {imageUrl ? (
-          <TopCropImage
-            source={{ uri: imageUrl }}
-            height={220}
-            borderRadius={12}
-          />
-        ) : null}
-
-        {/* Status quick change */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Status</Text>
-          <View style={styles.statusRow}>
-            {STATUS_OPTIONS.map((s) => {
-              const isActive = product.status === s.value;
-              return (
-                <Pressable
-                  key={s.value}
-                  style={[styles.statusBtn, isActive && styles.statusBtnActive]}
-                  onPress={() => handleStatusChange(s.value)}
-                  disabled={statusMutation.isPending}
-                >
-                  {statusMutation.isPending && !isActive ? null : (
-                    <Text
-                      style={[
-                        styles.statusBtnText,
-                        isActive && styles.statusBtnTextActive,
-                      ]}
-                    >
-                      {s.label}
-                    </Text>
-                  )}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Details */}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Details</Text>
-          <InfoRow label="Type" value={isSimple ? "Simple" : "Variable"} />
-          <View style={styles.divider} />
-          <InfoRow
-            label="Status"
-            value={STATUS_LABEL[product.status] ?? product.status}
-          />
-          {product.moq ? (
-            <>
-              <View style={styles.divider} />
-              <InfoRow label="MOQ" value={String(product.moq)} />
-            </>
+          }
+        >
+          {/* Cover image */}
+          {imageUrl ? (
+            <TopCropImage
+              source={{ uri: imageUrl }}
+              height={220}
+              borderRadius={12}
+            />
           ) : null}
-          {product.seoTitle ? (
-            <>
-              <View style={styles.divider} />
-              <InfoRow label="SEO Title" value={product.seoTitle} />
-            </>
-          ) : null}
-        </View>
 
-        {/* Simple product details */}
-        {isSimple && (
+          {/* Sales channels — status is edited from the Edit screen now,
+            alongside the rest of the product's fields. */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Pricing & Inventory</Text>
-            {product.regularPrice ? (
-              <>
-                <InfoRow
-                  label="Regular Price"
-                  value={`₦${Number(product.regularPrice).toLocaleString()}`}
-                />
-                <View style={styles.divider} />
-              </>
-            ) : null}
-            {product.salePrice ? (
-              <>
-                <InfoRow
-                  label="Sale Price"
-                  value={`₦${Number(product.salePrice).toLocaleString()}`}
-                />
-                <View style={styles.divider} />
-              </>
-            ) : null}
-            {product.stockQuantity != null ? (
-              <>
-                <InfoRow label="Stock" value={String(product.stockQuantity)} />
-                <View style={styles.divider} />
-              </>
-            ) : null}
-            {product.sku ? <InfoRow label="SKU" value={product.sku} /> : null}
+            <Text style={styles.cardTitle}>Sales Channels</Text>
+            <Text style={styles.cardHint}>
+              Where this product is sellable. Turn a channel off to hide it
+              there without affecting other channels.
+            </Text>
+            <View style={styles.channelRow}>
+              <Text style={styles.channelLabel}>Online store</Text>
+              <Toggle
+                value={channels.includes("storefront")}
+                onValueChange={(v) => toggleChannel("storefront", v)}
+                disabled={channelsMutation.isPending}
+              />
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.channelRow}>
+              <Text style={styles.channelLabel}>POS</Text>
+              <Toggle
+                value={channels.includes("pos")}
+                onValueChange={(v) => toggleChannel("pos", v)}
+                disabled={channelsMutation.isPending}
+              />
+            </View>
           </View>
-        )}
 
-        {/* Action buttons — Edit and Delete sit side by side. Labels are
+          {/* Details */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Details</Text>
+            <InfoRow label="Type" value={isSimple ? "Simple" : "Variable"} />
+            <View style={styles.divider} />
+            <InfoRow
+              label="Status"
+              value={STATUS_LABEL[product.status] ?? product.status}
+            />
+            {product.moq ? (
+              <>
+                <View style={styles.divider} />
+                <InfoRow label="MOQ" value={String(product.moq)} />
+              </>
+            ) : null}
+            {product.seoTitle ? (
+              <>
+                <View style={styles.divider} />
+                <InfoRow label="SEO Title" value={product.seoTitle} />
+              </>
+            ) : null}
+          </View>
+
+          {/* Simple product details */}
+          {isSimple && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Pricing & Inventory</Text>
+              {product.regularPrice ? (
+                <>
+                  <InfoRow
+                    label="Regular Price"
+                    value={money(product.regularPrice)}
+                  />
+                  <View style={styles.divider} />
+                </>
+              ) : null}
+              {product.salePrice ? (
+                <>
+                  <InfoRow
+                    label="Sale Price"
+                    value={money(product.salePrice)}
+                  />
+                  <View style={styles.divider} />
+                </>
+              ) : null}
+              {product.stockQuantity != null ? (
+                <>
+                  <InfoRow
+                    label="Stock"
+                    value={String(product.stockQuantity)}
+                  />
+                  <View style={styles.divider} />
+                </>
+              ) : null}
+              {product.sku ? <InfoRow label="SKU" value={product.sku} /> : null}
+            </View>
+          )}
+
+          {/* Action buttons — Edit and Delete sit side by side. Labels are
             short so a variable product (Edit + Variants + Delete) still fits
             three across without truncating. */}
-        <View style={styles.actions}>
-          {canUpdate && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.editBtn,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={() =>
-                router.push(`/(screens)/products/${productId}/edit` as any)
-              }
-            >
-              <Feather name="edit-2" size={18} color="#fff" />
-              <Text style={styles.editBtnText}>Edit</Text>
-            </Pressable>
-          )}
+          <View style={styles.actions}>
+            {canUpdate && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.editBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={() =>
+                  router.push(`/(screens)/products/${productId}/edit` as any)
+                }
+              >
+                <Feather name="edit-2" size={18} color="#fff" />
+                <Text style={styles.editBtnText}>Edit</Text>
+              </Pressable>
+            )}
 
-          {!isSimple && canUpdate && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.variantsBtn,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={() =>
-                router.push(`/(screens)/products/${productId}/variants` as any)
-              }
-            >
-              <Feather name="git-branch" size={18} color={Colors.primary} />
-              <Text style={styles.variantsBtnText}>Variants</Text>
-            </Pressable>
-          )}
+            {!isSimple && canUpdate && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.variantsBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={() =>
+                  router.push(
+                    `/(screens)/products/${productId}/variants` as any,
+                  )
+                }
+              >
+                <Feather name="git-branch" size={18} color={Colors.primary} />
+                <Text style={styles.variantsBtnText}>Variants</Text>
+              </Pressable>
+            )}
 
-          {canDelete && (
-            <Pressable
-              style={({ pressed }) => [
-                styles.deleteBtn,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={handleDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? (
-                <ActivityIndicator size="small" color={Colors.error} />
-              ) : (
-                <Feather name="trash-2" size={18} color={Colors.error} />
-              )}
-              <Text style={styles.deleteBtnText}>Delete</Text>
-            </Pressable>
-          )}
-        </View>
+            {canDelete && (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.deleteBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={handleDelete}
+                disabled={deleteMutation.isPending}
+              >
+                {deleteMutation.isPending ? (
+                  <ActivityIndicator size="small" color={Colors.error} />
+                ) : (
+                  <Feather name="trash-2" size={18} color={Colors.error} />
+                )}
+                <Text style={styles.deleteBtnText}>Delete</Text>
+              </Pressable>
+            )}
+          </View>
 
-        <View style={{ height: 40 }} />
-      </ScrollView>
+          <View style={{ height: 40 }} />
+        </ScrollView>
+
+        <ProductActionsMenuSheet
+          open={moreMenuOpen}
+          onClose={() => setMoreMenuOpen(false)}
+          title={product.name}
+          items={moreMenuItems}
+        />
+      </View>
     </SafeAreaView>
   );
 }
@@ -368,7 +375,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   backBtn: {
     paddingHorizontal: 20,
     paddingVertical: 10,
@@ -385,8 +392,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitle: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
   },
@@ -398,28 +405,26 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 13, color: Colors.placeholder },
   infoValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
     textAlign: "right",
   },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
-  statusRow: { flexDirection: "row", gap: 8 },
-  statusBtn: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
+  cardHint: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: -4,
+  },
+  channelRow: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 4,
   },
-  statusBtnActive: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary,
-  },
-  statusBtnText: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
-  statusBtnTextActive: { fontWeight: "700", color: "#ffffff" },
+  channelLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   roundBackBtn: {
     width: 38,
     height: 38,

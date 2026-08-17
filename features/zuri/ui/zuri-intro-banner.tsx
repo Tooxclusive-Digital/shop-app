@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   subtitle: {
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.primary,
   },
   avatar: {

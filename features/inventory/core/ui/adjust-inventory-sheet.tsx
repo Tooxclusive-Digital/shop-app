@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   headerLeft: { flex: 1, marginRight: 12 },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   subtitle: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   body: { padding: 16 },
   stockSummary: {
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   },
   stockItem: { flex: 1, alignItems: "center", gap: 4 },
   stockLabel: { fontSize: 11, color: Colors.placeholder, fontWeight: "600" },
-  stockValue: { fontSize: 20, fontWeight: "700", color: Colors.foreground },
+  stockValue: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   stockDivider: {
     width: 1,
     backgroundColor: Colors.border,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   lowStockText: { fontSize: 12, fontWeight: "600", color: Colors.warning },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   previewLabel: { fontSize: 13, color: Colors.placeholder },
-  previewValue: { fontSize: 18, fontWeight: "700" },
+  previewValue: { fontSize: 18, fontWeight: "600" },
   errorBox: {
     marginTop: 12,
     backgroundColor: Colors.errorLight,

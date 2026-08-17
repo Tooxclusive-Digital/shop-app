@@ -10,6 +10,7 @@ import { Redirect, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { View } from "react-native";
 import "react-native-reanimated";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -21,6 +22,7 @@ import { StoreScopeProvider } from "@/shared/providers/store-scope-provider";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
+import { ScreenErrorBoundary } from "@/shared/ui/screen-error-boundary";
 import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
 // Importing this starts the connectivity poller that drives React Query's
 // onlineManager as a module-level side effect (see the file for why) —
@@ -117,7 +119,14 @@ export default function RootLayout() {
     }
   }, [status]);
 
-  if (!fontsReady || status === "loading") return null;
+  // Never return null here — an empty root render has no background, so
+  // on a cold relaunch the frame between the native splash hiding and
+  // the first real frame shows whatever's behind the app (black) instead
+  // of a continuous white screen. Match the splash screen's own
+  // backgroundColor (app.json) so the transition is invisible.
+  if (!fontsReady || status === "loading") {
+    return <View style={{ flex: 1, backgroundColor: "#ffffff" }} />;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -134,18 +143,17 @@ export default function RootLayout() {
           <StoreScopeProvider>
             <PushNotificationsBridge />
             <OfflineBanner />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="(screens)" />
-              <Stack.Screen name="(auth)" />
-            </Stack>
+            <ScreenErrorBoundary>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(drawer)" />
+                <Stack.Screen name="(screens)" />
+                <Stack.Screen name="(auth)" />
+              </Stack>
+            </ScreenErrorBoundary>
             {status === "unauthenticated" && (
               <Redirect href="/(auth)/welcome" />
             )}
-            {status === "token_expired" && (
-              <Redirect href="/(auth)/biometric" />
-            )}
-            {status === "authenticated" && <Redirect href="/(tabs)" />}
+            {status === "authenticated" && <Redirect href="/(drawer)/(tabs)" />}
             {status === "authenticated" && <SubscriptionGate />}
           </StoreScopeProvider>
         </PersistQueryClientProvider>

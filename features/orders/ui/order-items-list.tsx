@@ -11,9 +11,15 @@ import {
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
-import { useUpdateOrderItem, useRemoveOrderItem } from "../hooks/use-orders";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import {
+  useUpdateOrderItem,
+  useRemoveOrderItem,
+  useUpdateOrderCustomItem,
+  useRemoveOrderCustomItem,
+} from "../hooks/use-orders";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { EditItemPriceSheet } from "./edit-item-price-sheet";
+import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -26,10 +32,23 @@ type Props = {
 };
 
 export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
+  const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
   const removeItem = useRemoveOrderItem();
+  const updateCustomItem = useUpdateOrderCustomItem();
+  const removeCustomItem = useRemoveOrderCustomItem();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [editPriceItem, setEditPriceItem] = useState<OrderItem | null>(null);
+  const [customItemSheet, setCustomItemSheet] = useState<
+    | {
+        itemId: string;
+        name: string;
+        unitPrice: string | number;
+        quantity: number;
+      }
+    | null
+    | "new"
+  >(null);
   const [editingQty, setEditingQty] = useState<{
     id: string;
     value: string;
@@ -39,11 +58,19 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
     if (newQty <= 0) return;
     setPendingId(item.id);
     try {
-      await updateItem.mutateAsync({
-        orderId,
-        itemId: item.id,
-        quantity: newQty,
-      });
+      if (item.isCustom) {
+        await updateCustomItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity: newQty,
+        });
+      } else {
+        await updateItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity: newQty,
+        });
+      }
     } catch (e: any) {
       Alert.alert("Error", e.message);
     } finally {
@@ -60,13 +87,15 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
   };
 
   const handleRemove = (item: OrderItem) => {
+    const removeMutation = item.isCustom ? removeCustomItem : removeItem;
+
     if (Platform.OS === "web") {
       const confirmed = window.confirm(
         `Remove "${item.name}" from this order?`,
       );
       if (!confirmed) return;
       setPendingId(item.id);
-      removeItem
+      removeMutation
         .mutateAsync({ orderId, itemId: item.id })
         .catch((e: any) => window.alert(getApiErrorMessage(e) ?? "Could not remove item — please try again."))
         .finally(() => setPendingId(null));
@@ -84,7 +113,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
           onPress: async () => {
             setPendingId(item.id);
             try {
-              await removeItem.mutateAsync({ orderId, itemId: item.id });
+              await removeMutation.mutateAsync({ orderId, itemId: item.id });
             } catch (e: any) {
               Alert.alert("Error", e.message);
             } finally {
@@ -123,6 +152,9 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
               <View style={styles.nameRow}>
                 <Text style={styles.itemName} numberOfLines={2}>
                   {item.name}
+                  {item.isCustom && (
+                    <Text style={styles.customBadge}> · Custom</Text>
+                  )}
                 </Text>
               </View>
 
@@ -130,16 +162,28 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
 
               <View style={styles.priceRow}>
                 <Pressable
-                  onPress={() => !isLocked && setEditPriceItem(item)}
+                  onPress={() => {
+                    if (isLocked) return;
+                    if (item.isCustom) {
+                      setCustomItemSheet({
+                        itemId: item.id,
+                        name: item.name,
+                        unitPrice: item.unitPrice ?? 0,
+                        quantity: item.quantity,
+                      });
+                    } else {
+                      setEditPriceItem(item);
+                    }
+                  }}
                   disabled={isLocked}
                 >
                   <Text style={styles.unitPrice}>
-                    {formatMoneyNGN(Number(item.unitPrice ?? 0))}
+                    {money(Number(item.unitPrice ?? 0), currency)}
                     {!isLocked && <Text style={styles.editHint}> · edit</Text>}
                   </Text>
                 </Pressable>
                 <Text style={styles.lineTotal}>
-                  {formatMoneyNGN(Number(item.lineTotal ?? 0))}
+                  {money(Number(item.lineTotal ?? 0), currency)}
                 </Text>
               </View>
 
@@ -232,6 +276,16 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
           currency={currency}
         />
       )}
+
+      {customItemSheet && (
+        <OrderCustomItemSheet
+          open={!!customItemSheet}
+          onClose={() => setCustomItemSheet(null)}
+          orderId={orderId}
+          currency={currency}
+          editing={customItemSheet === "new" ? null : customItemSheet}
+        />
+      )}
     </View>
   );
 }
@@ -269,11 +323,16 @@ const styles = StyleSheet.create({
   },
   itemName: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
   itemSku: { fontSize: 11, color: Colors.placeholder },
+  customBadge: {
+    fontSize: 11,
+    fontWeight: "500",
+    color: Colors.placeholder,
+  },
   priceRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -281,7 +340,7 @@ const styles = StyleSheet.create({
   },
   unitPrice: { fontSize: 12, color: Colors.primary },
   editHint: { fontSize: 10, color: Colors.placeholder },
-  lineTotal: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  lineTotal: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   qtyRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -307,7 +366,7 @@ const styles = StyleSheet.create({
   },
   qty: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     textAlign: "center",
   },
@@ -319,7 +378,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     textAlign: "center",
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     backgroundColor: Colors.primaryLight,
     paddingHorizontal: 4,

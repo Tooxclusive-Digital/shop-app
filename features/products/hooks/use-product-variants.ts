@@ -3,9 +3,34 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import type { ProductVariant } from "../types/product.type";
 
+export type ProductGalleryImage = {
+  id: string;
+  url: string;
+  altText: string | null;
+  position: number;
+};
+
 function useEnabled() {
   const { session } = useAuthStore();
   return Boolean(session?.backendTokens?.accessToken);
+}
+
+/** The product's saved photo gallery — variants pick from here instead of
+ * uploading their own, matching the admin web picker/bulk-assign model. */
+export function useGetProductGallery(productId: string | null) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["product-gallery", productId],
+    enabled: enabled && Boolean(productId),
+    queryFn: async () => {
+      const res = await axios.get(
+        `/api/product-images/products/${productId}`,
+      );
+      return (res.data.data ?? res.data) as ProductGalleryImage[];
+    },
+  });
 }
 
 export function useGetProductVariants(productId: string | null) {
@@ -44,6 +69,11 @@ export function useUpdateVariant(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      // Stock/price on a variant changes what the product list row and
+      // single-product detail show (stock badge, price range) — without
+      // this the list kept showing stale numbers until a manual refresh.
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }
@@ -58,6 +88,31 @@ export function useDeleteVariant(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+    },
+  });
+}
+
+/** Apply one gallery photo to every variant matching a colour value in one
+ * action — same endpoint the admin web "Assign Photo to Colour" dialog
+ * uses. */
+export function useBulkAssignImage(productId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: { imageId: string; optionValue: string }) => {
+      const res = await axios.post(
+        `/api/catalog/products/${productId}/variants/bulk-assign-image`,
+        payload,
+      );
+      return (res.data.data ?? res.data) as { updatedCount: number };
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      qc.invalidateQueries({ queryKey: ["product", productId] });
+      qc.invalidateQueries({ queryKey: ["products"] });
     },
   });
 }

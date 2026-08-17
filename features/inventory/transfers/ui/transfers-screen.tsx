@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 32,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   emptySubtitle: {
     fontSize: 13,
     color: Colors.placeholder,

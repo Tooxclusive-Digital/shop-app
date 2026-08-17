@@ -24,7 +24,14 @@ export type Invoice = {
   createdAt?: string;
   updatedAt?: string;
   meta?: any;
-  customerSnapshot?: any;
+  customerSnapshot?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    taxId?: string;
+    companyName?: string;
+    address?: any;
+  } | null;
 };
 
 export type InvoiceLine = {

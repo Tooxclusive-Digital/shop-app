@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -162,12 +163,12 @@ export function CreateManualOrderSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const { session } = useAuthStore();
   const axios = useAxiosAuth();
   const { createManualOrder } = useManualOrders();
   const { data: mySubscription } = useMySubscription();
-  const isCustomPlan = mySubscription?.plan?.name === "Custom";
+  const isCustomPlan = isEnterprisePlan(mySubscription?.plan?.name);
 
   const [channel, setChannel] = useState<ChannelValue>("manual");
   const [fulfillmentModel, setFulfillmentModel] = useState<
@@ -226,7 +227,7 @@ export function CreateManualOrderSheet({
     try {
       const result = await createManualOrder.mutateAsync({
         storeId: activeStoreId,
-        currency: "NGN",
+        currency: activeStoreCurrency,
         channel,
         fulfillmentModel: isCustomPlan ? fulfillmentModel : "stock_first",
         originInventoryLocationId: locationId,
@@ -441,7 +442,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderFaint,
   },
   moreToggleText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -476,11 +477,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  sheetTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 8,
@@ -534,7 +535,7 @@ const styles = StyleSheet.create({
   },
   badgeLetter: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#fff",
   },
   modelGroup: { gap: 8 },

@@ -82,6 +82,12 @@ export function usePublishStorefront(storeId: string | null) {
       qc.invalidateQueries({
         queryKey: ["storefront", "customiser-lite", storeId],
       });
+      // The onboarding checklist's "online_store_customization" task is
+      // keyed off publish state — invalidate here (not in
+      // useSaveStorefrontDraft above) so the checklist updates as soon as
+      // the merchant actually goes live, instead of relying on its 30s
+      // staleTime or a cold app restart.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }

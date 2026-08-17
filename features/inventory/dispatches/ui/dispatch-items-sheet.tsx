@@ -9,7 +9,7 @@ import {
 import { Feather } from "@expo/vector-icons";
 import { useGetDispatch } from "../hooks/use-dispatches";
 import { Colors } from "@/shared/constants/colors";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 
 type Props = {
@@ -27,6 +27,7 @@ export function DispatchItemsSheet({
   orderNumber,
   currency,
 }: Props) {
+  const { money } = useFormatMoney();
   const { data: dispatch, isLoading } = useGetDispatch(open ? orderId : null);
 
   return (
@@ -74,9 +75,9 @@ export function DispatchItemsSheet({
                 )}
                 {dispatch.total && (
                   <Text style={styles.metaTotal}>
-                    {formatMoneyNGN(
+                    {money(
                       Number(dispatch.total),
-                      dispatch.currency ?? currency ?? "NGN",
+                      dispatch.currency ?? currency,
                     )}
                   </Text>
                 )}
@@ -119,10 +120,7 @@ export function DispatchItemsSheet({
                   <Text style={styles.itemQty}>×{item.quantity}</Text>
                   {item.unitPrice && (
                     <Text style={styles.itemPrice}>
-                      {formatMoneyNGN(
-                        Number(item.unitPrice),
-                        dispatch.currency ?? "NGN",
-                      )}
+                      {money(Number(item.unitPrice), dispatch.currency)}
                     </Text>
                   )}
                 </View>
@@ -168,7 +166,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   headerLeft: { flex: 1, marginRight: 12 },
-  title: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -189,7 +187,7 @@ const styles = StyleSheet.create({
   statusDispatchedText: { color: Colors.paidText },
   statusCancelledText: { color: Colors.cancelledText },
   metaCustomer: { fontSize: 12, color: Colors.placeholder, flex: 1 },
-  metaTotal: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
+  metaTotal: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   loadingBox: { padding: 48, alignItems: "center" },
   emptyBox: { padding: 48, alignItems: "center" },
   emptyText: { fontSize: 14, color: Colors.placeholder },
@@ -202,7 +200,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  itemName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemSku: {
     fontSize: 11,
     color: Colors.placeholder,
@@ -210,7 +208,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   itemRight: { alignItems: "flex-end", gap: 2 },
-  itemQty: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  itemQty: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemPrice: { fontSize: 11, color: Colors.placeholder },
   noteBox: {
     margin: 16,

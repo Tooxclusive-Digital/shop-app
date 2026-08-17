@@ -25,7 +25,7 @@ import { useIsTablet } from "@/shared/hooks/use-is-tablet";
  *     <HeaderWash />
  *     <View style={[styles.container, useContentWidth()]}>…content…</View>
  */
-export function useContentWidth(maxWidth = 720): StyleProp<ViewStyle> {
+export function useContentWidth(maxWidth = 750): StyleProp<ViewStyle> {
   const isTablet = useIsTablet();
   if (!isTablet) return undefined;
   return { maxWidth, width: "100%", alignSelf: "center" };

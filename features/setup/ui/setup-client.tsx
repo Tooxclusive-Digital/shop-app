@@ -26,6 +26,8 @@ import { FormError } from "@/shared/ui/form-error";
 import { Colors } from "@/shared/constants/colors";
 import { Fonts } from "@/shared/constants/fonts";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { DropdownButton } from "@/shared/ui/dropdown-button";
+import { MARKET_COUNTRIES, currencyForCountry } from "@/shared/constants/market-countries";
 
 const BASE_DOMAIN = "salescenta.com";
 const TOTAL_STEPS = 3;
@@ -66,8 +68,8 @@ const USE_CASE_OPTIONS = [
 const STEP_TITLES = [
   { title: "Set up your store", sub: "Choose a name and your store URL." },
   {
-    title: "Currencies",
-    sub: "Your base currency is NGN. Add more if you sell internationally.",
+    title: "Where you sell",
+    sub: "Choose your primary market. Add more currencies if you sell internationally.",
   },
   {
     title: "About your business",
@@ -132,6 +134,7 @@ export default function SetupClient() {
         name: "",
         slug: "",
         domain: "",
+        defaultCurrency: "NGN",
         supportedCurrencies: [],
         companySize: undefined,
         industry: "",
@@ -143,6 +146,10 @@ export default function SetupClient() {
   const watchedName = useWatch({ control, name: "name" });
   const watchedDomain = useWatch({ control, name: "domain" });
   const watchedIndustry = useWatch({ control, name: "industry" });
+  const watchedDefaultCurrency = useWatch({
+    control,
+    name: "defaultCurrency",
+  });
   const domainStatus = useDomainAvailability(watchedDomain ?? "");
 
   useEffect(() => {
@@ -151,6 +158,22 @@ export default function SetupClient() {
       shouldValidate: true,
     });
   }, [watchedName, setValue]);
+
+  // If the primary market changes to a currency already toggled on as an
+  // "additional" one, drop it from that list — it's redundant now.
+  useEffect(() => {
+    const current = getValues("supportedCurrencies") ?? [];
+    if (
+      !watchedDefaultCurrency ||
+      !current.includes(watchedDefaultCurrency as SupportedCurrency)
+    )
+      return;
+    setValue(
+      "supportedCurrencies",
+      current.filter((c) => c !== watchedDefaultCurrency),
+      { shouldDirty: true },
+    );
+  }, [watchedDefaultCurrency, getValues, setValue]);
 
   const next = async () => {
     if (step === 1) {
@@ -171,7 +194,7 @@ export default function SetupClient() {
       const result = await createStore.mutateAsync({
         name: values.name,
         slug: values.slug?.trim() || slugify(values.name),
-        defaultCurrency: "NGN",
+        defaultCurrency: values.defaultCurrency || "NGN",
         defaultLocale: "en-NG",
         isActive: true,
         domains: [{ domain, isPrimary: true }],
@@ -192,7 +215,7 @@ export default function SetupClient() {
         // until the next full app reload.
         await queryClient.refetchQueries({ queryKey: ["stores"] });
 
-        router.replace("/(tabs)");
+        router.replace("/(drawer)/(tabs)");
       } else {
         setSubmitError("Store created but could not confirm. Please try again.");
       }
@@ -318,28 +341,56 @@ export default function SetupClient() {
 
         {step === 2 && (
           <View style={styles.form}>
-            <View>
-              <Text style={styles.label}>Base currency</Text>
-              <View style={styles.lockedRow}>
-                <Text style={styles.lockedText}>🇳🇬 NGN — Nigerian Naira</Text>
-                <Text style={styles.lockedBadge}>Locked</Text>
-              </View>
-              <Text style={styles.helperText}>
-                All transactions settle in NGN.
-              </Text>
-            </View>
+            <Controller
+              control={control}
+              name="defaultCurrency"
+              render={({ field: { onChange, value } }) => {
+                const selectedCountry =
+                  MARKET_COUNTRIES.find((c) => c.currency === value)?.value ??
+                  "Nigeria";
+                return (
+                  <View>
+                    <Text style={styles.label}>Primary market</Text>
+                    <DropdownButton
+                      label="Select a country"
+                      value={selectedCountry}
+                      options={MARKET_COUNTRIES.map((c) => ({
+                        label: c.label,
+                        value: c.value,
+                      }))}
+                      onChange={(country) =>
+                        onChange(currencyForCountry(country))
+                      }
+                    />
+                    <Text style={styles.helperText}>
+                      {value
+                        ? `Your store's prices will be shown in ${value}.`
+                        : "This sets the currency your store's prices are shown in."}
+                    </Text>
+                  </View>
+                );
+              }}
+            />
 
             <Controller
               control={control}
               name="supportedCurrencies"
               render={({ field: { onChange, value } }) => {
-                const current = value ?? [];
+                const current = (value ?? []).filter(
+                  (c) => c !== watchedDefaultCurrency,
+                );
                 const toggle = (code: SupportedCurrency) => {
                   const next = current.includes(code)
                     ? current.filter((c) => c !== code)
                     : [...current, code];
                   onChange(next);
                 };
+                // Don't offer the primary market's own currency as an
+                // "additional" one — redundant (e.g. picking UK as primary
+                // already means GBP).
+                const options = (
+                  Object.keys(CURRENCY_META) as SupportedCurrency[]
+                ).filter((code) => code !== watchedDefaultCurrency);
                 return (
                   <View>
                     <Text style={styles.label}>Additional currencies</Text>
@@ -347,7 +398,7 @@ export default function SetupClient() {
                       Optional — for display or international sales.
                     </Text>
                     <View style={styles.currencyGrid}>
-                      {(Object.keys(CURRENCY_META) as SupportedCurrency[]).map(
+                      {options.map(
                         (code) => {
                           const meta = CURRENCY_META[code];
                           const selected = current.includes(code);
@@ -544,7 +595,7 @@ const styles = StyleSheet.create({
   },
   form: { gap: 20 },
   label: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 6,
@@ -574,19 +625,6 @@ const styles = StyleSheet.create({
   domainStatusMuted: { fontSize: 12, color: Colors.foregroundMuted },
   domainStatusOk: { fontSize: 12, color: "#16a34a", fontWeight: "600" },
   domainStatusError: { fontSize: 12, color: Colors.error, fontWeight: "600" },
-  lockedRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: Colors.background,
-  },
-  lockedText: { fontSize: 14, color: Colors.foregroundMuted },
-  lockedBadge: { fontSize: 11, color: Colors.foregroundMuted },
   helperText: {
     fontSize: 12,
     color: Colors.foregroundMuted,
@@ -611,7 +649,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryMuted,
   },
   currencyFlag: { fontSize: 22 },
-  currencyLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  currencyLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   currencySymbol: { fontSize: 11, color: Colors.foregroundMuted },
   currencyCheck: {
     position: "absolute",
@@ -640,7 +678,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     backgroundColor: Colors.primary,
   },
-  pillText: { fontSize: 13, color: Colors.foreground },
+  pillText: { fontSize: 14, color: Colors.foreground },
   pillTextSelected: { color: "#fff", fontWeight: "600" },
   stageActions: {
     flexDirection: "row",

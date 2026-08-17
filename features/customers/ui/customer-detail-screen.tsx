@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  Alert,
   RefreshControl,
 } from "react-native";
 import { useState, useCallback } from "react";
@@ -23,6 +22,7 @@ import { CustomerAddress } from "../types/admin-customer.type";
 import { AddressSheet } from "./address-sheet";
 import { format } from "date-fns";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
+import { CustomerActionsMenuSheet } from "./customer-actions-menu-sheet";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -44,6 +44,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
   const [addressSheetOpen, setAddressSheetOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<CustomerAddress | null>(
     null,
   );
@@ -62,6 +63,15 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
     : "";
   const isSubscriber = customer?.entityType === "subscriber";
 
+  const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
+  if (canUpdate) {
+    moreMenuItems.push({
+      label: "Edit Details",
+      icon: "edit-2",
+      onPress: () => setEditOpen(true),
+    });
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
@@ -75,18 +85,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
               <Pressable
                 hitSlop={8}
                 style={styles.roundBackBtn}
-                onPress={() => {
-                  Alert.alert(
-                    fullName !== "—" ? fullName : customer.email,
-                    "Choose an action",
-                    [
-                      ...(canUpdate
-                        ? [{ text: "Edit Details", onPress: () => setEditOpen(true) }]
-                        : []),
-                      { text: "Cancel", style: "cancel" as const },
-                    ],
-                  );
-                }}
+                onPress={() => setMoreMenuOpen(true)}
               >
                 <Feather
                   name="more-horizontal"
@@ -132,7 +131,11 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
             <View style={styles.profileCard}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
-                  {(customer.firstName?.[0] ?? customer.email[0]).toUpperCase()}
+                  {(
+                    customer.firstName?.[0] ??
+                    customer.email?.[0] ??
+                    "?"
+                  ).toUpperCase()}
                 </Text>
               </View>
               <Text style={styles.profileName}>{fullName}</Text>
@@ -298,6 +301,13 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
 
         {customer && (
           <>
+            <CustomerActionsMenuSheet
+              open={moreMenuOpen}
+              onClose={() => setMoreMenuOpen(false)}
+              title={fullName !== "—" ? fullName : customer.email}
+              items={moreMenuItems}
+            />
+
             <EditCustomerDetailsSheet
               open={editOpen}
               onClose={() => setEditOpen(false)}
@@ -331,7 +341,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  errorTitle: { fontSize: 16, fontWeight: "700", color: Colors.foreground },
+  errorTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,
     paddingHorizontal: 20,
@@ -369,8 +379,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Colors.border,
   },
-  avatarText: { fontSize: 24, fontWeight: "700", color: Colors.primary },
-  profileName: { fontSize: 18, fontWeight: "700", color: Colors.foreground },
+  avatarText: { fontSize: 24, fontWeight: "600", color: Colors.primary },
+  profileName: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
   profileEmail: { fontSize: 13, color: Colors.placeholder },
   statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20 },
   statusText: { fontSize: 12, fontWeight: "600" },
@@ -384,7 +394,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,
   },
@@ -395,7 +405,7 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 13, color: Colors.placeholder },
   infoValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
     color: Colors.foreground,
     flex: 1,
@@ -409,11 +419,11 @@ const styles = StyleSheet.create({
   },
   addressLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },
-  addressLine: { fontSize: 13, color: Colors.foreground },
+  addressLine: { fontSize: 14, color: Colors.foreground },
   addressBadges: { flexDirection: "row", gap: 6, marginTop: 4 },
   addrBadge: {
     paddingHorizontal: 8,

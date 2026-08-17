@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 10,
   },
-  title: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   actionButtons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   actionBtn: {
     flexDirection: "row",

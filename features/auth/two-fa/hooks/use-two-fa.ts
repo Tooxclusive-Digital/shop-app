@@ -36,7 +36,7 @@ export function useTwoFa(tempToken: string | null) {
         },
       });
 
-      router.replace("/(tabs)");
+      router.replace("/(drawer)/(tabs)");
     } catch (error: any) {
       setVerifyError(
         error?.response?.data?.error?.message ?? "Verification failed",

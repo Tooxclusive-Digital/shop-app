@@ -55,7 +55,7 @@ export function ConvertQuoteSheet({
   defaultCustomerId = null,
   onConvert,
 }: Props) {
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
 
@@ -129,7 +129,7 @@ export function ConvertQuoteSheet({
     try {
       await onConvert({
         channel,
-        currency: "NGN",
+        currency: activeStoreCurrency,
         originInventoryLocationId: locationId,
         fulfillmentModel,
         skipDraft,
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.borderFaint,
   },
   moreToggleText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -460,11 +460,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 8,

@@ -4,7 +4,8 @@ import type { OrderEvent } from "../types/order.type";
 import { FormattedDateTime } from "@/shared/utils/format-date";
 import { Colors } from "@/shared/constants/colors";
 
-function formatType(type: string) {
+export function formatType(type: string | null | undefined) {
+  if (!type) return "Update";
   return type.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -58,13 +59,13 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   eventContent: { flex: 1, gap: 2 },
-  eventType: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  eventType: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   eventStatus: {
     fontSize: 11,
     color: Colors.placeholder,
     fontFamily: "monospace",
   },
-  eventMessage: { fontSize: 12, color: Colors.foreground },
+  eventMessage: { fontSize: 14, color: Colors.foreground },
   eventDate: { fontSize: 11, color: Colors.placeholder },
   showMore: {
     fontSize: 13,

@@ -47,7 +47,13 @@ export function useCreateShippingOption() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["shipping", "options"] });
+      // Shipping setup is an onboarding task — invalidate so the
+      // checklist reflects create/update/delete/toggle immediately
+      // instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -63,7 +69,13 @@ export function useUpdateShippingOption() {
       const res = await axios.put(`/api/shipping/options/${id}`, body);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["shipping", "options"] });
+      // Shipping setup is an onboarding task — invalidate so the
+      // checklist reflects create/update/delete/toggle immediately
+      // instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -75,7 +87,13 @@ export function useDeleteShippingOption() {
     mutationFn: async (id: string): Promise<void> => {
       await axios.delete(`/api/shipping/options/${id}`);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["shipping", "options"] });
+      // Shipping setup is an onboarding task — invalidate so the
+      // checklist reflects create/update/delete/toggle immediately
+      // instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -88,6 +106,12 @@ export function useToggleShippingOption() {
       const res = await axios.patch(`/api/shipping/options/${id}/toggle`);
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["shipping", "options"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["shipping", "options"] });
+      // Shipping setup is an onboarding task — invalidate so the
+      // checklist reflects create/update/delete/toggle immediately
+      // instead of its 30s staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }

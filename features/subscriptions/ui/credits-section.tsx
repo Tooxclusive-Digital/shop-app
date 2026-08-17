@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  creditsBalance: { fontSize: 20, fontWeight: "700", color: Colors.foreground },
+  creditsBalance: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   creditsLabel: { fontSize: 12, color: Colors.placeholder },
   buyBtn: {
     flexDirection: "row",
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  bundlesTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  bundlesTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   bundlesSubtext: { fontSize: 12, color: Colors.placeholder, marginTop: -4 },
   bundlesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   bundleCard: {
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 4,
   },
-  bundleLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
-  bundlePrice: { fontSize: 16, fontWeight: "700", color: Colors.primary },
+  bundleLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  bundlePrice: { fontSize: 16, fontWeight: "600", color: Colors.primary },
   bundlePerCredit: { fontSize: 11, color: Colors.placeholder },
 });

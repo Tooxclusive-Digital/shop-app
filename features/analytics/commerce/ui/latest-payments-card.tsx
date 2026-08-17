@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet, ScrollView } from "react-native";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { LatestPaymentRow } from "../types/commerce-analytics.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
@@ -29,6 +29,7 @@ export function LatestPaymentsCard({
   rows?: LatestPaymentRow[] | null;
   isLoading?: boolean;
 }) {
+  const { fromMinor } = useFormatMoney();
   if (isLoading) {
     return (
       <ScrollView
@@ -60,7 +61,7 @@ export function LatestPaymentsCard({
             </View>
             <View style={styles.right}>
               <Text style={styles.amount}>
-                {formatMoneyNGN((p.amountMinor ?? 0) / 100)}
+                {fromMinor(p.amountMinor ?? 0)}
               </Text>
               <Text style={styles.date}>
                 {p.confirmedAt ? <FormattedDate date={p.confirmedAt} /> : "—"}
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
     marginBottom: 4,
   },
@@ -99,8 +100,8 @@ const styles = StyleSheet.create({
   },
   left: { gap: 4 },
   right: { alignItems: "flex-end", gap: 2 },
-  method: { fontSize: 11, fontWeight: "700", color: "#1a1a2e" },
-  amount: { fontSize: 13, fontWeight: "700", color: "#1a1a2e" },
+  method: { fontSize: 11, fontWeight: "600", color: "#1a1a2e" },
+  amount: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   date: { fontSize: 10, color: "#8888a0" },
   badge: { paddingHorizontal: 4, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: "600", textTransform: "capitalize" },

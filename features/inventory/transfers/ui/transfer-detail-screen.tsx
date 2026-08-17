@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 12,
   },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   routeLocationName: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   routeArrow: {
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 13, color: Colors.placeholder },
   infoValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
     color: Colors.foreground,
     flex: 1,
@@ -313,18 +313,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   itemInfo: { flex: 1 },
-  itemName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  itemName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemSku: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   itemQty: { alignItems: "center" },
   itemQtyLabel: {
     fontSize: 9,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
   },
   itemQtyValue: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 2,
   },

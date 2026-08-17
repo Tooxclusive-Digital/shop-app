@@ -46,7 +46,7 @@ export const useLogin = () => {
         },
       });
 
-      router.replace("/(tabs)");
+      router.replace("/(drawer)/(tabs)");
     } catch (err: any) {
       setError(err?.message ?? "Something went wrong. Please try again.");
     } finally {

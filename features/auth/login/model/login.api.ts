@@ -15,6 +15,15 @@ export const loginApi = {
 
     const data = await response.json();
 
+    // fetch never throws on non-2xx status, so a 429 falls through to the
+    // generic "no user/backendTokens" fallback below unless checked first —
+    // this must run before that check.
+    if (response.status === 429) {
+      return {
+        error: "Too many login attempts. Please wait a few minutes and try again.",
+      };
+    }
+
     // Mirror the same error handling your Next.js route does
     if (
       data?.message === "Invalid email or password" ||

@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   action: {
     flex: 1,
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   time: {

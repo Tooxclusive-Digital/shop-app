@@ -13,10 +13,10 @@ import { useInitiateTopup } from "../hooks/use-initiate-topup";
 import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
 import { useVerifyTopupMobile } from "../hooks/use-verify-topup-mobile";
 import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
+import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
 import { PlanCard } from "./plan-card";
 import { CreditsSection } from "./credits-section";
 import { BillingHistoryMobile } from "./billing-history-mobile";
-import { PaystackCheckoutModal } from "./paystack-checkout-modal";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { useContentWidth } from "@/shared/ui/content-container";
@@ -38,18 +38,45 @@ function BillingScreenInner() {
   const verifyTopup = useVerifyTopupMobile();
   const verifySubscription = useVerifySubscriptionMobile();
   const [buyingCredits, setBuyingCredits] = useState(false);
-  const [checkout, setCheckout] = useState<{
-    accessCode: string;
-    reference: string;
-    kind: CheckoutKind;
-  } | null>(null);
 
   const { subscription, topups = [], invoices = [] } = data ?? {};
 
+  const runCheckout = async (
+    kind: CheckoutKind,
+    reference: string,
+    authorizationUrl: string,
+  ) => {
+    // Polls verify in the background and closes the sheet itself once
+    // confirmed, since Paystack's callback_url redirect isn't reliable —
+    // on a real device, it showed its own "Payment successful" screen and
+    // never auto-redirected. The verify hooks already invalidate the
+    // billing summary — no extra refetch needed here.
+    const outcome = await openPaystackCheckout(
+      authorizationUrl,
+      reference,
+      async (ref) => {
+        try {
+          if (kind === "topup") {
+            await verifyTopup.mutateAsync(ref);
+          } else {
+            await verifySubscription.mutateAsync(ref);
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    );
+
+    if (outcome.type !== "success") return;
+  };
+
   const handleBuyCredits = async (credits: number) => {
     try {
-      const { accessCode, reference } = await initiateTopup.mutateAsync(credits);
-      setCheckout({ accessCode, reference, kind: "topup" });
+      const { reference, authorizationUrl } =
+        await initiateTopup.mutateAsync(credits);
+      await runCheckout("topup", reference, authorizationUrl);
+      setBuyingCredits(false);
     } catch (e: any) {
       Alert.alert("Error", getApiErrorMessage(e) ?? "Could not initiate payment — please try again.");
     }
@@ -57,38 +84,14 @@ function BillingScreenInner() {
 
   const handleUpgrade = async (planId: string) => {
     try {
-      const { accessCode, reference } = await initiateSubscription.mutateAsync({
-        planId,
-        billingCycle: "monthly",
-      });
-      setCheckout({ accessCode, reference, kind: "subscription" });
+      const { reference, authorizationUrl } =
+        await initiateSubscription.mutateAsync({
+          planId,
+          billingCycle: "monthly",
+        });
+      await runCheckout("subscription", reference, authorizationUrl);
     } catch (e: any) {
       Alert.alert("Error", getApiErrorMessage(e) ?? "Could not initiate upgrade — please try again.");
-    }
-  };
-
-  const handleCheckoutSuccess = async (reference: string) => {
-    const kind = checkout?.kind;
-    setCheckout(null);
-    setBuyingCredits(false);
-
-    try {
-      // The verify hooks already invalidate the billing summary — no
-      // extra refetch needed here.
-      if (kind === "topup") {
-        await verifyTopup.mutateAsync(reference);
-      } else {
-        await verifySubscription.mutateAsync(reference);
-      }
-    } catch (e: any) {
-      const backendMessage: string | undefined =
-        getApiErrorMessage(e);
-      Alert.alert(
-        "Payment not confirmed",
-        backendMessage?.toLowerCase().includes("status:")
-          ? "It looks like the payment wasn't completed. You can try again anytime."
-          : "If you completed payment, this can take a moment to reflect — pull to refresh in a bit. Otherwise, try again.",
-      );
     }
   };
 
@@ -149,14 +152,6 @@ function BillingScreenInner() {
         )}
       </ScrollView>
       )}
-
-      <PaystackCheckoutModal
-        visible={!!checkout}
-        accessCode={checkout?.accessCode ?? null}
-        reference={checkout?.reference ?? null}
-        onClose={() => setCheckout(null)}
-        onSuccess={handleCheckoutSuccess}
-      />
       </View>
     </SafeAreaView>
   );
@@ -174,8 +169,8 @@ const styles = StyleSheet.create({
   loadingText: { fontSize: 14, color: Colors.placeholder },
   section: { paddingHorizontal: 16, marginTop: 20 },
   sectionLabel: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 10,
   },

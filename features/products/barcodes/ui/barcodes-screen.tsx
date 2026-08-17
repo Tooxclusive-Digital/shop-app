@@ -236,8 +236,8 @@ const styles = StyleSheet.create({
   },
 
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   resultsTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
 
@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 18,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   statLabel: {

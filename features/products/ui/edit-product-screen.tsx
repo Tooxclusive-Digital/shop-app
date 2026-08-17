@@ -25,6 +25,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { useGetProduct, useUpdateProduct } from "../hooks/use-products";
 import { useGenerateProductContent } from "../hooks/use-generate-product-content";
 import { useGetCollections } from "@/features/collections/hooks/use-collections";
+import { CreateCollectionSheet } from "@/features/collections/ui/create-collection-sheet";
 import { CategoryPicker } from "./category-picker";
 import { useGenerateSeo } from "@/features/seo/hooks/use-generate-seo";
 import { GenerateWithAiButton } from "./generate-with-ai-button";
@@ -37,6 +38,7 @@ import {
 import { ProductImages } from "./product-images";
 import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
+import { Toggle } from "@/shared/ui/toggle";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -87,7 +89,7 @@ const fieldStyles = StyleSheet.create({
   wrap: { gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -118,8 +120,8 @@ function Section({ title, children }: SectionProps) {
 const sectionStyles = StyleSheet.create({
   wrap: { gap: 0 },
   title: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 14,
     paddingBottom: 10,
@@ -199,7 +201,7 @@ const richStyles = StyleSheet.create({
   wrap: { gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -277,6 +279,10 @@ export function EditProductScreen({ productId }: Props) {
   const selectedCategoryNames = (collections ?? [])
     .filter((c) => categoryIds.includes(c.id))
     .map((c) => c.name);
+  const [createCollectionOpen, setCreateCollectionOpen] = useState(false);
+  const [autoSelectCategoryId, setAutoSelectCategoryId] = useState<
+    string | null
+  >(null);
   const [moq, setMoq] = useState("1");
   // Simple fields
   const [sku, setSku] = useState("");
@@ -289,6 +295,7 @@ export function EditProductScreen({ productId }: Props) {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
+  const [channels, setChannels] = useState<string[]>(["storefront", "pos"]);
 
   useEffect(() => {
     if (!product) return;
@@ -324,6 +331,7 @@ export function EditProductScreen({ productId }: Props) {
     setWidth(product.width != null ? String(product.width) : "");
     setHeight(product.height != null ? String(product.height) : "");
     setDefaultIndex(product.defaultImageIndex ?? 0);
+    setChannels(product.channels ?? ["storefront", "pos"]);
 
     // Set rich editor content after mount
     setTimeout(() => {
@@ -378,6 +386,14 @@ export function EditProductScreen({ productId }: Props) {
     }
   };
 
+  const toggleChannel = (channel: string, enabled: boolean) => {
+    setChannels((prev) =>
+      enabled
+        ? [...new Set([...prev, channel])]
+        : prev.filter((c) => c !== channel),
+    );
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       setError("Product name is required");
@@ -418,6 +434,7 @@ export function EditProductScreen({ productId }: Props) {
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
         categoryIds,
+        channels,
         metadata: md,
         moq: moq || "1",
         defaultImageIndex: isSimple ? defaultIndex : 0,
@@ -473,333 +490,382 @@ export function EditProductScreen({ productId }: Props) {
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
         <HeaderWash />
-        <WashHeader
-          title="Edit Product"
-          right={
-            <Pressable
-              style={({ pressed }) => [
-                styles.saveBtn,
-                pressed && { opacity: 0.8 },
-              ]}
-              onPress={handleSave}
-              disabled={saving}
-            >
-              {saving ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <Text style={styles.saveBtnText}>Save</Text>
-              )}
-            </Pressable>
-          }
-        />
-
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-            nestedScrollEnabled
-          >
-            {/* Basic */}
-            <View style={styles.card}>
-              <Section title="Basic Information">
-                <Field
-                  label="Name *"
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Product name"
-                />
-                {canGenerate && (
-                  <GenerateWithAiButton
-                    label="Generate content with AI"
-                    onGenerate={handleGenerateContent}
-                    isGenerating={isGeneratingContent}
-                    disabled={!name.trim()}
-                  />
+        {/* Capped column: title bar + content share one width; wash stays
+            full-bleed. */}
+        <View style={[styles.contentColumn, contentWidth]}>
+          <WashHeader
+            title="Edit Product"
+            right={
+              <Pressable
+                style={({ pressed }) => [
+                  styles.saveBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={handleSave}
+                disabled={saving}
+              >
+                {saving ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.saveBtnText}>Save</Text>
                 )}
-                <RichField
-                  label="Description"
-                  editorRef={descEditor}
-                  initialHTML={product?.description ?? ""}
-                  onChange={setDescription}
-                  placeholder="Describe your product…"
-                  minHeight={140}
-                />
-                <Field
-                  label="MOQ"
-                  value={moq}
-                  onChangeText={setMoq}
-                  placeholder="1"
-                  keyboardType="numeric"
-                  hint="Minimum order quantity"
-                />
-              </Section>
-            </View>
+              </Pressable>
+            }
+          />
 
-            {/* Categories */}
-            <View style={styles.card}>
-              <Section title="Categories">
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <ScrollView
+              style={styles.scroll}
+              contentContainerStyle={styles.content}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              nestedScrollEnabled
+            >
+              {/* Basic */}
+              <View style={styles.card}>
+                <Section title="Basic Information">
+                  <Field
+                    label="Name *"
+                    value={name}
+                    onChangeText={setName}
+                    placeholder="Product name"
+                  />
+                  {canGenerate && (
+                    <GenerateWithAiButton
+                      label="Generate content with AI"
+                      onGenerate={handleGenerateContent}
+                      isGenerating={isGeneratingContent}
+                      disabled={!name.trim()}
+                    />
+                  )}
+                  <RichField
+                    label="Description"
+                    editorRef={descEditor}
+                    initialHTML={product?.description ?? ""}
+                    onChange={setDescription}
+                    placeholder="Describe your product…"
+                    minHeight={140}
+                  />
+                  <Field
+                    label="MOQ"
+                    value={moq}
+                    onChangeText={setMoq}
+                    placeholder="1"
+                    keyboardType="numeric"
+                    hint="Minimum order quantity"
+                  />
+                </Section>
+              </View>
+
+              {/* Collections (product-facing name for the same "category"
+                  entity the Collections screen manages) */}
+              <View style={styles.card}>
+                <View style={styles.categoriesHeaderRow}>
+                  <Text style={styles.categoriesTitle}>Collections</Text>
+                  <Pressable
+                    style={styles.addCollectionBtn}
+                    onPress={() => setCreateCollectionOpen(true)}
+                  >
+                    <Feather name="plus-circle" size={15} color={Colors.primary} />
+                    <Text style={styles.addCollectionBtnText}>
+                      Add collection
+                    </Text>
+                  </Pressable>
+                </View>
                 <CategoryPicker
                   selectedIds={categoryIds}
                   onChange={setCategoryIds}
+                  autoSelectId={autoSelectCategoryId}
+                  onAutoSelected={() => setAutoSelectCategoryId(null)}
                 />
-              </Section>
-            </View>
-
-            {/* Status */}
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Status</Text>
-              <View style={styles.statusRow}>
-                {STATUS_OPTIONS.map((s) => (
-                  <Pressable
-                    key={s.value}
-                    style={[
-                      styles.statusBtn,
-                      status === s.value && styles.statusBtnActive,
-                    ]}
-                    onPress={() => setStatus(s.value)}
-                  >
-                    <Text
-                      style={[
-                        styles.statusBtnText,
-                        status === s.value && styles.statusBtnTextActive,
-                      ]}
-                    >
-                      {s.label}
-                    </Text>
-                  </Pressable>
-                ))}
               </View>
-            </View>
 
-            {/* Images */}
-            <View style={styles.card}>
-              <ProductImages
-                images={localImages}
-                savedImages={product?.images ?? []}
-                maxImages={maxImages}
-                defaultIndex={defaultIndex}
-                onPick={() => setImagePickerOpen(true)}
-                onRemove={remove}
-                onSetDefault={setDefaultIndex}
-              />
-            </View>
-
-            {/* Simple product fields */}
-            {isSimple && (
+              {/* Status */}
               <View style={styles.card}>
-                <Section title="Pricing & Inventory">
-                  <View style={styles.row}>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="SKU"
-                        value={sku}
-                        onChangeText={setSku}
-                        placeholder="SKU-001"
-                      />
-                    </View>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Barcode"
-                        value={barcode}
-                        onChangeText={setBarcode}
-                        placeholder="Optional"
-                      />
-                    </View>
-                  </View>
-                  <View style={styles.row}>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Regular Price"
-                        value={regularPrice}
-                        onChangeText={setRegularPrice}
-                        placeholder="0"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Sale Price"
-                        value={salePrice}
-                        onChangeText={setSalePrice}
-                        placeholder="Optional"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                  </View>
-                  <View style={styles.row}>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Stock Qty"
-                        value={stockQuantity}
-                        onChangeText={setStockQuantity}
-                        placeholder="0"
-                        keyboardType="numeric"
-                      />
-                    </View>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Low Stock"
-                        value={lowStockThreshold}
-                        onChangeText={setLowStockThreshold}
-                        placeholder="5"
-                        keyboardType="numeric"
-                      />
-                    </View>
-                  </View>
-                </Section>
-
-                <View style={{ height: 16 }} />
-
-                <Section title="Dimensions">
-                  <View style={styles.row}>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Weight"
-                        value={weight}
-                        onChangeText={setWeight}
-                        placeholder="0"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Length"
-                        value={length}
-                        onChangeText={setLength}
-                        placeholder="0"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                  </View>
-                  <View style={styles.row}>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Width"
-                        value={width}
-                        onChangeText={setWidth}
-                        placeholder="0"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                    <View style={styles.rowField}>
-                      <Field
-                        label="Height"
-                        value={height}
-                        onChangeText={setHeight}
-                        placeholder="0"
-                        keyboardType="decimal-pad"
-                      />
-                    </View>
-                  </View>
-                </Section>
+                <Text style={styles.cardTitle}>Status</Text>
+                <View style={styles.statusRow}>
+                  {STATUS_OPTIONS.map((s) => (
+                    <Pressable
+                      key={s.value}
+                      style={[
+                        styles.statusBtn,
+                        status === s.value && styles.statusBtnActive,
+                      ]}
+                      onPress={() => setStatus(s.value)}
+                    >
+                      <Text
+                        style={[
+                          styles.statusBtnText,
+                          status === s.value && styles.statusBtnTextActive,
+                        ]}
+                      >
+                        {s.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
               </View>
-            )}
 
-            {/* Product details */}
-            <View style={styles.card}>
-              <Section title="Product Details">
-                <Field
-                  label="How it feels & looks"
-                  value={howItFeels}
-                  onChangeText={setHowItFeels}
-                  placeholder="Texture, feel, fit…"
-                  multiline
-                />
-                <Field
-                  label="Why you'll love it"
-                  value={whyLove}
-                  onChangeText={setWhyLove}
-                  placeholder="Key benefits…"
-                  multiline
-                />
-                <RichField
-                  label="Details"
-                  editorRef={detailsEditor}
-                  initialHTML={(product?.metadata as any)?.details ?? ""}
-                  onChange={setDetails}
-                  placeholder="Additional details, materials, care instructions…"
-                  minHeight={140}
-                />
-              </Section>
-            </View>
-
-            {/* SEO */}
-            <View style={styles.card}>
-              <Section title="Search & sharing (SEO)">
-                {canGenerate && (
-                  <GenerateWithAiButton
-                    label="Generate SEO copy with AI"
-                    onGenerate={handleGenerateSeo}
-                    isGenerating={isGeneratingSeo}
-                    disabled={!name.trim()}
+              {/* Sales channels */}
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Sales Channels</Text>
+                <Text style={styles.channelHint}>
+                  Where this product is sellable. Turn a channel off to hide it
+                  there without affecting other channels.
+                </Text>
+                <View style={styles.channelRow}>
+                  <Text style={styles.channelLabel}>Online store</Text>
+                  <Toggle
+                    value={channels.includes("storefront")}
+                    onValueChange={(v) => toggleChannel("storefront", v)}
                   />
-                )}
-                <Field
-                  label="SEO Title"
-                  value={seoTitle}
-                  onChangeText={setSeoTitle}
-                  placeholder="Optional"
-                />
-                <View style={styles.charRow}>
-                  <Text style={styles.charCount}>{seoTitle.length}/70</Text>
                 </View>
-                <Field
-                  label="SEO Description"
-                  value={seoDescription}
-                  onChangeText={setSeoDescription}
-                  placeholder="Optional"
-                  multiline
-                />
-                <View style={styles.charRow}>
-                  <Text style={styles.charCount}>
-                    {seoDescription.length}/160
-                  </Text>
+                <View style={styles.divider} />
+                <View style={styles.channelRow}>
+                  <Text style={styles.channelLabel}>POS</Text>
+                  <Toggle
+                    value={channels.includes("pos")}
+                    onValueChange={(v) => toggleChannel("pos", v)}
+                  />
                 </View>
-              </Section>
-            </View>
+              </View>
 
-            {/* Variants link */}
-            {!isSimple && (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.variantsBtn,
-                  pressed && { opacity: 0.8 },
-                ]}
-                onPress={() =>
-                  router.push(
-                    `/(screens)/products/${productId}/variants` as any,
-                  )
-                }
-              >
-                <View style={styles.variantsBtnLeft}>
-                  <Feather name="git-branch" size={20} color={Colors.primary} />
-                  <View>
-                    <Text style={styles.variantsBtnTitle}>
-                      Options & Variants
-                    </Text>
-                    <Text style={styles.variantsBtnSub}>
-                      Manage sizes, colors, pricing per variant
+              {/* Images */}
+              <View style={styles.card}>
+                <ProductImages
+                  images={localImages}
+                  savedImages={product?.images ?? []}
+                  maxImages={maxImages}
+                  defaultIndex={defaultIndex}
+                  onPick={() => setImagePickerOpen(true)}
+                  onRemove={remove}
+                  onSetDefault={setDefaultIndex}
+                />
+              </View>
+
+              {/* Simple product fields */}
+              {isSimple && (
+                <View style={styles.card}>
+                  <Section title="Pricing & Inventory">
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="SKU"
+                          value={sku}
+                          onChangeText={setSku}
+                          placeholder="SKU-001"
+                        />
+                      </View>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Barcode"
+                          value={barcode}
+                          onChangeText={setBarcode}
+                          placeholder="Optional"
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Regular Price"
+                          value={regularPrice}
+                          onChangeText={setRegularPrice}
+                          placeholder="0"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Sale Price"
+                          value={salePrice}
+                          onChangeText={setSalePrice}
+                          placeholder="Optional"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Stock Qty"
+                          value={stockQuantity}
+                          onChangeText={setStockQuantity}
+                          placeholder="0"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Low Stock"
+                          value={lowStockThreshold}
+                          onChangeText={setLowStockThreshold}
+                          placeholder="5"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                    </View>
+                  </Section>
+
+                  <View style={{ height: 16 }} />
+
+                  <Section title="Dimensions">
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Weight"
+                          value={weight}
+                          onChangeText={setWeight}
+                          placeholder="0"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Length"
+                          value={length}
+                          onChangeText={setLength}
+                          placeholder="0"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Width"
+                          value={width}
+                          onChangeText={setWidth}
+                          placeholder="0"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                      <View style={styles.rowField}>
+                        <Field
+                          label="Height"
+                          value={height}
+                          onChangeText={setHeight}
+                          placeholder="0"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                    </View>
+                  </Section>
+                </View>
+              )}
+
+              {/* Product details */}
+              <View style={styles.card}>
+                <Section title="Product Details">
+                  <Field
+                    label="How it feels & looks"
+                    value={howItFeels}
+                    onChangeText={setHowItFeels}
+                    placeholder="Texture, feel, fit…"
+                    multiline
+                  />
+                  <Field
+                    label="Why you'll love it"
+                    value={whyLove}
+                    onChangeText={setWhyLove}
+                    placeholder="Key benefits…"
+                    multiline
+                  />
+                  <RichField
+                    label="Details"
+                    editorRef={detailsEditor}
+                    initialHTML={(product?.metadata as any)?.details ?? ""}
+                    onChange={setDetails}
+                    placeholder="Additional details, materials, care instructions…"
+                    minHeight={140}
+                  />
+                </Section>
+              </View>
+
+              {/* SEO */}
+              <View style={styles.card}>
+                <Section title="Search & sharing (SEO)">
+                  {canGenerate && (
+                    <GenerateWithAiButton
+                      label="Generate SEO copy with AI"
+                      onGenerate={handleGenerateSeo}
+                      isGenerating={isGeneratingSeo}
+                      disabled={!name.trim()}
+                    />
+                  )}
+                  <Field
+                    label="SEO Title"
+                    value={seoTitle}
+                    onChangeText={setSeoTitle}
+                    placeholder="Optional"
+                  />
+                  <View style={styles.charRow}>
+                    <Text style={styles.charCount}>{seoTitle.length}/70</Text>
+                  </View>
+                  <Field
+                    label="SEO Description"
+                    value={seoDescription}
+                    onChangeText={setSeoDescription}
+                    placeholder="Optional"
+                    multiline
+                  />
+                  <View style={styles.charRow}>
+                    <Text style={styles.charCount}>
+                      {seoDescription.length}/160
                     </Text>
                   </View>
-                </View>
-                <Feather name="chevron-right" size={16} color={Colors.subtle} />
-              </Pressable>
-            )}
-
-            {error && (
-              <View style={styles.errorBox}>
-                <Text style={styles.errorText}>{error}</Text>
+                </Section>
               </View>
-            )}
 
-            <View style={{ height: 40 }} />
-          </ScrollView>
-        </KeyboardAvoidingView>
+              {/* Variants link */}
+              {!isSimple && (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.variantsBtn,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onPress={() =>
+                    router.push(
+                      `/(screens)/products/${productId}/variants` as any,
+                    )
+                  }
+                >
+                  <View style={styles.variantsBtnLeft}>
+                    <Feather
+                      name="git-branch"
+                      size={20}
+                      color={Colors.primary}
+                    />
+                    <View>
+                      <Text style={styles.variantsBtnTitle}>
+                        Options & Variants
+                      </Text>
+                      <Text style={styles.variantsBtnSub}>
+                        Manage sizes, colors, pricing per variant
+                      </Text>
+                    </View>
+                  </View>
+                  <Feather
+                    name="chevron-right"
+                    size={16}
+                    color={Colors.subtle}
+                  />
+                </Pressable>
+              )}
+
+              {error && (
+                <View style={styles.errorBox}>
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              )}
+
+              <View style={{ height: 40 }} />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </View>
 
         <MediaPickerSheet
           open={imagePickerOpen}
@@ -807,6 +873,12 @@ export function EditProductScreen({ productId }: Props) {
           onSelect={addFromLibrary}
           multiple
           title="Product images"
+        />
+
+        <CreateCollectionSheet
+          open={createCollectionOpen}
+          onClose={() => setCreateCollectionOpen(false)}
+          onCreated={(id) => setAutoSelectCategoryId(id)}
         />
       </SafeAreaView>
     </KeyboardAvoidingView>
@@ -826,6 +898,30 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   saveBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  categoriesHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  categoriesTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foreground,
+  },
+  addCollectionBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  addCollectionBtnText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: Colors.primary,
+  },
   card: {
     backgroundColor: Colors.card,
     borderRadius: 16,
@@ -834,7 +930,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
-  cardTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusRow: { flexDirection: "row", gap: 8 },
   statusBtn: {
     flex: 1,
@@ -851,6 +947,20 @@ const styles = StyleSheet.create({
   },
   statusBtnText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   statusBtnTextActive: { color: Colors.primary },
+  channelHint: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: -8,
+  },
+  channelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 2,
+  },
+  channelLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  divider: { height: 1, backgroundColor: Colors.borderFaint },
   row: { flexDirection: "row", gap: 10 },
   rowField: { flex: 1 },
   charRow: { alignItems: "flex-end" },
@@ -873,7 +983,7 @@ const styles = StyleSheet.create({
   },
   variantsBtnTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   variantsBtnSub: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },

@@ -3,7 +3,7 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useCommerceOrdersByChannel } from "../../commerce/hooks/use-commerce-overview";
 import { useChartRange } from "../../core/hooks/use-preset-range";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 
 const CHANNEL_COLORS: Record<string, string> = {
@@ -16,6 +16,7 @@ const CHANNEL_COLORS: Record<string, string> = {
 export function ChannelBreakdown() {
   const { session } = useAuthStore();
   const { activeStoreId } = useStoreScope();
+  const { fromMinor } = useFormatMoney();
   const range = useChartRange("30d");
 
   const { data = [], isLoading } = useCommerceOrdersByChannel(
@@ -86,7 +87,7 @@ export function ChannelBreakdown() {
                 </View>
                 <View style={styles.rowRight}>
                   <Text style={styles.channelValue}>
-                    {formatMoneyNGN(revenue / 100)}
+                    {fromMinor(revenue)}
                   </Text>
                   <Text style={styles.channelPct}>{pct.toFixed(0)}%</Text>
                 </View>
@@ -98,7 +99,7 @@ export function ChannelBreakdown() {
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>
             <Text style={styles.totalValue}>
-              {formatMoneyNGN(totalRevenue / 100)}
+              {fromMinor(totalRevenue)}
             </Text>
           </View>
         </View>
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   subtitle: {
@@ -188,12 +189,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   totalValue: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#1a1a2e",
   },
   skeletonWrap: { gap: 8 },
