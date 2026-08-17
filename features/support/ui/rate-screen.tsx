@@ -5,6 +5,7 @@ import {
   Pressable,
   Linking,
   Image,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
@@ -15,12 +16,19 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 
 // The Play Store URL is derivable from the package name, so it works
-// before the app is even published. An App Store link can't exist yet —
-// Apple assigns the numeric app ID at first submission — so the iOS
-// review path is omitted until there's a real ID to point at.
+// before the app is even published. The App Store URL needs Apple's
+// numeric app ID instead — assigned once the App Store Connect listing
+// is created (App Store Connect > Apps > SalesCenta > App Information).
 const ANDROID_PACKAGE = "com.salescenta.app"; // matches app.json android.package
-
 const ANDROID_URL = `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}&showAllReviews=true`;
+
+const APPLE_APP_ID = "6802128175";
+// action=write-review opens straight to the review composer, same as
+// showAllReviews=true does for Play above, instead of just the listing.
+const IOS_URL = `https://apps.apple.com/app/id${APPLE_APP_ID}?action=write-review`;
+
+const IS_IOS = Platform.OS === "ios";
+const STORE_URL = IS_IOS ? IOS_URL : ANDROID_URL;
 
 const STARS = [1, 2, 3, 4, 5];
 
@@ -30,9 +38,9 @@ export function RateScreen() {
   const [submitted, setSubmitted] = useState(false);
 
   const handleRate = async () => {
-    const supported = await Linking.canOpenURL(ANDROID_URL);
+    const supported = await Linking.canOpenURL(STORE_URL);
     if (supported) {
-      await Linking.openURL(ANDROID_URL);
+      await Linking.openURL(STORE_URL);
       setSubmitted(true);
     }
   };
@@ -110,11 +118,13 @@ export function RateScreen() {
                 disabled={selected === 0}
               >
                 <Ionicons
-                  name="logo-google-playstore"
+                  name={IS_IOS ? "logo-apple-appstore" : "logo-google-playstore"}
                   size={20}
                   color="#fff"
                 />
-                <Text style={styles.storeBtnText}>Rate on Play Store</Text>
+                <Text style={styles.storeBtnText}>
+                  {IS_IOS ? "Rate on App Store" : "Rate on Play Store"}
+                </Text>
               </Pressable>
             </View>
           </>

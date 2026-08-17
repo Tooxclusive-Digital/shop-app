@@ -10,7 +10,7 @@ import {
   Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -23,6 +23,7 @@ import { TopCropImage } from "@/shared/ui/top-crop-image";
 import { useGetBlogPost, useDeleteBlogPost } from "../hooks/use-blog-posts";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { stripHtml } from "@/shared/utils/strip-html";
+import { BlogPostActionsMenuSheet } from "./blog-post-actions-menu-sheet";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -51,6 +52,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
   const contentWidth = useContentWidth();
   const { data: post, isLoading, refetch } = useGetBlogPost(postId);
   const deleteMutation = useDeleteBlogPost();
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -80,6 +82,24 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
 
   const isPublished = post?.status === "published";
 
+  const moreMenuItems: {
+    label: string;
+    icon: keyof typeof Feather.glyphMap;
+    destructive?: boolean;
+    onPress: () => void;
+  }[] = [];
+  if (canUpdatePost) {
+    moreMenuItems.push({ label: "Edit Post", icon: "edit-2", onPress: goToEdit });
+  }
+  if (canDeletePost) {
+    moreMenuItems.push({
+      label: "Delete Post",
+      icon: "trash-2",
+      destructive: true,
+      onPress: handleDelete,
+    });
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
@@ -91,21 +111,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
           post ? (
             <Pressable
               style={styles.roundBackBtn}
-              onPress={() =>
-                Alert.alert(post.title, "Choose an action", [
-                  ...(canUpdatePost
-                    ? [{ text: "Edit Post", onPress: goToEdit }]
-                    : []),
-                  ...(canDeletePost
-                    ? [{
-                        text: "Delete Post",
-                        style: "destructive" as const,
-                        onPress: handleDelete,
-                      }]
-                    : []),
-                  { text: "Cancel", style: "cancel" as const },
-                ])
-              }
+              onPress={() => setMoreMenuOpen(true)}
             >
               <Feather
                 name="more-horizontal"
@@ -266,6 +272,15 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
         <View style={{ height: 40 }} />
       </ScrollView>
       )}
+
+      {post && (
+        <BlogPostActionsMenuSheet
+          open={moreMenuOpen}
+          onClose={() => setMoreMenuOpen(false)}
+          title={post.title}
+          items={moreMenuItems}
+        />
+      )}
       </View>
     </SafeAreaView>
   );
@@ -341,14 +356,14 @@ const styles = StyleSheet.create({
   },
   infoLabel: { fontSize: 13, color: Colors.placeholder, flexShrink: 0 },
   infoValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
     color: Colors.foreground,
     flex: 1,
     textAlign: "right",
   },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
-  bodyText: { fontSize: 13, color: Colors.foreground, lineHeight: 20 },
+  bodyText: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
   truncatedNote: {
     fontSize: 11,
     color: Colors.primary,

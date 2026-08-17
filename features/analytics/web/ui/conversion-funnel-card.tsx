@@ -137,7 +137,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   countLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     marginBottom: 4,

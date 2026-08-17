@@ -223,7 +223,7 @@ const optStyles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     height: 38,
-    fontSize: 13,
+    fontSize: 14,
     color: Colors.foreground,
     backgroundColor: Colors.background,
   },
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
-  addOptionTitle: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  addOptionTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   presetRow: { flexDirection: "row", gap: 8 },
   presetChip: {
     paddingHorizontal: 14,
@@ -704,7 +704,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   variantInfo: { flex: 1, gap: 3 },
-  variantLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   variantMeta: { fontSize: 11, color: Colors.placeholder },
   variantActions: { flexDirection: "row", gap: 8 },
   editBtn: {

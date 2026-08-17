@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
   stockBadgeTextOut: { color: Colors.error },
   gridInfo: { padding: 10, gap: 2 },
   gridProductName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -529,7 +529,7 @@ const styles = StyleSheet.create({
   },
   listThumbImage: { width: "100%", height: "100%" },
   variantInfo: { flex: 1 },
-  variantName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder },
   variantStock: { fontSize: 11, color: Colors.success },
 
@@ -571,7 +571,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   selectedName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     flex: 1,

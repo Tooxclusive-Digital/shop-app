@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 4,
   },
-  bundleLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  bundleLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   bundlePrice: { fontSize: 16, fontWeight: "600", color: Colors.primary },
   bundlePerCredit: { fontSize: 11, color: Colors.placeholder },
 });

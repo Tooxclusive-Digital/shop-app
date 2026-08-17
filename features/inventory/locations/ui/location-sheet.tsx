@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   typeBtnText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
   typeBtnTextActive: { color: Colors.primary },
   sectionHeading: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     marginTop: 20,

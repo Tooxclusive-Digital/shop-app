@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   requireBox: { gap: 8 },
-  requireLabel: { fontSize: 13, color: Colors.foreground },
+  requireLabel: { fontSize: 14, color: Colors.foreground },
   requireCode: { fontWeight: "600", color: Colors.foreground },
   requireInput: {
     borderWidth: 1,

@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   variantResultPressed: { backgroundColor: Colors.muted },
   variantResultInfo: { flex: 1 },
   variantResultName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   lineInfo: { flex: 1 },
-  lineLabel: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  lineLabel: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   lineQty: {
     borderWidth: 1,
     borderColor: Colors.border,

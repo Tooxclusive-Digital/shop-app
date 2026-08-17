@@ -121,6 +121,7 @@ export function ProductPickerSheet({
       onClose={onClose}
       padded={false}
       sheetStyle={{ maxHeight: "92%", minHeight: "80%" }}
+      keyboardAvoiding
     >
       <View style={styles.inner}>
         <View style={styles.header}>
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  selectedName: { flex: 1, fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  selectedName: { flex: 1, fontSize: 14, fontWeight: "600", color: Colors.foreground },
   stepper: {
     flexDirection: "row",
     alignItems: "center",

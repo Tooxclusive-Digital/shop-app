@@ -9,9 +9,13 @@ export type CompareMode = "wow" | "mom" | "yoy" | "custom";
 
 type DateRangeSelectorProps = {
   preset: DatePreset;
-  compareMode: CompareMode;
+  compareMode?: CompareMode;
   onPresetChange: (p: DatePreset) => void;
-  onCompareModeChange: (m: CompareMode) => void;
+  onCompareModeChange?: (m: CompareMode) => void;
+  /** Hides the compare-period picker — for screens whose data hook has no
+   * compare-mode support, so the trigger doesn't advertise a control that
+   * silently does nothing. */
+  hideCompareMode?: boolean;
 };
 
 const PRESETS: { label: string; value: DatePreset }[] = [
@@ -40,6 +44,7 @@ export function DateRangeSelector({
   compareMode,
   onPresetChange,
   onCompareModeChange,
+  hideCompareMode = false,
 }: DateRangeSelectorProps) {
   const [open, setOpen] = useState(false);
 
@@ -51,7 +56,11 @@ export function DateRangeSelector({
       >
         <Feather name="calendar" size={16} color={Colors.primary} />
         <Text style={styles.triggerText}>{presetLabel(preset)}</Text>
-        <Text style={styles.compareText}>{compareModeLabel(compareMode)}</Text>
+        {!hideCompareMode && compareMode ? (
+          <Text style={styles.compareText}>
+            {compareModeLabel(compareMode)}
+          </Text>
+        ) : null}
         <Feather name="chevron-down" size={14} color={Colors.placeholder} />
       </Pressable>
 
@@ -87,36 +96,40 @@ export function DateRangeSelector({
           </View>
 
           {/* Compare mode */}
-          <Text style={[styles.sectionLabel, { marginTop: 16 }]}>
-            Compare Period
-          </Text>
-          <View style={styles.optionGroup}>
-            {COMPARE_MODES.map((m) => (
-              <Pressable
-                key={m.value}
-                style={[
-                  styles.option,
-                  compareMode === m.value && styles.optionActive,
-                ]}
-                onPress={() => {
-                  onCompareModeChange(m.value);
-                  setOpen(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.optionText,
-                    compareMode === m.value && styles.optionTextActive,
-                  ]}
-                >
-                  {m.label}
-                </Text>
-                {compareMode === m.value && (
-                  <Feather name="check" size={16} color={Colors.primary} />
-                )}
-              </Pressable>
-            ))}
-          </View>
+          {!hideCompareMode && onCompareModeChange ? (
+            <>
+              <Text style={[styles.sectionLabel, { marginTop: 16 }]}>
+                Compare Period
+              </Text>
+              <View style={styles.optionGroup}>
+                {COMPARE_MODES.map((m) => (
+                  <Pressable
+                    key={m.value}
+                    style={[
+                      styles.option,
+                      compareMode === m.value && styles.optionActive,
+                    ]}
+                    onPress={() => {
+                      onCompareModeChange(m.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.optionText,
+                        compareMode === m.value && styles.optionTextActive,
+                      ]}
+                    >
+                      {m.label}
+                    </Text>
+                    {compareMode === m.value && (
+                      <Feather name="check" size={16} color={Colors.primary} />
+                    )}
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          ) : null}
       </SheetModal>
     </>
   );
@@ -149,7 +162,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.6 },
   triggerText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     letterSpacing: -0.1,

@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   loadingWrap: { flex: 1, alignItems: "center", justifyContent: "center" },
   loadingText: { fontSize: 13, color: Colors.placeholder },
   fieldWrap: { gap: 6 },
-  label: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  label: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   textarea: {
     backgroundColor: Colors.background,
     borderWidth: 1,
@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
   componentThumbImg: { width: "100%", height: "100%" },
   componentContent: { flex: 1, gap: 6 },
-  componentName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  componentName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   componentStepper: { flexDirection: "row", alignItems: "center", gap: 10 },
   stepperBtn: {
     width: 24,
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
   stepperValue: {
     minWidth: 18,
     textAlign: "center",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

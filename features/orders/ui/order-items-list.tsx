@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   },
   itemName: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   },
   unitPrice: { fontSize: 12, color: Colors.primary },
   editHint: { fontSize: 10, color: Colors.placeholder },
-  lineTotal: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  lineTotal: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   qtyRow: {
     flexDirection: "row",
     alignItems: "center",

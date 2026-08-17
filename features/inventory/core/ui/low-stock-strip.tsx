@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, minWidth: 0 },
   productName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

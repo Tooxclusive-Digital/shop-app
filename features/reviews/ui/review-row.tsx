@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   },
   stars: { flexDirection: "row", gap: 2 },
   date: { fontSize: 12, color: Colors.foregroundMuted },
-  reviewText: { fontSize: 13, color: Colors.foreground, lineHeight: 19 },
+  reviewText: { fontSize: 14, color: Colors.foreground, lineHeight: 19 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
 });

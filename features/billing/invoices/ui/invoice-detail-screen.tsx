@@ -360,7 +360,7 @@ const styles = StyleSheet.create({
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
-  metaValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   divider: {
     height: 1,
     backgroundColor: Colors.borderFaint,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   summaryLabel: { fontSize: 13, color: Colors.placeholder },
-  summaryValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  summaryValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   summaryValueBold: { fontSize: 15, fontWeight: "600" },
   actionsRow: {
     flexDirection: "row",

@@ -5,6 +5,7 @@ import {
   RefreshControl,
   SectionList,
   Pressable,
+  Alert,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -15,6 +16,7 @@ import {
   useGetStoreLocations,
 } from "../hooks/use-inventory";
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
+import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
@@ -71,6 +73,7 @@ export function InventoryOverviewScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [adjustRow, setAdjustRow] = useState<InventoryOverviewRow | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canAdjust } = useInventoryPermissions(permissions);
 
@@ -120,6 +123,31 @@ export function InventoryOverviewScreen() {
     value: l.locationId,
     label: l.name,
   }));
+
+  // Matched against rows already loaded for the current location — the
+  // barcode lookup endpoint returns store-wide `available`, not this
+  // location's on-hand/committed breakdown that AdjustInventorySheet
+  // needs, so scanning resolves against what's already on screen instead
+  // of a second network round trip.
+  const handleScanned = useCallback(
+    (value: string) => {
+      setScannerOpen(false);
+      const trimmed = value.trim();
+      const match = rows.find(
+        (r) => r.sku === trimmed || r.barcode === trimmed,
+      );
+      if (!match) {
+        Alert.alert(
+          "Not found",
+          "No variant with that barcode/SKU in this location.",
+        );
+        return;
+      }
+      setExpandedIds((prev) => new Set(prev).add(match.productId));
+      setAdjustRow(match);
+    },
+    [rows],
+  );
 
   const toggleExpand = useCallback((productId: string) => {
     setExpandedIds((prev) => {
@@ -277,7 +305,20 @@ export function InventoryOverviewScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Stock Overview" />
+        <WashHeader
+          title="Stock Overview"
+          right={
+            canAdjust ? (
+              <Pressable
+                style={styles.scanBtn}
+                onPress={() => setScannerOpen(true)}
+                hitSlop={8}
+              >
+                <Feather name="camera" size={18} color={Colors.foreground} />
+              </Pressable>
+            ) : undefined
+          }
+        />
 
         {locationChips.length > 1 && (
           <View style={styles.locationChips}>
@@ -349,6 +390,13 @@ export function InventoryOverviewScreen() {
             locationId={effectiveLocationId}
           />
         )}
+
+        <BarcodeScannerSheet
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScanned={handleScanned}
+          title="Scan to Adjust Stock"
+        />
       </View>
     </SafeAreaView>
   );
@@ -358,6 +406,14 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   locationChips: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  scanBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.9)",
+  },
   summaryBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -433,7 +489,7 @@ const styles = StyleSheet.create({
   variantLeft: { flex: 1, flexDirection: "row", alignItems: "center" },
   variantIndent: { width: 24 },
   variantInfo: { flex: 1 },
-  variantTitle: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  variantTitle: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   variantLowStock: { fontSize: 11, color: Colors.warning, marginTop: 1 },
   variantRight: { flexDirection: "row", alignItems: "center", gap: 10 },

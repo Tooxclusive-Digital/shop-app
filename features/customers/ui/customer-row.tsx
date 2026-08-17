@@ -25,8 +25,11 @@ function normalizeDate(dateStr: string) {
 
 export function CustomerRow({ customer, onPress }: Props) {
   const isSubscriber = customer.entityType === "subscriber";
-  const safeDate = normalizeDate(customer.createdAt);
-  const date = customer.createdAt ? <FormattedDateTime date={safeDate} /> : "—";
+  const date = customer.createdAt ? (
+    <FormattedDateTime date={normalizeDate(customer.createdAt)} />
+  ) : (
+    "—"
+  );
 
   return (
     <Pressable

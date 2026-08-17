@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   itemsBtnText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
-  total: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  total: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   confirmBtn: {
     marginLeft: "auto" as any,
     paddingHorizontal: 12,

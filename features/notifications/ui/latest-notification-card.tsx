@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   },
   content: { flex: 1, minWidth: 0 },
   notifTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

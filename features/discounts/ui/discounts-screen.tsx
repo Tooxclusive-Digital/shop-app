@@ -165,7 +165,7 @@ function DiscountSheet({
   };
 
   return (
-    <SheetModal visible={open} onClose={onClose} padded={false}>
+    <SheetModal visible={open} onClose={onClose} padded={false} keyboardAvoiding>
       <View style={styles.header}>
         <Text style={styles.title}>
           {mode === "edit" ? "Edit Discount Code" : "Create Discount Code"}

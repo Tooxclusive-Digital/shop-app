@@ -116,7 +116,7 @@ function TaxSheet({
   };
 
   return (
-    <SheetModal visible={open} onClose={onClose} padded={false}>
+    <SheetModal visible={open} onClose={onClose} padded={false} keyboardAvoiding>
       <View style={styles.header}>
         <Text style={styles.title}>
           {mode === "edit" ? "Edit Tax Rate" : "Add Tax Rate"}
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowRate: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  rowRate: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   badge: {
     flexDirection: "row",
     alignItems: "center",

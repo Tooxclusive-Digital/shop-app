@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
     color: Colors.foreground,
   },

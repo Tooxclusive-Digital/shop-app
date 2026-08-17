@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
 
   sectionLabel: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     textTransform: "uppercase",

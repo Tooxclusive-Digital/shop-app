@@ -81,6 +81,7 @@ function StatesPickerModal({
       onClose={onClose}
       padded={false}
       sheetStyle={{ maxHeight: "75%" }}
+      keyboardAvoiding
     >
         <View style={styles.header}>
           <Text style={styles.title}>

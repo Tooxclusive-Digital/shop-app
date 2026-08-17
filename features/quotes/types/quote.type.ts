@@ -21,10 +21,21 @@ export type QuoteItem = {
    * genuine zero price.
    */
   unitPriceMinor: number | null;
+  discountMinor: number | null;
+  lineNote: string | null;
+  taxId: string | null;
+  taxName: string | null;
+  taxRateBps: number;
+  taxInclusive: boolean;
+  taxExempt: boolean;
+  taxMinor: number;
+  lineNetMinor: number;
+  lineTotalMinor: number;
   position: number;
   createdAt: string;
   deletedAt: string | null;
   name: string;
+  isCustom?: boolean;
 };
 
 export type Quote = {
@@ -47,6 +58,17 @@ export type Quote = {
   deletedAt: string | null;
   zohoEstimateId: string | null;
   zohoEstimateNumber: string | null;
+  currency: string | null;
+  // Zoho-style header totals — computed/stored server-side, read-only from
+  // the UI. Naira, despite the "Minor" naming (see QuoteItem note above).
+  subtotalMinor: number;
+  discountMinor: number;
+  discountPercent: string | number;
+  shippingMinor: number;
+  taxMinor: number;
+  adjustmentMinor: number;
+  totalMinor: number;
+  taxInclusive: boolean;
 };
 
 export type QuoteWithItems = Quote & { items: QuoteItem[] };

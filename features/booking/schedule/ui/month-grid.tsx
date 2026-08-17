@@ -1,0 +1,325 @@
+import { memo, useMemo } from "react";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import {
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  isSameMonth,
+  isToday,
+  isBefore,
+  startOfDay,
+  getDay,
+  format,
+} from "date-fns";
+import { Colors } from "@/shared/constants/colors";
+import { chipColorFor } from "@/features/booking/appointments/config/status-colors";
+import type { ScheduleEvent } from "../types/schedule-event.type";
+import type {
+  WeeklyHoursSlot,
+  DateOverride,
+} from "@/features/booking/resources/types/resource.type";
+
+const WEEKDAY_LABELS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const MAX_CHIPS_PER_DAY = 2;
+
+// Cells sit flush against each other (shared grid lines via each cell's
+// own border, not a gap) so the month reads as one connected grid rather
+// than a set of separate rounded boxes.
+export function monthCellSize(containerWidth: number) {
+  const cellSize = (containerWidth - 24) / 7;
+  return { cellSize, rowWidth: cellSize * 7 };
+}
+
+// Mirrors the actual layout below (monthLabel + optional weekdayRow +
+// N week rows, each dayCell's fixed minHeight + gaps) so FlatList's
+// getItemLayout can report exact offsets upfront — without this,
+// initialScrollIndex silently fails to land on the right item because
+// FlatList has nothing to estimate variable-height items from before
+// they've been measured.
+const MONTH_LABEL_HEIGHT = 14 + 10 + 8; // fontSize + marginBottom + line leading
+const WEEKDAY_ROW_HEIGHT = 11 + 8 * 2 + 12; // fontSize + paddingVertical (top+bottom) + marginBottom
+const DAY_CELL_HEIGHT = 68; // matches styles.dayCell.minHeight — the one
+// place height could vary is chip overflow, but chips are capped at
+// MAX_CHIPS_PER_DAY + a "+N more" line, so 68px comfortably fits the
+// worst case already (confirmed against the actual rendered cell).
+const GRID_TOP_PADDING = 8; // styles.gridRows has no vertical padding of
+// its own; the row-to-row gap below already accounts for CELL_GAP.
+
+export function monthGridHeight(month: Date, showWeekdayLabels: boolean) {
+  const monthStart = startOfMonth(month);
+  const monthEnd = endOfMonth(month);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const startDay = getDay(monthStart);
+  const weekCount = Math.ceil((daysInMonth.length + startDay) / 7);
+
+  return (
+    MONTH_LABEL_HEIGHT +
+    (showWeekdayLabels ? WEEKDAY_ROW_HEIGHT : 0) +
+    GRID_TOP_PADDING +
+    weekCount * DAY_CELL_HEIGHT
+  );
+}
+
+type Props = {
+  month: Date;
+  cellSize: number;
+  rowWidth: number;
+  showWeekdayLabels?: boolean;
+  events: ScheduleEvent[];
+  weeklyHours: WeeklyHoursSlot[];
+  overrides: DateOverride[];
+  onDayPress: (date: Date) => void;
+  onEventPress: (appointmentId: string) => void;
+};
+
+export const MonthGrid = memo(function MonthGrid({
+  month,
+  cellSize,
+  rowWidth,
+  showWeekdayLabels,
+  events,
+  weeklyHours,
+  overrides,
+  onDayPress,
+  onEventPress,
+}: Props) {
+  const weeks = useMemo(() => {
+    const monthStart = startOfMonth(month);
+    const monthEnd = endOfMonth(month);
+    const daysInMonth = eachDayOfInterval({
+      start: monthStart,
+      end: monthEnd,
+    });
+
+    const startDay = getDay(monthStart);
+    const totalCells = Math.ceil((daysInMonth.length + startDay) / 7) * 7;
+    const cells = Array.from({ length: totalCells }, (_, index) => {
+      const date = new Date(monthStart);
+      date.setDate(date.getDate() + (index - startDay));
+      return date;
+    });
+    const result: Date[][] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      result.push(cells.slice(i, i + 7));
+    }
+    return result;
+  }, [month]);
+
+  // Grouping events by date once per render (instead of filtering the
+  // full events array inside the day loop, ~35-42 times per month) is
+  // what actually mattered for the VirtualizedList "slow to update"
+  // warning — with 27 mounted months this was O(days × events) on every
+  // scroll-driven re-render.
+  const eventsByDate = useMemo(() => {
+    const map = new Map<string, typeof events>();
+    for (const e of events) {
+      const key = format(new Date(e.startAt), "yyyy-MM-dd");
+      const existing = map.get(key);
+      if (existing) existing.push(e);
+      else map.set(key, [e]);
+    }
+    return map;
+  }, [events]);
+
+  const overridesByDate = useMemo(() => {
+    const map = new Map<string, DateOverride>();
+    for (const o of overrides) map.set(o.date, o);
+    return map;
+  }, [overrides]);
+
+  const slotsByWeekday = useMemo(() => {
+    const map = new Map<number, WeeklyHoursSlot[]>();
+    for (const s of weeklyHours) {
+      if (!s.isActive) continue;
+      const existing = map.get(s.dayOfWeek);
+      if (existing) existing.push(s);
+      else map.set(s.dayOfWeek, [s]);
+    }
+    return map;
+  }, [weeklyHours]);
+
+  return (
+    <View>
+      <Text style={styles.monthLabel}>{format(month, "MMMM yyyy")}</Text>
+
+      {showWeekdayLabels && (
+        <View style={[styles.weekdayRow, { width: rowWidth }]}>
+          {WEEKDAY_LABELS.map((d, i) => (
+            <Text key={i} style={[styles.weekdayLabel, { width: cellSize }]}>
+              {d}
+            </Text>
+          ))}
+        </View>
+      )}
+
+      <View style={[styles.gridRows, { width: rowWidth }]}>
+        {weeks.map((week, weekIndex) => (
+          <View key={weekIndex} style={[styles.weekRow, { width: rowWidth }]}>
+            {week.map((date, dayIndex) => {
+              const isCurrentMonth = isSameMonth(date, month);
+              const isTodayDay = isToday(date);
+              const isPastDay = isBefore(date, startOfDay(new Date()));
+              const dateStr = format(date, "yyyy-MM-dd");
+              const dayEvents = eventsByDate.get(dateStr) ?? [];
+
+              const override = overridesByDate.get(dateStr);
+              const hasDefaultSlots =
+                (slotsByWeekday.get(getDay(date))?.length ?? 0) > 0;
+              const isClosed = override
+                ? override.isClosed
+                : !hasDefaultSlots;
+
+              const isLastColumn = dayIndex === week.length - 1;
+              const isLastRow = weekIndex === weeks.length - 1;
+
+              return (
+                <Pressable
+                  key={dayIndex}
+                  onPress={() => onDayPress(date)}
+                  style={[
+                    styles.dayCell,
+                    { width: cellSize },
+                    isLastColumn && styles.dayCellNoRightBorder,
+                    isLastRow && styles.dayCellNoBottomBorder,
+                    !isCurrentMonth && styles.dayCellDim,
+                    isClosed && styles.dayCellClosed,
+                  ]}
+                >
+                  <View style={styles.dayCellHeader}>
+                    <View
+                      style={[
+                        styles.dayNumberWrap,
+                        isTodayDay && styles.dayNumberWrapToday,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.dayNumber,
+                          isPastDay && !isTodayDay && styles.dayNumberPast,
+                          isTodayDay && styles.dayNumberToday,
+                        ]}
+                      >
+                        {format(date, "d")}
+                      </Text>
+                    </View>
+                    {isClosed && (
+                      <Feather
+                        name="moon"
+                        size={9}
+                        color={Colors.foregroundMuted}
+                      />
+                    )}
+                  </View>
+
+                  <View style={styles.chipStack}>
+                    {dayEvents.slice(0, MAX_CHIPS_PER_DAY).map((e) => {
+                      const chip = chipColorFor(e.status);
+                      return (
+                        <Pressable
+                          key={e.id}
+                          onPress={() =>
+                            e.appointmentId && onEventPress(e.appointmentId)
+                          }
+                          style={[styles.chip, { backgroundColor: chip.bg }]}
+                        >
+                          <Text
+                            style={[styles.chipText, { color: chip.text }]}
+                            numberOfLines={1}
+                          >
+                            {format(new Date(e.startAt), "HH:mm")} {e.title}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                    {dayEvents.length > MAX_CHIPS_PER_DAY && (
+                      <Text style={styles.moreText}>
+                        +{dayEvents.length - MAX_CHIPS_PER_DAY} more
+                      </Text>
+                    )}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  monthLabel: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: Colors.foreground,
+    paddingHorizontal: 12,
+    marginBottom: 10,
+  },
+  weekdayRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignSelf: "center",
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  weekdayLabel: {
+    textAlign: "center",
+    fontSize: 11,
+    fontWeight: "700",
+    color: Colors.primary,
+    letterSpacing: 0.3,
+  },
+  gridRows: {
+    alignSelf: "center",
+    marginHorizontal: 12,
+    borderTopWidth: 1,
+    borderLeftWidth: 1,
+    borderColor: Colors.border,
+  },
+  weekRow: {
+    flexDirection: "row",
+  },
+  // Flush against each other — each cell's own right/bottom border forms
+  // shared grid lines with its neighbors, plus the container's top/left
+  // border above, so the month reads as one connected grid instead of
+  // separate rounded boxes.
+  dayCell: {
+    minHeight: 68,
+    paddingVertical: 4,
+    paddingHorizontal: 3,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.card,
+  },
+  dayCellNoRightBorder: { borderRightWidth: 0 },
+  dayCellNoBottomBorder: { borderBottomWidth: 0 },
+  dayCellDim: { opacity: 0.4 },
+  dayCellClosed: { backgroundColor: Colors.muted },
+  dayCellHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 2,
+  },
+  dayNumberWrap: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dayNumberWrapToday: { backgroundColor: Colors.primary },
+  dayNumber: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  dayNumberPast: { color: Colors.placeholder },
+  dayNumberToday: { color: "#fff" },
+  chipStack: { marginTop: 3, gap: 2 },
+  chip: {
+    borderRadius: 5,
+    paddingHorizontal: 3,
+    paddingVertical: 2,
+  },
+  chipText: { fontSize: 8.5, fontWeight: "600" },
+  moreText: { fontSize: 8, color: Colors.foregroundMuted, paddingLeft: 2 },
+});

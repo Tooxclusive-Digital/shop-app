@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  descText: { flex: 1, fontSize: 12, color: Colors.foreground, lineHeight: 18 },
+  descText: { flex: 1, fontSize: 14, color: Colors.foreground, lineHeight: 18 },
   label: {
     fontSize: 12,
     fontWeight: "600",

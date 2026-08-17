@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   currentLabel: { fontSize: 13, color: Colors.placeholder },
-  currentValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  currentValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   pickerRow: {
     flexDirection: "row",
     alignItems: "center",

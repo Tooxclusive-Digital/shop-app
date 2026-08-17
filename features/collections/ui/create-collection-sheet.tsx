@@ -23,9 +23,13 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 type Props = {
   open: boolean;
   onClose: () => void;
+  /** Called with the new collection's id right after a successful create —
+   * lets a caller (e.g. the product-edit category picker) auto-select it
+   * instead of leaving the merchant to find and tap it themselves. */
+  onCreated?: (id: string) => void;
 };
 
-export function CreateCollectionSheet({ open, onClose }: Props) {
+export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
   const createCollection = useCreateCollection();
   const { data: collections = [] } = useGetCollections();
 
@@ -53,12 +57,13 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
     }
     setError(null);
     try {
-      await createCollection.mutateAsync({
+      const created = await createCollection.mutateAsync({
         name: name.trim(),
         description: description.trim() || null,
         parentId,
         isActive,
       });
+      if (created?.id) onCreated?.(created.id);
       onClose();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not create collection — please try again.");

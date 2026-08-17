@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   pickerToggleText: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

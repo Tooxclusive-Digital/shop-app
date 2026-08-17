@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   },
   metaRow: { flexDirection: "row", justifyContent: "space-between" },
   metaLabel: { fontSize: 13, color: Colors.foregroundMuted },
-  metaValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statsRow: { flexDirection: "row", gap: 10 },
   statCard: {
     flex: 1,

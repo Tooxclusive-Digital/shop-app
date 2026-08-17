@@ -46,6 +46,7 @@ import {
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { QuoteActionsMenuSheet } from "./quote-actions-menu-sheet";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
@@ -89,6 +90,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   } | null>(null);
   const [editPriceItem, setEditPriceItem] = useState<QuoteItem | null>(null);
   const [taxItem, setTaxItem] = useState<QuoteItem | null>(null);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -151,6 +153,36 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     }
   };
 
+  const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
+  if (quote) {
+    if (!isLocked) {
+      moreMenuItems.push({
+        label: "Add Items",
+        icon: "plus-circle",
+        onPress: () => setAddItemsOpen(true),
+      });
+    }
+    if (hasOrder) {
+      moreMenuItems.push({
+        label: "Open Order",
+        icon: "external-link",
+        onPress: () => router.push(`/orders/${quote.convertedOrderId}` as any),
+      });
+    }
+    if (!isLocked && !hasOrder) {
+      moreMenuItems.push({
+        label: "Create Order",
+        icon: "repeat",
+        onPress: () => setConvertOpen(true),
+      });
+    }
+    moreMenuItems.push({
+      label: "Download PDF",
+      icon: "download",
+      onPress: () => handleDownloadPdf(),
+    });
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
@@ -170,33 +202,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                 <Pressable
                   hitSlop={8}
                   style={styles.roundBackBtn}
-                  onPress={() => {
-                    const opts: string[] = [];
-                    if (!isLocked) opts.push("Add Items");
-                    if (hasOrder) opts.push("Open Order");
-                    if (!isLocked && !hasOrder) opts.push("Create Order");
-                    opts.push("Download PDF");
-
-                    Alert.alert(
-                      quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote",
-                      "Choose an action",
-                      [
-                        ...opts.map((label) => ({
-                          text: label,
-                          onPress: () => {
-                            if (label === "Add Items") setAddItemsOpen(true);
-                            if (label === "Open Order")
-                              router.push(
-                                `/orders/${quote.convertedOrderId}` as any,
-                              );
-                            if (label === "Create Order") setConvertOpen(true);
-                            if (label === "Download PDF") handleDownloadPdf();
-                          },
-                        })),
-                        { text: "Cancel", style: "cancel" },
-                      ],
-                    );
-                  }}
+                  onPress={() => setMoreMenuOpen(true)}
                 >
                   <Feather
                     name="more-horizontal"
@@ -568,6 +574,15 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             </>
           )}
 
+          {quote && (
+            <QuoteActionsMenuSheet
+              open={moreMenuOpen}
+              onClose={() => setMoreMenuOpen(false)}
+              title={quote.quoteNumber ? `#${quote.quoteNumber}` : "Quote"}
+              items={moreMenuItems}
+            />
+          )}
+
           <ConvertQuoteSheet
             open={convertOpen}
             onClose={() => setConvertOpen(false)}
@@ -665,9 +680,9 @@ const styles = StyleSheet.create({
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
-  metaValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
-  noteText: { fontSize: 13, color: Colors.foreground, lineHeight: 20 },
+  noteText: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
   statusChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   statusChip: {
     paddingHorizontal: 14,
@@ -708,7 +723,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   itemInfo: { flex: 1, gap: 3 },
-  itemName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  itemName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemVariant: { fontSize: 11, color: Colors.placeholder },
   priceRow: {
     flexDirection: "row",
@@ -718,7 +733,7 @@ const styles = StyleSheet.create({
   },
   unitPrice: { fontSize: 12, color: Colors.primary },
   editHint: { fontSize: 10, color: Colors.placeholder },
-  lineTotal: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  lineTotal: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   qtyRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   qtyBtn: {
     width: 28,

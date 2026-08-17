@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, gap: 8 },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     marginTop: 8,
@@ -403,7 +403,7 @@ const styles = StyleSheet.create({
   },
   settingsBtnDisabled: { opacity: 0.5 },
   settingsBtnText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

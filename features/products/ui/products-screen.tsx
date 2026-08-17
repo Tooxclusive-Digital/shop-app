@@ -37,7 +37,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductListRow } from "../types/product.type";
 import UnboxingIllustration from "@/assets/illustrations/unboxing.svg";
 
-type StatusFilter = "active" | "draft" | "archived";
+type StatusFilter = "all" | "active" | "draft" | "archived";
 type ProductSort =
   | "newest"
   | "oldest"
@@ -47,6 +47,7 @@ type ProductSort =
   | "stock_asc";
 
 const STATUS_OPTIONS: { label: string; value: StatusFilter }[] = [
+  { label: "All", value: "all" },
   { label: "Published", value: "active" },
   { label: "Draft", value: "draft" },
   { label: "Archived", value: "archived" },
@@ -66,7 +67,11 @@ export function ProductsScreen() {
   const tabBarHeight = useTabBarHeight();
   const navigation = useNavigation("/(drawer)");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
+  // Defaults to "all" (not "active"/Published-only) so a merchant who just
+  // created a product still in draft sees it immediately, instead of it
+  // silently disappearing until they know to switch the status filter —
+  // matches Orders' own default ("all", see order-tabs.ts).
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [productSort, setProductSort] = useState<ProductSort>("newest");
   const [refreshing, setRefreshing] = useState(false);
   const { permissions } = useAuthPermissions();
@@ -122,7 +127,7 @@ export function ProductsScreen() {
   // Only count deviations from the defaults, so an untouched screen doesn't
   // show a badge implying filters are applied.
   const activeFilterCount =
-    (statusFilter !== "active" ? 1 : 0) + (productSort !== "newest" ? 1 : 0);
+    (statusFilter !== "all" ? 1 : 0) + (productSort !== "newest" ? 1 : 0);
 
   const filterGroups: FilterGroup<any>[] = [
     {

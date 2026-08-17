@@ -43,7 +43,13 @@ export function useTogglePaymentMethod() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: QK(activeStoreId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK(activeStoreId) });
+      // Completing a payment setup step should reflect on the onboarding
+      // checklist immediately, not after its 30s staleTime or a cold
+      // restart — this was previously never invalidated anywhere.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -64,7 +70,13 @@ export function useUpsertGatewayConfig() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: QK(activeStoreId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK(activeStoreId) });
+      // Completing a payment setup step should reflect on the onboarding
+      // checklist immediately, not after its 30s staleTime or a cold
+      // restart — this was previously never invalidated anywhere.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -84,7 +96,13 @@ export function useUpsertBankTransferConfig() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: QK(activeStoreId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK(activeStoreId) });
+      // Completing a payment setup step should reflect on the onboarding
+      // checklist immediately, not after its 30s staleTime or a cold
+      // restart — this was previously never invalidated anywhere.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 
@@ -104,7 +122,13 @@ export function useUpsertWhatsAppConfig() {
       });
       return res.data.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: QK(activeStoreId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: QK(activeStoreId) });
+      // Completing a payment setup step should reflect on the onboarding
+      // checklist immediately, not after its 30s staleTime or a cold
+      // restart — this was previously never invalidated anywhere.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 

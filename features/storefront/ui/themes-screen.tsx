@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
 
 export function ThemesScreen() {
   return (
-    <PermissionScreenGate anyOf={["stores.read"]} name="Themes">
+    <PermissionScreenGate anyOf={["stores.update"]} name="Themes">
       <ThemesScreenInner />
     </PermissionScreenGate>
   );

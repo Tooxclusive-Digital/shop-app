@@ -101,11 +101,40 @@ export function useUpdateQuoteItems() {
         quantity?: number;
         /** Naira, whole numbers only. Omit to leave price unchanged. */
         unitPriceMinor?: number;
+        /** Omit to leave unchanged; null clears the tax. */
+        taxId?: string | null;
+        taxExempt?: boolean;
       }[];
     }) => {
       const res = await axios.patch(`/api/quotes/${payload.quoteId}/items`, {
         items: payload.items,
       });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useUpdateQuotePricing() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      quoteId: string;
+      /** Naira. Setting this clears discountPercent server-side. */
+      discountMinor?: number;
+      /** 0-100. Setting this clears discountMinor server-side. */
+      discountPercent?: number;
+      shippingMinor?: number;
+      adjustmentMinor?: number;
+      taxInclusive?: boolean;
+    }) => {
+      const { quoteId, ...body } = payload;
+      const res = await axios.patch(`/api/quotes/${quoteId}/pricing`, body);
       return res.data.data;
     },
     onSuccess: (_, vars) => {
@@ -190,6 +219,36 @@ export function useAddQuoteItems() {
       const res = await axios.post(`/api/quotes/${payload.quoteId}/items`, {
         items: payload.items,
       });
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
+    },
+  });
+}
+
+export function useAddQuoteCustomItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      quoteId: string;
+      name: string;
+      unitPrice: number;
+      quantity?: number;
+      note?: string | null;
+    }) => {
+      const res = await axios.post(
+        `/api/quotes/${payload.quoteId}/custom-items`,
+        {
+          name: payload.name,
+          unitPrice: payload.unitPrice,
+          quantity: payload.quantity,
+          note: payload.note,
+        },
+      );
       return res.data.data;
     },
     onSuccess: (_, vars) => {

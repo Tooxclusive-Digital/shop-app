@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  label: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  label: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

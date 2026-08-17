@@ -1,19 +1,25 @@
+import { useEffect } from "react";
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useGetCollections } from "@/features/collections/hooks/use-collections";
 import { Colors } from "@/shared/constants/colors";
 
 // Product categories are the same backend entity the app's Collections
-// screen manages (both hit /api/catalog/categories) — this just reuses
-// that data source rather than fetching a separate "categories" list. No
-// create-new-category affordance here, unlike admin web's picker: category
-// management already has a home in the Collections screen.
+// screen manages (both hit /api/catalog/categories) — this reuses that
+// data source rather than fetching a separate "categories" list.
 export function CategoryPicker({
   selectedIds,
   onChange,
+  autoSelectId,
+  onAutoSelected,
 }: {
   selectedIds: string[];
   onChange: (ids: string[]) => void;
+  /** A just-created category's id — once it shows up in the fetched list,
+   * it's added to the selection automatically instead of leaving the
+   * merchant to find and tap it themselves right after creating it. */
+  autoSelectId?: string | null;
+  onAutoSelected?: () => void;
 }) {
   const { data: collections, isLoading } = useGetCollections();
 
@@ -25,6 +31,17 @@ export function CategoryPicker({
     }
   };
 
+  useEffect(() => {
+    if (
+      autoSelectId &&
+      collections?.some((c) => c.id === autoSelectId) &&
+      !selectedIds.includes(autoSelectId)
+    ) {
+      onChange([...selectedIds, autoSelectId]);
+      onAutoSelected?.();
+    }
+  }, [autoSelectId, collections, selectedIds, onChange, onAutoSelected]);
+
   if (isLoading) {
     return (
       <View style={styles.loading}>
@@ -34,7 +51,7 @@ export function CategoryPicker({
   }
 
   if (!collections?.length) {
-    return <Text style={styles.empty}>No categories yet.</Text>;
+    return <Text style={styles.empty}>No collections yet.</Text>;
   }
 
   return (

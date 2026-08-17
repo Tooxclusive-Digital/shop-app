@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   metaItem: { width: "45%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
-  metaValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   referenceRow: { paddingVertical: 14 },
   linksRow: { flexDirection: "row", gap: 10, paddingVertical: 12 },
   linkBtn: {

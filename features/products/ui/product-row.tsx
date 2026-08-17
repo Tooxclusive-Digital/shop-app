@@ -1,15 +1,17 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { ProductListRow } from "../types/product.type";
 
-function priceLabel(product: ProductListRow): string {
+function priceLabel(
+  product: ProductListRow,
+  money: (value: unknown, currency?: string | null) => string,
+): string {
   const { minPrice, maxPrice } = product;
   if (minPrice == null) return "—";
-  if (maxPrice == null || maxPrice === minPrice)
-    return formatMoneyNGN(minPrice);
-  return `${formatMoneyNGN(minPrice)} – ${formatMoneyNGN(maxPrice)}`;
+  if (maxPrice == null || maxPrice === minPrice) return money(minPrice);
+  return `${money(minPrice)} – ${money(maxPrice)}`;
 }
 
 const NAME_MAX_LENGTH = 34;
@@ -26,6 +28,7 @@ type Props = {
 };
 
 export function ProductRow({ product, onPress }: Props) {
+  const { money } = useFormatMoney();
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
@@ -52,7 +55,7 @@ export function ProductRow({ product, onPress }: Props) {
         {/* Price alongside stock + variant count */}
         <View style={styles.metaRow}>
           <Text style={styles.price} numberOfLines={1}>
-            {priceLabel(product)}
+            {priceLabel(product, money)}
           </Text>
           <Text style={styles.metaDot}>·</Text>
           <Text style={styles.meta}>Stock: {product.stock ?? 0}</Text>

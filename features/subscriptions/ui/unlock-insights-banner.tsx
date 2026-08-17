@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   learnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

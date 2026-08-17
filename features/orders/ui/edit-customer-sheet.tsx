@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   },
   customerAvatarText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   customerInfo: { flex: 1 },
-  customerName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  customerName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   customerEmail: { fontSize: 11, color: Colors.placeholder },
   empty: {
     fontSize: 13,

@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   lineLeft: { flex: 1, gap: 4 },
-  lineDesc: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  lineDesc: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   lineMeta: { fontSize: 11, color: Colors.placeholder },
   taxSelector: {
     flexDirection: "row",
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
   },
   shippingChipText: { fontSize: 10, fontWeight: "600", color: Colors.info },
   lineTotal: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     flexShrink: 0,
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   totalLabel: { fontSize: 13, color: Colors.placeholder },
-  totalValue: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  totalValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   grandTotalRow: {
     marginTop: 4,
     paddingTop: 8,

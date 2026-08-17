@@ -25,9 +25,9 @@ import { useBillingSummary } from "../hooks/use-billing-summary";
 import { usePlans } from "../hooks/use-plans";
 import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
 import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
+import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
 import { isEnterprisePlan } from "../config/plan-features.map";
 import { PLAN_COMPARISON, type PlanName } from "../config/plan-comparison";
-import { PaystackCheckoutModal } from "./paystack-checkout-modal";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -121,11 +121,6 @@ function PlansScreenInner() {
     "monthly",
   );
   const [upgrading, setUpgrading] = useState(false);
-  const [checkout, setCheckout] = useState<{
-    accessCode: string;
-    reference: string;
-    planName: string;
-  } | null>(null);
 
   const subscription = billing?.subscription;
   const currentPlanName = subscription?.plan?.name;
@@ -178,16 +173,31 @@ function PlansScreenInner() {
 
     setUpgrading(true);
     try {
-      const { accessCode, reference } = await initiateSubscription.mutateAsync({
-        planId: plan.id,
-        billingCycle,
-      });
+      const { reference, authorizationUrl } =
+        await initiateSubscription.mutateAsync({
+          planId: plan.id,
+          billingCycle,
+        });
 
-      // A WebView we control, loading admin's /mobile-checkout page which
-      // runs Paystack's real inline.js SDK and relays its actual
-      // onSuccess/onCancel/onError callbacks back to us — real signals
-      // instead of inferring outcomes from navigation or window.close().
-      setCheckout({ accessCode, reference, planName: plan.name });
+      // Paystack's own hosted checkout, opened in an in-app browser sheet
+      // (not a WebView) — see use-paystack-checkout.ts for why. Polls
+      // verify in the background and closes the sheet itself once
+      // confirmed, since Paystack's callback_url redirect isn't reliable.
+      const outcome = await openPaystackCheckout(
+        authorizationUrl,
+        reference,
+        async (ref) => {
+          try {
+            await verifySubscription.mutateAsync(ref);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      );
+      if (outcome.type !== "success") return;
+
+      Alert.alert("Success", `You're now on ${plan.name}!`);
     } catch (e: any) {
       const backendMessage: string | undefined = getApiErrorMessage(e);
       Alert.alert(
@@ -196,25 +206,6 @@ function PlansScreenInner() {
       );
     } finally {
       setUpgrading(false);
-    }
-  };
-
-  const handleCheckoutSuccess = async (reference: string) => {
-    const planName = checkout?.planName;
-    setCheckout(null);
-
-    try {
-      await verifySubscription.mutateAsync(reference);
-      Alert.alert("Success", `You're now on ${planName}!`);
-    } catch (e: any) {
-      const backendMessage: string | undefined = getApiErrorMessage(e);
-
-      Alert.alert(
-        "Payment not confirmed",
-        backendMessage?.toLowerCase().includes("status:")
-          ? "It looks like the payment wasn't completed. You can try again anytime."
-          : "If you completed payment, this can take a moment to reflect — pull to refresh in a bit. Otherwise, try again.",
-      );
     }
   };
 
@@ -375,6 +366,37 @@ function PlansScreenInner() {
                   </Text>
                 )}
 
+                {/* CTA sits right after the price, before the feature list —
+                  a long feature list would otherwise push it below the fold,
+                  forcing a scroll to find the subscribe button. */}
+                {currentPlanName === selectedPlan.name ? (
+                  <View style={[styles.ctaBtn, styles.ctaBtnDisabled]}>
+                    <Text style={styles.ctaBtnText}>Current plan</Text>
+                  </View>
+                ) : (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.ctaBtn,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                    disabled={upgrading}
+                    onPress={() => handleGetPlan(selectedPlan)}
+                  >
+                    <Text style={styles.ctaBtnText}>
+                      {upgrading
+                        ? "Starting checkout…"
+                        : isEnterprisePlan(selectedPlan.name)
+                          ? "Contact us"
+                          : selectedIndex >
+                              visiblePlans.findIndex(
+                                (p) => p.name === currentPlanName,
+                              )
+                            ? `Upgrade to ${selectedPlan.name}`
+                            : `Switch to ${selectedPlan.name}`}
+                    </Text>
+                  </Pressable>
+                )}
+
                 <View style={styles.featureList}>
                   {previousPlan && (
                     <View style={styles.featureRow}>
@@ -409,41 +431,10 @@ function PlansScreenInner() {
                     </View>
                   ))}
                 </View>
-
-                {currentPlanName === selectedPlan.name ? (
-                  <View style={[styles.ctaBtn, styles.ctaBtnDisabled]}>
-                    <Text style={styles.ctaBtnText}>Current plan</Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.ctaBtn,
-                      pressed && { opacity: 0.85 },
-                    ]}
-                    disabled={upgrading}
-                    onPress={() => handleGetPlan(selectedPlan)}
-                  >
-                    <Text style={styles.ctaBtnText}>
-                      {upgrading
-                        ? "Starting checkout…"
-                        : isEnterprisePlan(selectedPlan.name)
-                          ? "Contact us"
-                          : `Get ${selectedPlan.name}`}
-                    </Text>
-                  </Pressable>
-                )}
               </View>
             </>
           )}
         </ScrollView>
-
-        <PaystackCheckoutModal
-          visible={!!checkout}
-          accessCode={checkout?.accessCode ?? null}
-          reference={checkout?.reference ?? null}
-          onClose={() => setCheckout(null)}
-          onSuccess={handleCheckoutSuccess}
-        />
       </View>
     </SafeAreaView>
   );
@@ -567,7 +558,7 @@ const styles = StyleSheet.create({
   planDesc: { fontSize: 13, color: Colors.foregroundMuted, marginBottom: 8 },
   featureList: { gap: 10, marginTop: 8, marginBottom: 16 },
   featureRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  featureText: { fontSize: 13, color: Colors.foreground, flexShrink: 1 },
+  featureText: { fontSize: 14, color: Colors.foreground, flexShrink: 1 },
   featureTextEmphasis: { fontWeight: "600" },
   featureTextGold: { fontWeight: "600", color: "#8a6d1a" },
   ctaBtn: {
@@ -575,6 +566,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: "center",
+    marginTop: 8,
   },
   ctaBtnDisabled: { backgroundColor: Colors.border },
   ctaBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },

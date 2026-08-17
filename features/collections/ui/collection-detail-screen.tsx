@@ -323,12 +323,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   metaLabel: { fontSize: 13, color: Colors.placeholder },
-  metaValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   fieldLabel: {
     fontSize: 12,
     color: Colors.placeholder,
     marginTop: 8,
     marginBottom: 4,
   },
-  fieldValue: { fontSize: 13, color: Colors.foreground, lineHeight: 20 },
+  fieldValue: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
 });

@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.card,
   },
-  cancelBtnText: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  cancelBtnText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   saveBtn: {
     paddingHorizontal: 14,
     paddingVertical: 7,

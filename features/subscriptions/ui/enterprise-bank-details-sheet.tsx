@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   },
   rowLabel: { fontSize: 13, color: Colors.foregroundMuted, flexShrink: 0 },
   rowValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     flexShrink: 1,

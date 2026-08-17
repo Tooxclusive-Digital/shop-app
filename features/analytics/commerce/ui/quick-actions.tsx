@@ -37,14 +37,14 @@ export function QuickActions() {
       iconName: "list",
       bg: Colors.successLight,
       iconColor: Colors.success,
-      onPress: () => router.push("/(tabs)/orders" as any),
+      onPress: () => router.push("/(drawer)/(tabs)/orders" as any),
     },
     {
       label: "Customers",
       iconName: "users",
       bg: Colors.warningLight,
       iconColor: Colors.warning,
-      onPress: () => router.push("/(tabs)/customers" as any),
+      onPress: () => router.push("/(drawer)/(tabs)/customers" as any),
     },
   ];
 

@@ -418,7 +418,7 @@ const styles = StyleSheet.create({
   stockBadgeTextOut: { color: Colors.error },
   gridInfo: { padding: 10, gap: 2 },
   gridProductName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   },
   listThumbImage: { width: "100%", height: "100%" },
   variantInfo: { flex: 1 },
-  variantName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder },
   variantStock: { fontSize: 11, color: Colors.placeholder },
 
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  qtyName: { flex: 1, fontSize: 13, color: Colors.foreground },
+  qtyName: { flex: 1, fontSize: 14, color: Colors.foreground },
   qtyInput: {
     width: 60,
     height: 36,
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 4,
   },
-  selectedLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  selectedLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   selectedQty: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   errorBox: {
     backgroundColor: Colors.errorLight,
