@@ -11,6 +11,9 @@ export const SetupStoreSchema = z.object({
       'Slug must be lowercase and hyphenated (e.g. "my-store")',
     ),
   domain: z.string().min(1, "Store URL is required"),
+  // stores.defaultCurrency is a free-text column (any ISO 4217 code works
+  // end-to-end) — derived from the primary-market picker, not user-typed.
+  defaultCurrency: z.string().min(1).optional(),
   companySize: z.enum(["solo", "2-10", "11-50", "51-200", "200+"]).optional(),
   industry: z.string().min(2).max(64).optional(),
   useCase: z

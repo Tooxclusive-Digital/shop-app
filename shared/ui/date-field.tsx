@@ -89,5 +89,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  sheetTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  sheetTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
 });

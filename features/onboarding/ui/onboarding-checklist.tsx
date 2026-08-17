@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   progress: {
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "500",
     color: Colors.foreground,
   },

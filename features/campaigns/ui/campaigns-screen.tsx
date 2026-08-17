@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rowMain: { flex: 1, gap: 3 },
-  subject: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  subject: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },

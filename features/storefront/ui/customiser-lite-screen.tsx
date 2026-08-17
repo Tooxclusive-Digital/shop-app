@@ -756,8 +756,20 @@ function CustomiserLiteInner() {
                 if (sections) await save.mutateAsync(sections);
                 setDirty(false);
               }
-              await publish.mutateAsync();
-              Alert.alert("Published", "Your website has been updated.");
+              const result = await publish.mutateAsync();
+              // The config change itself always succeeded here (publish
+              // would have thrown otherwise) — revalidated:false only
+              // means the live site's cached catalog/collections/etc
+              // data wasn't poked to refresh immediately (e.g. no
+              // domain configured yet), not that publishing failed.
+              if (result?.revalidated === false) {
+                Alert.alert(
+                  "Published",
+                  "Your changes were saved, but the live site may take a few minutes to fully update.",
+                );
+              } else {
+                Alert.alert("Published", "Your website has been updated.");
+              }
             } catch (e) {
               Alert.alert("Could not publish", getApiErrorMessage(e));
             }
@@ -1508,6 +1520,7 @@ function CustomiserLiteInner() {
               visible={colorSheetOpen}
               onClose={() => setColorSheetOpen(false)}
               padded={false}
+              keyboardAvoiding
             >
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Brand color</Text>
@@ -1658,7 +1671,7 @@ const styles = StyleSheet.create({
   },
   statusLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
-  statusTitle: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  statusTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   draftBadge: {
     paddingHorizontal: 10,
@@ -1669,7 +1682,7 @@ const styles = StyleSheet.create({
   draftBadgeText: { fontSize: 11, fontWeight: "600", color: Colors.warning },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -1789,7 +1802,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  sheetTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   sheetBody: { paddingHorizontal: 20, paddingTop: 12, gap: 6 },
   doneBtn: {
     height: 46,

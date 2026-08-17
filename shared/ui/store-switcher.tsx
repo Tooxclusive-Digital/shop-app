@@ -1,16 +1,8 @@
 import React, { useMemo, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  Modal,
-  FlatList,
-  Image,
-  StyleSheet,
-} from "react-native";
+import { View, Text, Pressable, FlatList, Image, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
-import { useIsTablet } from "@/shared/hooks/use-is-tablet";
+import { SheetModal } from "./sheet-modal";
 
 export type StoreSelectItem = {
   id: string;
@@ -26,13 +18,15 @@ type StoreSwitcherProps = {
   placeholder?: string;
 };
 
+// Same trigger + bottom-sheet pattern as DropdownButton, rather than a
+// hand-rolled absolutely-positioned dropdown card — keeps every picker in
+// the app opening the same way.
 export function StoreSwitcher({
   stores,
   value,
   onChange,
   placeholder = "Choose a store",
 }: StoreSwitcherProps) {
-  const isTablet = useIsTablet();
   const [open, setOpen] = useState(false);
 
   const active = useMemo(
@@ -46,7 +40,6 @@ export function StoreSwitcher({
 
   return (
     <>
-      {/* Trigger */}
       <Pressable
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
@@ -69,68 +62,54 @@ export function StoreSwitcher({
         <Feather name="chevron-down" size={14} color={Colors.foregroundMuted} />
       </Pressable>
 
-      {/* Dropdown Modal */}
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)} />
+      <SheetModal visible={open} onClose={() => setOpen(false)}>
+        <Text style={styles.sectionLabel}>Select a store</Text>
 
-        <View style={[styles.sheet, isTablet && styles.sheetTablet]}>
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>Select a store</Text>
-            <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-              <Feather name="x" size={20} color={Colors.foregroundMuted} />
-            </Pressable>
-          </View>
-
-          <FlatList
-            data={stores}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => {
-              const selected = item.id === value;
-              return (
-                <Pressable
-                  style={({ pressed }) => [
-                    styles.storeRow,
-                    selected && styles.storeRowActive,
-                    pressed && styles.pressed,
-                  ]}
-                  onPress={() => {
-                    onChange(item.id);
-                    setOpen(false);
-                  }}
-                >
-                  {item.imageUrl ? (
-                    <Image
-                      source={{ uri: item.imageUrl }}
-                      style={styles.storeImageLg}
+        <FlatList
+          data={stores}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          renderItem={({ item }) => {
+            const selected = item.id === value;
+            return (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.storeRow,
+                  selected && styles.storeRowActive,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => {
+                  onChange(item.id);
+                  setOpen(false);
+                }}
+              >
+                {item.imageUrl ? (
+                  <Image
+                    source={{ uri: item.imageUrl }}
+                    style={styles.storeImageLg}
+                  />
+                ) : (
+                  <View style={styles.storePlaceholderLg}>
+                    <Feather
+                      name="shopping-bag"
+                      size={18}
+                      color={Colors.primary}
                     />
-                  ) : (
-                    <View style={styles.storePlaceholderLg}>
-                      <Feather
-                        name="shopping-bag"
-                        size={18}
-                        color={Colors.primary}
-                      />
-                    </View>
-                  )}
+                  </View>
+                )}
 
-                  <Text style={styles.storeName} numberOfLines={1}>
-                    {item.name}
-                  </Text>
+                <Text style={styles.storeName} numberOfLines={1}>
+                  {item.name}
+                </Text>
 
-                  {selected && (
-                    <Feather name="check" size={18} color={Colors.primary} />
-                  )}
-                </Pressable>
-              );
-            }}
-          />
-        </View>
-      </Modal>
+                {selected && (
+                  <Feather name="check" size={18} color={Colors.primary} />
+                )}
+              </Pressable>
+            );
+          }}
+        />
+      </SheetModal>
     </>
   );
 }
@@ -142,9 +121,9 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: "transparent",
     borderRadius: 10,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 7,
-    maxWidth: 180,
+    maxWidth: 140,
   },
   pressed: {
     opacity: 0.75,
@@ -153,8 +132,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryMuted,
   },
   triggerText: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
   },
@@ -171,56 +150,24 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.3)",
-  },
-  sheet: {
-    position: "absolute",
-    top: 70,
-    left: 16,
-    right: 16,
-    backgroundColor: Colors.background,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  // Don't span the whole tablet width — keep the dropdown a compact card.
-  sheetTablet: {
-    right: undefined,
-    width: 420,
-  },
-  sheetHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  sheetTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: Colors.foregroundMuted,
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginBottom: 10,
   },
   storeRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 4,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    borderRadius: 12,
   },
   storeRowActive: {
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.primaryLight,
   },
   storeImageLg: {
     width: 32,

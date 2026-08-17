@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16, gap: 12 },
   searchBox: {
     flexDirection: "row",
@@ -241,9 +241,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  customerAvatarText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  customerAvatarText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   customerInfo: { flex: 1 },
-  customerName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  customerName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   customerEmail: { fontSize: 11, color: Colors.placeholder },
   empty: {
     fontSize: 13,

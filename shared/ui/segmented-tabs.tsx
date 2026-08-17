@@ -113,6 +113,6 @@ const styles = StyleSheet.create({
   countBadgeActive: {
     backgroundColor: "rgba(255,255,255,0.25)",
   },
-  countText: { fontSize: 9, fontWeight: "700", color: Colors.placeholder },
+  countText: { fontSize: 9, fontWeight: "600", color: Colors.placeholder },
   countTextActive: { color: "#fff" },
 });

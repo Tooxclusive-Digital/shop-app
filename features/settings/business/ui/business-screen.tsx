@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
   },
   emailCancelText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

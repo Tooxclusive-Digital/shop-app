@@ -100,7 +100,7 @@ export function PlanScreenGate({
       <TouchableOpacity
         style={screenStyles.backBtn}
         onPress={() =>
-          router.canGoBack() ? router.back() : router.replace("/(tabs)" as any)
+          router.canGoBack() ? router.back() : router.replace("/(drawer)/(tabs)" as any)
         }
         hitSlop={8}
         activeOpacity={0.7}
@@ -157,7 +157,7 @@ const screenStyles = StyleSheet.create({
   },
   title: {
     fontSize: 17,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     textAlign: "center",
     marginTop: 4,

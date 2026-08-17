@@ -7,17 +7,16 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  Alert,
 } from "react-native";
 import { useState, useEffect } from "react";
-import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { SheetModal } from "@/shared/ui/sheet-modal";
-import * as FileSystem from "expo-file-system/legacy";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
-import { useUpdateVariant } from "../hooks/use-product-variants";
-import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import {
+  useUpdateVariant,
+  useGetProductGallery,
+} from "../hooks/use-product-variants";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ProductVariant } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -63,7 +62,7 @@ const vStyles = StyleSheet.create({
   field: { gap: 4 },
   label: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -81,9 +80,10 @@ const vStyles = StyleSheet.create({
 });
 
 export function VariantSheet({ open, onClose, variant, productId }: Props) {
-  const axios = useAxiosAuth();
   const { activeStoreId } = useStoreScope();
   const updateMutation = useUpdateVariant(productId);
+  const { data: galleryImages = [], isLoading: galleryLoading } =
+    useGetProductGallery(open ? productId : null);
 
   const [sku, setSku] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -95,45 +95,9 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
-  const [localImageUri, setLocalImageUri] = useState<string | null>(null);
-  const [libraryOpen, setLibraryOpen] = useState(false);
-  // Library pick, already copied into a product-owned key server-side.
-  const [libraryImage, setLibraryImage] = useState<{
-    key: string;
-    url: string;
-    fileName: string;
-    mimeType: string;
-  } | null>(null);
-
-  const pickFromLibrary = async (
-    items: {
-      id: string;
-      url: string;
-      fileName: string;
-      mimeType: string;
-      source?: "media" | "product-image";
-    }[],
-  ) => {
-    const item = items[0];
-    if (!item) return;
-    try {
-      const res = await axios.post("/api/media/copy-to-product", {
-        id: item.id,
-        source: item.source ?? "media",
-      });
-      const copied = res.data?.data ?? res.data;
-      setLibraryImage({
-        key: copied.key,
-        url: copied.url,
-        fileName: copied.fileName ?? item.fileName,
-        mimeType: copied.mimeType ?? item.mimeType,
-      });
-      setLocalImageUri(null);
-    } catch {
-      setError("Could not use that library image — please try again.");
-    }
-  };
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [assigningImageId, setAssigningImageId] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -152,80 +116,32 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
       setLength(variant.length != null ? String(variant.length) : "");
       setWidth(variant.width != null ? String(variant.width) : "");
       setHeight(variant.height != null ? String(variant.height) : "");
-      setLocalImageUri(null);
       setError(null);
     }
   }, [open, variant]);
 
-  const handlePickImage = () => setLibraryOpen(true);
+  // Point this variant at an existing gallery photo instead of uploading
+  // a new one — matches the admin web picker model. Saves immediately on
+  // tap, same as admin web, rather than waiting for "Save Changes".
+  const pickFromGallery = async (imageId: string) => {
+    if (!variant) return;
+    setError(null);
+    setAssigningImageId(imageId);
+    try {
+      await updateMutation.mutateAsync({
+        variantId: variant.id,
+        payload: { existingImageId: imageId },
+      });
+    } catch (e: any) {
+      setError(getApiErrorMessage(e) ?? "Could not assign that photo");
+    } finally {
+      setAssigningImageId(null);
+    }
+  };
 
   const handleSave = async () => {
     if (!variant) return;
     setError(null);
-
-    let imagePayload: any = {};
-
-    if (libraryImage) {
-      imagePayload = {
-        imageKey: libraryImage.key,
-        imageUrl: libraryImage.url,
-        imageFileName: libraryImage.fileName,
-        imageMimeType: libraryImage.mimeType,
-      };
-    } else if (localImageUri) {
-      setUploadingImage(true);
-      try {
-        const fileName =
-          localImageUri.split("/").pop() ?? `variant-${Date.now()}.jpg`;
-        const mimeType = "image/jpeg";
-
-        const presignRes = await axios.post("/api/media/presign", {
-          storeId: activeStoreId,
-          folder: "variants",
-          files: [{ fileName, mimeType }],
-        });
-
-        const uploads =
-          presignRes.data?.uploads ?? presignRes.data?.data?.uploads ?? [];
-        const u = uploads[0];
-        if (!u) throw new Error("No presign URL");
-
-        const result = await FileSystem.uploadAsync(
-          u.uploadUrl,
-          localImageUri,
-          {
-            httpMethod: "PUT",
-            headers: { "Content-Type": mimeType },
-          },
-        );
-
-        if (result.status < 200 || result.status >= 300) {
-          throw new Error(`Upload failed: ${result.status}`);
-        }
-
-        await axios.post("/api/media/finalize", {
-          key: u.key,
-          url: u.url,
-          fileName,
-          mimeType,
-          storeId: activeStoreId,
-          folder: "variants",
-        });
-
-        imagePayload = {
-          imageKey: u.key,
-          imageUrl: u.url,
-          imageFileName: fileName,
-          imageMimeType: mimeType,
-          imageAltText: variant.title ?? null,
-        };
-      } catch (e: any) {
-        setError(getApiErrorMessage(e) ?? "Image upload failed");
-        setUploadingImage(false);
-        return;
-      }
-      setUploadingImage(false);
-    }
 
     try {
       await updateMutation.mutateAsync({
@@ -243,7 +159,6 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
           length: length.trim() || null,
           width: width.trim() || null,
           height: height.trim() || null,
-          ...imagePayload,
         },
       });
       onClose();
@@ -261,8 +176,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     variant.title ||
     "Variant";
 
-  const imageUri =
-    libraryImage?.url ?? localImageUri ?? variant.image?.url ?? null;
+  const currentImageId = variant.image?.id ?? null;
 
   return (
     <SheetModal
@@ -286,32 +200,52 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Image */}
-          <Pressable
-            style={styles.imageRow}
-            onPress={handlePickImage}
-            disabled={uploadingImage}
-          >
-            <View style={styles.imageThumbnail}>
-              {imageUri ? (
-                <Image source={{ uri: imageUri }} style={styles.image} />
-              ) : (
-                <Feather name="image"
-                  size={28}
-                  color={Colors.placeholder}
-                />
-              )}
-              {uploadingImage && (
-                <View style={styles.imageOverlay}>
-                  <ActivityIndicator size="small" color="#fff" />
-                </View>
-              )}
-            </View>
-            <View>
-              <Text style={styles.imageLabel}>Variant Image</Text>
-              <Text style={styles.imageSub}>Tap to change</Text>
-            </View>
-          </Pressable>
+          {/* Gallery picker — variants pick a photo from the product's
+              gallery, they never upload their own. */}
+          <Text style={styles.sectionTitle}>
+            Choose from this product&apos;s photos
+          </Text>
+          {galleryImages.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={styles.galleryRow}>
+                {galleryImages.map((img) => {
+                  const isSelected = currentImageId === img.id;
+                  const isAssigning = assigningImageId === img.id;
+                  return (
+                    <Pressable
+                      key={img.id}
+                      onPress={() => pickFromGallery(img.id)}
+                      disabled={updateMutation.isPending}
+                      style={[
+                        styles.galleryThumb,
+                        isSelected && styles.galleryThumbSelected,
+                      ]}
+                    >
+                      <Image source={{ uri: img.url }} style={styles.image} />
+                      {isSelected && (
+                        <View style={styles.selectedBadge}>
+                          <Feather name="check" size={12} color="#fff" />
+                        </View>
+                      )}
+                      {isAssigning && (
+                        <View style={styles.imageOverlay}>
+                          <ActivityIndicator size="small" color="#fff" />
+                        </View>
+                      )}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          ) : galleryLoading ? (
+            <Text style={styles.gallerySub}>Loading product photos…</Text>
+          ) : (
+            <Text style={styles.gallerySub}>
+              No photos on this product yet — add one from the
+              product&apos;s image section, then come back to assign it
+              here.
+            </Text>
+          )}
 
           {/* Identity */}
           <Text style={styles.sectionTitle}>Identity</Text>
@@ -429,7 +363,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
 
           <Button
             onPress={handleSave}
-            loading={updateMutation.isPending || uploadingImage}
+            loading={updateMutation.isPending}
             style={styles.saveBtn}
           >
             Save Changes
@@ -437,13 +371,6 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
 
           <View style={{ height: 32 }} />
         </ScrollView>
-
-      <MediaPickerSheet
-        open={libraryOpen}
-        onClose={() => setLibraryOpen(false)}
-        onSelect={pickFromLibrary}
-        title="Variant image"
-      />
     </SheetModal>
   );
 }
@@ -478,46 +405,44 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
   },
   body: { padding: 16 },
-  imageRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 20,
-    padding: 12,
-    backgroundColor: Colors.muted,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  imageThumbnail: {
-    width: 56,
-    height: 56,
+  galleryRow: { flexDirection: "row", gap: 8, paddingBottom: 4 },
+  galleryThumb: {
+    width: 84,
+    height: 84,
     borderRadius: 10,
-    backgroundColor: Colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
     overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "transparent",
     position: "relative",
   },
+  galleryThumbSelected: { borderColor: Colors.primary },
+  gallerySub: { fontSize: 12, color: Colors.placeholder, marginTop: 4 },
   image: { width: "100%", height: "100%" },
+  selectedBadge: {
+    position: "absolute",
+    top: 4,
+    right: 4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   imageOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.4)",
     alignItems: "center",
     justifyContent: "center",
   },
-  imageLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  imageSub: { fontSize: 12, color: Colors.placeholder },
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.4,

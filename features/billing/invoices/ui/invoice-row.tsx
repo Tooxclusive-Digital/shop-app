@@ -1,5 +1,5 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { minorToMajor } from "../utils/invoice.utils";
 import { INVOICE_STATUS_CONFIG } from "../constants/invoice-status";
 import { Colors } from "@/shared/constants/colors";
@@ -25,6 +25,7 @@ type Props = {
 };
 
 export function InvoiceRow({ invoice, onPress }: Props) {
+  const { money } = useFormatMoney();
   const date = invoice.createdAt ? (
     <FormattedDate date={invoice.createdAt} />
   ) : (
@@ -40,6 +41,11 @@ export function InvoiceRow({ invoice, onPress }: Props) {
         <Text style={styles.number}>
           {invoice.number ? `Invoice ${invoice.number}` : "Draft"}
         </Text>
+        {invoice.customerSnapshot?.name && (
+          <Text style={styles.customer} numberOfLines={1}>
+            {invoice.customerSnapshot.name}
+          </Text>
+        )}
         <Text style={styles.meta}>
           {invoice.meta?.orderNumber ? `#${invoice.meta.orderNumber} · ` : ""}
           {date}
@@ -48,7 +54,7 @@ export function InvoiceRow({ invoice, onPress }: Props) {
 
       <View style={styles.right}>
         <Text style={styles.amount}>
-          {formatMoneyNGN(minorToMajor(invoice.totalMinor))}
+          {money(minorToMajor(invoice.totalMinor), invoice.currency)}
         </Text>
         <StatusBadge status={invoice.status} />
       </View>
@@ -67,9 +73,10 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: Colors.muted },
   left: { flex: 1, gap: 4 },
   number: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
+  customer: { fontSize: 13, color: Colors.foregroundMuted },
   meta: { fontSize: 12, color: Colors.placeholder },
   right: { alignItems: "flex-end", gap: 6 },
-  amount: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  amount: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
 });

@@ -59,8 +59,8 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   name: {
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
   },
   meta: {

@@ -23,7 +23,7 @@ const COLORS_BY_SEVERITY: Record<
 const ROUTE_BY_TYPE: Record<NudgeType, string> = {
   abandoned_cart_value: "/(screens)/abandoned-carts",
   low_stock_top_seller: "/(screens)/inventory",
-  dispatch_backlog: "/(tabs)/orders",
+  dispatch_backlog: "/(drawer)/(tabs)/orders",
   invoice_overdue: "/(screens)/invoices",
 };
 
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   info: { flex: 1, minWidth: 0 },
   title: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },

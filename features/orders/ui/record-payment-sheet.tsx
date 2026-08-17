@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 12 },
 
   balanceRow: {
@@ -207,11 +207,11 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   balanceLabel: { fontSize: 13, color: Colors.placeholder },
-  balanceValue: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  balanceValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.4,

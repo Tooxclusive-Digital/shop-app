@@ -4,7 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  Alert,
   RefreshControl,
 } from "react-native";
 import { useState, useCallback } from "react";
@@ -21,6 +20,7 @@ import {
   useFulfillOrder,
 } from "../hooks/use-orders";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { useManualOrders } from "../hooks/use-manual-orders";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
@@ -36,6 +36,7 @@ import { OrderItemsList } from "./order-items-list";
 import { OrderAuditList } from "./order-audit-list";
 import { StockWarning } from "./stock-warning";
 import { AddOrderItemSheet } from "./add-order-item-sheet";
+import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import { ApplyDiscountSheet } from "./apply-discount-sheet";
 import { EditShippingSheet } from "./edit-shipping-sheet";
 import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
@@ -44,6 +45,7 @@ import { RecordPaymentSheet } from "./record-payment-sheet";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
+import { OrderActionsMenuSheet } from "./order-actions-menu-sheet";
 import {
   SkeletonBox,
   SkeletonDetailCard,
@@ -80,13 +82,15 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const fulfillMut = useFulfillOrder();
 
   const { data: mySubscription } = useMySubscription();
-  const isCustomPlan = mySubscription?.plan?.name === "Custom";
+  const isCustomPlan = isEnterprisePlan(mySubscription?.plan?.name);
 
   const [addItemOpen, setAddItemOpen] = useState(false);
+  const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [loyaltyOpen, setLoyaltyOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
@@ -276,6 +280,49 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     }
   }
 
+  const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
+  if (order) {
+    if (
+      (order.sourceType === "manual" || order.sourceType === "quote") &&
+      canEditManual
+    ) {
+      moreMenuItems.push({
+        label: "Add Item",
+        icon: "plus-circle",
+        onPress: () => setAddItemOpen(true),
+      });
+      moreMenuItems.push({
+        label: "Add Custom Item",
+        icon: "edit-3",
+        onPress: () => setAddCustomItemOpen(true),
+      });
+    }
+    if (canUpdate) {
+      moreMenuItems.push({
+        label: "Apply Discount",
+        icon: "percent",
+        onPress: () => setDiscountOpen(true),
+      });
+      moreMenuItems.push({
+        label: "Edit Shipping",
+        icon: "truck",
+        onPress: () => setShippingOpen(true),
+      });
+      moreMenuItems.push({
+        label: "Edit Customer",
+        icon: "user",
+        onPress: () => setEditCustomerOpen(true),
+      });
+    }
+    if (isPendingPayment && canUpdate) {
+      moreMenuItems.push({
+        label: "Sync Invoice",
+        icon: "refresh-cw",
+        onPress: () => submitForPayment.mutate(),
+      });
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
@@ -289,38 +336,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 <Pressable
                   style={styles.roundBackBtn}
                   hitSlop={8}
-                  onPress={() => {
-                    const opts: string[] = [];
-                    if (
-                      (order.sourceType === "manual" ||
-                        order.sourceType === "quote") &&
-                      canEditManual
-                    )
-                      opts.push("Add Item");
-                    if (canUpdate) {
-                      opts.push("Apply Discount");
-                      opts.push("Edit Shipping");
-                      opts.push("Edit Customer");
-                    }
-                    if (isPendingPayment && canUpdate)
-                      opts.push("Sync Invoice");
-
-                    Alert.alert(`#${order.orderNumber}`, "Choose an action", [
-                      ...opts.map((label) => ({
-                        text: label,
-                        onPress: () => {
-                          if (label === "Add Item") setAddItemOpen(true);
-                          if (label === "Apply Discount") setDiscountOpen(true);
-                          if (label === "Edit Shipping") setShippingOpen(true);
-                          if (label === "Edit Customer")
-                            setEditCustomerOpen(true);
-                          if (label === "Sync Invoice")
-                            submitForPayment.mutate();
-                        },
-                      })),
-                      { text: "Cancel", style: "cancel" },
-                    ]);
-                  }}
+                  onPress={() => setMoreMenuOpen(true)}
                 >
                   <Feather
                     name="more-horizontal"
@@ -415,9 +431,21 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
           {order && (
             <>
+              <OrderActionsMenuSheet
+                open={moreMenuOpen}
+                onClose={() => setMoreMenuOpen(false)}
+                orderNumber={order.orderNumber}
+                items={moreMenuItems}
+              />
               <AddOrderItemSheet
                 open={addItemOpen}
                 onClose={() => setAddItemOpen(false)}
+                orderId={order.id}
+                currency={order.currency}
+              />
+              <OrderCustomItemSheet
+                open={addCustomItemOpen}
+                onClose={() => setAddCustomItemOpen(false)}
                 orderId={order.id}
                 currency={order.currency}
               />
@@ -498,7 +526,7 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, color: Colors.placeholder },
   errorTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 12,
   },
@@ -520,7 +548,7 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,
     paddingHorizontal: 20,

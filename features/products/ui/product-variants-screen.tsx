@@ -31,19 +31,36 @@ import {
   useDeleteVariant,
 } from "../hooks/use-product-variants";
 import { VariantSheet } from "./variant-sheet";
+import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductVariant, ProductOption } from "../types/product.type";
 import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
+
+const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
+
+const VALUE_PLACEHOLDER_BY_OPTION: Record<string, string> = {
+  color: "e.g. Red, Blue, Black",
+  colour: "e.g. Red, Blue, Black",
+  size: "e.g. S, M, L, XL",
+  material: "e.g. Cotton, Silk, Wool",
+  style: "e.g. Classic, Modern, Slim Fit",
+  type: "e.g. Standard, Premium, Deluxe",
+};
+
+function valuePlaceholderFor(optionName: string) {
+  return VALUE_PLACEHOLDER_BY_OPTION[norm(optionName)] ?? "e.g. Value 1, Value 2";
+}
 
 type OptionCardProps = {
   option: ProductOption;
   onDeleteOption: () => void;
   onDeleteValue: (valueId: string) => void;
-  onAddValue: (optionId: string, value: string) => void;
+  onAddValue: (optionId: string, value: string) => Promise<void>;
   isLoading: boolean;
 };
 
@@ -56,12 +73,27 @@ function OptionCard({
 }: OptionCardProps) {
   const [expanded, setExpanded] = useState(true);
   const [newValue, setNewValue] = useState("");
+  const [adding, setAdding] = useState(false);
 
-  const handleAdd = () => {
-    const v = newValue.trim();
-    if (!v) return;
-    onAddValue(option.id, v);
-    setNewValue("");
+  // Comma-separated input ("L, M, XL") creates one value per entry,
+  // matching admin web — this previously created a single value literally
+  // named "L, M, XL" instead of three separate ones.
+  const handleAdd = async () => {
+    const values = newValue
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (!values.length) return;
+
+    setAdding(true);
+    try {
+      for (const value of values) {
+        await onAddValue(option.id, value);
+      }
+      setNewValue("");
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -121,7 +153,7 @@ function OptionCard({
               style={optStyles.addInput}
               value={newValue}
               onChangeText={setNewValue}
-              placeholder="e.g. Small, Red, Cotton…"
+              placeholder={valuePlaceholderFor(option.name)}
               placeholderTextColor={Colors.placeholder}
               onSubmitEditing={handleAdd}
               returnKeyType="done"
@@ -132,9 +164,13 @@ function OptionCard({
                 pressed && { opacity: 0.7 },
               ]}
               onPress={handleAdd}
-              disabled={isLoading || !newValue.trim()}
+              disabled={isLoading || adding || !newValue.trim()}
             >
-              <Feather name="plus" size={18} color={Colors.primary} />
+              {adding ? (
+                <ActivityIndicator size="small" color={Colors.primary} />
+              ) : (
+                <Feather name="plus" size={18} color={Colors.primary} />
+              )}
             </Pressable>
           </View>
         </View>
@@ -160,7 +196,7 @@ const optStyles = StyleSheet.create({
   },
   headerLeft: { flex: 1, gap: 2 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 12 },
-  optionName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  optionName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   valueCount: { fontSize: 11, color: Colors.placeholder },
   deleteBtn: { padding: 2 },
   body: { paddingHorizontal: 14, paddingBottom: 14, gap: 10 },
@@ -187,7 +223,7 @@ const optStyles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 10,
     height: 38,
-    fontSize: 13,
+    fontSize: 14,
     color: Colors.foreground,
     backgroundColor: Colors.background,
   },
@@ -212,6 +248,7 @@ type Props = { productId: string };
 
 export function ProductVariantsScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
+  const { money } = useFormatMoney();
   const {
     data: options = [],
     isLoading: optionsLoading,
@@ -237,6 +274,34 @@ export function ProductVariantsScreen({ productId }: Props) {
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
+  const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+
+  // Bulk-assign works on whichever option is actually named Color/Colour
+  // (independent of which position it's in) — that's the axis a shared
+  // photo makes sense for, unlike Size/Material/etc. Matches admin web.
+  const sortedOptions = [...options].sort((a, b) => a.position - b.position);
+  const colorOption = sortedOptions.find((o) => norm(o.name).includes("colo"));
+  const colorOptionIndex = colorOption
+    ? sortedOptions.findIndex((o) => o.id === colorOption.id)
+    : -1;
+
+  const colorValues =
+    colorOptionIndex === -1
+      ? []
+      : Array.from(
+          new Set(
+            variants
+              .map((v) =>
+                (colorOptionIndex === 0
+                  ? v.option1
+                  : colorOptionIndex === 1
+                    ? v.option2
+                    : v.option3
+                )?.trim(),
+              )
+              .filter((v): v is string => Boolean(v)),
+          ),
+        ).sort((a, b) => a.localeCompare(b));
 
   const handleAddOption = async () => {
     const alreadyExists = options.some(
@@ -459,13 +524,29 @@ export function ProductVariantsScreen({ productId }: Props) {
                 }}
               />
             ) : (
+              <>
+                {colorValues.length > 0 && (
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.bulkAssignBtn,
+                      pressed && { opacity: 0.85 },
+                    ]}
+                    onPress={() => setBulkAssignFor(colorValues[0])}
+                  >
+                    <Feather name="image" size={16} color={Colors.primary} />
+                    <Text style={styles.bulkAssignBtnText}>
+                      Assign Photo to Colour
+                    </Text>
+                  </Pressable>
+                )}
+
               <View style={styles.variantsList}>
                 {variants.map((v, index) => (
                   <View key={`${v.id}-${index}`} style={styles.variantRow}>
                     <View style={styles.variantInfo}>
                       <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
                       <Text style={styles.variantMeta}>
-                        ₦{Number(v.regularPrice ?? 0).toLocaleString()} · Stock:{" "}
+                        {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
@@ -501,6 +582,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                   </View>
                 ))}
               </View>
+              </>
             )}
           </>
         )}
@@ -513,6 +595,17 @@ export function ProductVariantsScreen({ productId }: Props) {
         onClose={() => setEditingVariant(null)}
         variant={editingVariant}
         productId={productId}
+      />
+
+      <BulkAssignImageSheet
+        key={bulkAssignFor ?? "none"}
+        open={Boolean(bulkAssignFor)}
+        onClose={() => setBulkAssignFor(null)}
+        productId={productId}
+        variants={variants}
+        colorOptionIndex={colorOptionIndex}
+        colorValues={colorValues}
+        initialColorValue={bulkAssignFor}
       />
       </View>
     </SafeAreaView>
@@ -534,7 +627,7 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 10,
   },
-  addOptionTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  addOptionTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   presetRow: { flexDirection: "row", gap: 8 },
   presetChip: {
     paddingHorizontal: 14,
@@ -573,6 +666,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   generateBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+  bulkAssignBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: Colors.primary,
+    paddingVertical: 12,
+    marginBottom: 12,
+  },
+  bulkAssignBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   errorBox: {
     marginTop: 10,
     backgroundColor: Colors.errorLight,
@@ -598,7 +704,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   variantInfo: { flex: 1, gap: 3 },
-  variantLabel: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  variantLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   variantMeta: { fontSize: 11, color: Colors.placeholder },
   variantActions: { flexDirection: "row", gap: 8 },
   editBtn: {

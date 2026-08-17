@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   groupSpaced: { marginTop: 20 },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.6,
@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
     color: Colors.foregroundMuted,
     fontWeight: "500",
   },
-  optionTextActive: { color: Colors.primary, fontWeight: "700" },
+  optionTextActive: { color: Colors.primary, fontWeight: "600" },
 });

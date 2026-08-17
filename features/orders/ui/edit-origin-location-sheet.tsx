@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   currentBox: {
     margin: 20,
     marginBottom: 0,
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   currentLabel: { fontSize: 13, color: Colors.placeholder },
-  currentValue: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  currentValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   pickerRow: {
     flexDirection: "row",
     alignItems: "center",

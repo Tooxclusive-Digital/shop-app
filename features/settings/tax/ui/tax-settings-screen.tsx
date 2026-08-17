@@ -116,7 +116,7 @@ function TaxSheet({
   };
 
   return (
-    <SheetModal visible={open} onClose={onClose} padded={false}>
+    <SheetModal visible={open} onClose={onClose} padded={false} keyboardAvoiding>
       <View style={styles.header}>
         <Text style={styles.title}>
           {mode === "edit" ? "Edit Tax Rate" : "Add Tax Rate"}
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   rowPressed: { backgroundColor: Colors.muted },
   rowLeft: { flex: 1, gap: 6 },
   rowNameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowName: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  rowName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   rowCode: {
     fontSize: 11,
     fontWeight: "600",
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
   },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  rowRate: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
+  rowRate: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   badge: {
     flexDirection: "row",
     alignItems: "center",
@@ -555,12 +555,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
 
   fieldLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,

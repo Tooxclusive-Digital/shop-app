@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
   rowName: {
     flex: 1,
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   rowMeta: { fontSize: 12, color: Colors.placeholder },

@@ -22,7 +22,7 @@ import {
   useCommerceSalesTimeseries,
   type SalesChartPreset,
 } from "../../commerce/hooks/use-commerce-overview";
-import { fmtCompactMajor } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 const PRESETS: { label: string; value: SalesChartPreset }[] = [
   { label: "Today", value: "today" },
@@ -98,6 +98,7 @@ export function SalesChart() {
   const INNER_W = CHART_WIDTH - PAD_LEFT - PAD_RIGHT;
   const { session } = useAuthStore();
   const { activeStoreId } = useStoreScope();
+  const { compact } = useFormatMoney();
   const [preset, setPreset] = useState<SalesChartPreset>("30d");
   const [activePoint, setActivePoint] = useState<ActivePoint | null>(null);
 
@@ -137,7 +138,10 @@ export function SalesChart() {
 
       const yTicks = [0, 0.25, 0.5, 0.75, 1].map((pct) => ({
         y: PAD_TOP + (1 - pct) * INNER_H,
-        label: fmtCompactMajor(maxSales * pct),
+        // salesMinor is real kobo — divide by 100 before compact(), which
+        // expects major-unit values (same fix already applied in
+        // sales-cards.tsx above).
+        label: compact((maxSales * pct) / 100),
       }));
 
       const tickCount = Math.min(5, n);
@@ -150,6 +154,10 @@ export function SalesChart() {
       });
 
       return { salesPoints, ordersPoints, yTicks, xTicks, maxSales };
+      // compact() is stable in practice (the store's currency doesn't
+      // change mid-session) — omitted to avoid recomputing this on every
+      // render, matching this hook's pre-existing dep list.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chartData, preset]);
 
   const handleTouch = (touchX: number) => {
@@ -346,7 +354,7 @@ export function SalesChart() {
                   fill="#fff"
                   fontWeight="bold"
                 >
-                  {fmtCompactMajor(activePoint.sales)}
+                  {compact(activePoint.sales / 100)}
                 </SvgText>
 
                 {/* Tooltip orders + date */}
@@ -376,7 +384,7 @@ export function SalesChart() {
         </View>
         {activePoint && (
           <Text style={styles.activeValue}>
-            {fmtCompactMajor(activePoint.sales)} · {activePoint.orders} orders
+            {compact(activePoint.sales / 100)} · {activePoint.orders} orders
           </Text>
         )}
       </View>
@@ -395,7 +403,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   cardHeader: { gap: 10 },
-  cardTitle: { fontSize: 13, fontWeight: "700", color: "#1a1a2e" },
+  cardTitle: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   presets: { flexDirection: "row", gap: 6 },
   presetBtn: {
     paddingHorizontal: 12,
@@ -419,7 +427,7 @@ const styles = StyleSheet.create({
   activeValue: {
     fontSize: 12,
     color: "#635bff",
-    fontWeight: "700",
+    fontWeight: "600",
     marginLeft: "auto",
   },
   skeleton: { backgroundColor: "#f4f4f8", borderRadius: 12 },

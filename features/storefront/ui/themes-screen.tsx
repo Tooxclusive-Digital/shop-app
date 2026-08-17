@@ -238,13 +238,13 @@ const styles = StyleSheet.create({
   content: { padding: 16, gap: 0 },
 
   pageHeader: { marginBottom: 20, gap: 4 },
-  pageTitle: { fontSize: 20, fontWeight: "700", color: Colors.foreground },
+  pageTitle: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   pageSubtitle: { fontSize: 13, color: Colors.placeholder, lineHeight: 18 },
 
   section: { gap: 12, marginBottom: 8 },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -298,7 +298,7 @@ const styles = StyleSheet.create({
   themeBottomLeft: { flex: 1, marginRight: 8 },
   themeName: {
     fontSize: 18,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#fff",
   },
   themeDesc: {
@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   themeBadgeActive: { backgroundColor: Colors.primary },
   themeBadgeSoon: { backgroundColor: "rgba(255,255,255,0.2)" },
   themeBadgeAvailable: { backgroundColor: Colors.warningLight },
-  themeBadgeText: { fontSize: 10, fontWeight: "700" },
+  themeBadgeText: { fontSize: 10, fontWeight: "600" },
   themeBadgeTextActive: { color: "#fff" },
   themeBadgeTextSoon: { color: "rgba(255,255,255,0.85)" },
   themeBadgeTextAvailable: { color: Colors.warning },
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
   },
   customizeHintText: {
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#fff",
   },
 
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
 
 export function ThemesScreen() {
   return (
-    <PermissionScreenGate anyOf={["stores.read"]} name="Themes">
+    <PermissionScreenGate anyOf={["stores.update"]} name="Themes">
       <ThemesScreenInner />
     </PermissionScreenGate>
   );

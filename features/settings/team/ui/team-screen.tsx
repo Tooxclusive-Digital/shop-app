@@ -4,6 +4,7 @@ import {
   Modal,
   Pressable,
   FlatList,
+  ScrollView,
   StyleSheet,
   TextInput,
   RefreshControl,
@@ -28,7 +29,21 @@ import {
   useInviteUser,
   type CompanyUser,
 } from "../hooks/use-team";
+import { useStores } from "@/shared/hooks/use-stores";
+import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+
+// Role names can come back as raw slugs (e.g. "warehouse_manager") rather
+// than display-ready strings — replace separators with spaces and title-
+// case each word so the dropdown shows "Warehouse Manager" instead.
+function humanizeRoleName(s: string) {
+  return s
+    .replace(/[_-]+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w))
+    .join(" ");
+}
 
 function initials(u: CompanyUser) {
   const f = (u.firstName ?? "").trim();
@@ -55,7 +70,7 @@ function UserRow({ user }: { user: CompanyUser }) {
       </View>
       {user.role ? (
         <View style={styles.roleBadge}>
-          <Text style={styles.roleText}>{user.role}</Text>
+          <Text style={styles.roleText}>{humanizeRoleName(user.role)}</Text>
         </View>
       ) : null}
     </View>
@@ -70,16 +85,25 @@ function InviteSheet({
   onClose: () => void;
 }) {
   const { data: roles } = useCompanyRoles();
+  const { stores } = useStores();
   const invite = useInviteUser();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [roleId, setRoleId] = useState<string | null>(null);
+  const [storeIds, setStoreIds] = useState<string[]>([]);
+
+  const toggleStore = (id: string) => {
+    setStoreIds((prev) =>
+      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
+    );
+  };
 
   const reset = () => {
     setName("");
     setEmail("");
     setRoleId(null);
+    setStoreIds([]);
   };
 
   const canSubmit =
@@ -91,6 +115,7 @@ function InviteSheet({
         name: name.trim(),
         email: email.trim().toLowerCase(),
         companyRoleId: roleId ?? undefined,
+        storeIds,
       });
       Alert.alert("Invite sent", `${email.trim()} will receive an email.`);
       reset();
@@ -118,7 +143,11 @@ function InviteSheet({
           </Pressable>
         </View>
 
-        <View style={styles.sheetBody}>
+        <ScrollView
+          style={styles.sheetScroll}
+          contentContainerStyle={styles.sheetBody}
+          showsVerticalScrollIndicator={false}
+        >
           <Text style={styles.label}>Full name</Text>
           <TextInput
             style={styles.input}
@@ -139,26 +168,47 @@ function InviteSheet({
           />
 
           <Text style={styles.label}>Role</Text>
-          <View style={styles.roleWrap}>
-            {(roles ?? []).map((r) => {
-              const active = roleId === r.id;
-              return (
-                <Pressable
-                  key={r.id}
-                  onPress={() => setRoleId(active ? null : r.id)}
-                  style={[styles.roleChip, active && styles.roleChipActive]}
-                >
-                  <Text
-                    style={[
-                      styles.roleChipText,
-                      active && styles.roleChipTextActive,
-                    ]}
+          <DropdownButton
+            label="Select role"
+            value={roleId ?? ""}
+            onChange={(v) => setRoleId(v || null)}
+            options={(roles ?? []).map((r) => ({
+              label: humanizeRoleName(r.name),
+              value: r.id,
+            }))}
+          />
+
+          <Text style={styles.label}>Store Access</Text>
+          <Text style={styles.sublabel}>
+            Select which stores this user can access.
+          </Text>
+          <View style={styles.storeList}>
+            {(stores ?? []).length === 0 ? (
+              <Text style={styles.emptyStoresText}>No stores found.</Text>
+            ) : (
+              stores.map((store) => {
+                const active = storeIds.includes(store.id);
+                return (
+                  <Pressable
+                    key={store.id}
+                    onPress={() => toggleStore(store.id)}
+                    style={styles.storeRow}
                   >
-                    {r.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Text style={styles.storeRowLabel}>{store.name}</Text>
+                    <View
+                      style={[
+                        styles.storeCheckbox,
+                        active && styles.storeCheckboxActive,
+                      ]}
+                    >
+                      {active && (
+                        <Feather name="check" size={13} color="#fff" />
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })
+            )}
           </View>
 
           <Button
@@ -169,7 +219,7 @@ function InviteSheet({
           >
             Send invite
           </Button>
-        </View>
+        </ScrollView>
       </SafeAreaView>
     </Modal>
   );
@@ -177,7 +227,7 @@ function InviteSheet({
 
 export function TeamScreen() {
   const { permissions } = useAuthPermissions();
-  const { canManagePermissions } = useTeamPermissions(permissions);
+  const { canInviteUsers } = useTeamPermissions(permissions);
   const contentWidth = useContentWidth();
   const { data, isLoading, refetch } = useCompanyUsers();
   const [refreshing, setRefreshing] = useState(false);
@@ -197,7 +247,7 @@ export function TeamScreen() {
       <WashHeader
         title="Team"
         right={
-          canManagePermissions ? (
+          canInviteUsers ? (
             <Pressable
               style={styles.headerAddBtn}
               onPress={() => setInviteOpen(true)}
@@ -270,7 +320,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.primary ?? "#4032c8",
   },
   userInfo: { flex: 1, gap: 2 },
@@ -292,14 +342,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#f0f0f5",
   },
-  sheetTitle: { fontSize: 16, fontWeight: "700", color: "#1a1a2e" },
-  sheetBody: { padding: 16, gap: 8 },
+  sheetTitle: { fontSize: 16, fontWeight: "600", color: "#1a1a2e" },
+  sheetScroll: { flex: 1 },
+  sheetBody: { padding: 16, gap: 8, paddingBottom: 32 },
   label: {
     fontSize: 12,
     fontWeight: "600",
     color: "#55556b",
     marginTop: 8,
   },
+  sublabel: { fontSize: 12, color: "#8888a0", marginTop: -4 },
   input: {
     borderWidth: 1,
     borderColor: "#e2e2ef",
@@ -310,23 +362,30 @@ const styles = StyleSheet.create({
     color: "#1a1a2e",
     backgroundColor: "#fafafc",
   },
-  roleWrap: {
+  storeList: { gap: 8, marginBottom: 12 },
+  emptyStoresText: { fontSize: 13, color: "#8888a0" },
+  storeRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 12,
-  },
-  roleChip: {
+    alignItems: "center",
+    justifyContent: "space-between",
     borderWidth: 1,
     borderColor: "#e2e2ef",
-    borderRadius: 16,
+    borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 12,
   },
-  roleChipActive: {
+  storeRowLabel: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
+  storeCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: "#d5d5e0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  storeCheckboxActive: {
+    backgroundColor: Colors.primary ?? "#4032c8",
     borderColor: Colors.primary ?? "#4032c8",
-    backgroundColor: Colors.primaryLight ?? "#f5f5ff",
   },
-  roleChipText: { fontSize: 12, fontWeight: "600", color: "#55556b" },
-  roleChipTextActive: { color: Colors.primary ?? "#4032c8" },
 });

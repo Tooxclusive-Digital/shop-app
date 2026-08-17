@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { PAYMENT_METHOD_LABEL } from "../constants/payment-status";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
@@ -14,13 +14,14 @@ type Props = {
 };
 
 export function PaymentRow({ payment, onPress, showDivider }: Props) {
+  const { money } = useFormatMoney();
   const date = payment.createdAt ? (
     <FormattedDate date={payment.createdAt} />
   ) : (
     "—"
   );
   const method = PAYMENT_METHOD_LABEL[payment.method] ?? payment.method;
-  const amount = formatMoneyNGN(Number(payment.amountMinor ?? 0) / 100);
+  const amount = money(Number(payment.amountMinor ?? 0) / 100, payment.currency);
   const customer = customerName(payment);
   const invoiceNumber = (payment as any).invoiceNumber;
   const orderNumber = (payment as any).orderNumber;
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
     flexShrink: 0,
   },

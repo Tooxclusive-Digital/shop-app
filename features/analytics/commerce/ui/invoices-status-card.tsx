@@ -2,7 +2,7 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Card } from "@/shared/ui/card";
 import { Colors } from "@/shared/constants/colors";
-import { fmtCompactMajor } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 type InvoiceStatusBucket = { count: number; outstandingBalanceMinor: number };
 
@@ -27,6 +27,7 @@ export function InvoicesStatusCard({
   summary?: InvoiceSummary;
   isLoading?: boolean;
 }) {
+  const { compact } = useFormatMoney();
   if (isLoading) {
     return <View style={[styles.skeleton, styles.wrap]} />;
   }
@@ -44,7 +45,7 @@ export function InvoicesStatusCard({
       <View style={styles.header}>
         <Text style={styles.title}>Invoices</Text>
         <Text style={styles.subtitle}>
-          {fmtCompactMajor(totalOutstanding / 100, "NGN")} owed to you
+          {compact(totalOutstanding / 100)} owed to you
         </Text>
       </View>
 

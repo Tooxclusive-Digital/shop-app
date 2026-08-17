@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   field: { flex: 1, gap: 6 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, Text, Pressable, TextInput, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -31,6 +32,7 @@ export function ListScreenHeader({
   actions,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const navigation = useNavigation("/(drawer)");
 
   if (open) {
     return (
@@ -63,7 +65,16 @@ export function ListScreenHeader({
 
   return (
     <View style={styles.header}>
-      <Text style={styles.headerTitle}>{title}</Text>
+      <View style={styles.titleGroup}>
+        <Pressable
+          style={styles.iconBtn}
+          hitSlop={8}
+          onPress={() => (navigation as any).openDrawer()}
+        >
+          <Feather name="menu" size={22} color={Colors.foreground} />
+        </Pressable>
+        <Text style={styles.headerTitle}>{title}</Text>
+      </View>
       <View style={styles.actions}>
         <Pressable
           style={styles.iconBtn}
@@ -93,7 +104,8 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
     gap: 10,
   },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: Colors.foreground },
+  titleGroup: { flexDirection: "row", alignItems: "center", gap: 4 },
+  headerTitle: { fontSize: 22, fontWeight: "600", color: Colors.foreground },
   actions: { flexDirection: "row", alignItems: "center", gap: 10 },
   iconBtn: {
     width: 40,

@@ -61,11 +61,11 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 12,
   },
-  title: { fontSize: 15, fontWeight: "700", color: "#1a1a2e" },
+  title: { fontSize: 15, fontWeight: "600", color: "#1a1a2e" },
   block: { gap: 2 },
   blockTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: "#8888a0",
     marginBottom: 4,
   },

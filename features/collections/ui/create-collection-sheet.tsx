@@ -23,9 +23,13 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 type Props = {
   open: boolean;
   onClose: () => void;
+  /** Called with the new collection's id right after a successful create —
+   * lets a caller (e.g. the product-edit category picker) auto-select it
+   * instead of leaving the merchant to find and tap it themselves. */
+  onCreated?: (id: string) => void;
 };
 
-export function CreateCollectionSheet({ open, onClose }: Props) {
+export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
   const createCollection = useCreateCollection();
   const { data: collections = [] } = useGetCollections();
 
@@ -53,12 +57,13 @@ export function CreateCollectionSheet({ open, onClose }: Props) {
     }
     setError(null);
     try {
-      await createCollection.mutateAsync({
+      const created = await createCollection.mutateAsync({
         name: name.trim(),
         description: description.trim() || null,
         parentId,
         isActive,
       });
+      if (created?.id) onCreated?.(created.id);
       onClose();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not create collection — please try again.");
@@ -309,11 +314,11 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   backBtn: { padding: 4 },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,

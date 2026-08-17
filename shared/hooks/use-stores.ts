@@ -7,6 +7,7 @@ export type StoreItem = {
   name: string;
   imageUrl?: string | null;
   imageAltText?: string | null;
+  defaultCurrency?: string | null;
 };
 
 export function useStores() {

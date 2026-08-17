@@ -25,8 +25,11 @@ function normalizeDate(dateStr: string) {
 
 export function CustomerRow({ customer, onPress }: Props) {
   const isSubscriber = customer.entityType === "subscriber";
-  const safeDate = normalizeDate(customer.createdAt);
-  const date = customer.createdAt ? <FormattedDateTime date={safeDate} /> : "—";
+  const date = customer.createdAt ? (
+    <FormattedDateTime date={normalizeDate(customer.createdAt)} />
+  ) : (
+    "—"
+  );
 
   return (
     <Pressable
@@ -85,7 +88,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  avatarText: { fontSize: 15, fontWeight: "700", color: Colors.primary },
+  avatarText: { fontSize: 15, fontWeight: "600", color: Colors.primary },
   info: { flex: 1, gap: 2 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: { fontSize: 14, fontWeight: "500", color: Colors.foreground, flex: 1 },

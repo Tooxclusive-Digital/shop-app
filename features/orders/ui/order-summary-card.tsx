@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import type { OrderWithItems } from "../types/order.type";
 import { FormattedDate } from "@/shared/utils/format-date";
@@ -44,6 +44,7 @@ export function OrderSummaryCard({
   canEditOrigin?: boolean;
   onEditOrigin?: () => void;
 }) {
+  const { money } = useFormatMoney();
   const metaItems: { label: string; value: React.ReactNode }[] = [
     { label: "Channel", value: order.channel ?? "—" },
     { label: "Delivery", value: order.deliveryMethodType ?? "—" },
@@ -90,19 +91,19 @@ export function OrderSummaryCard({
 
       <SummaryRow
         label="Subtotal"
-        value={formatMoneyNGN(Number(order.subtotal ?? 0))}
+        value={money(Number(order.subtotal ?? 0), order.currency)}
       />
       <SummaryRow
         label="Shipping"
-        value={formatMoneyNGN(Number(order.shippingTotal ?? 0))}
+        value={money(Number(order.shippingTotal ?? 0), order.currency)}
       />
       <SummaryRow
         label="Tax"
-        value={formatMoneyNGN(Number(order.taxTotal ?? 0))}
+        value={money(Number(order.taxTotal ?? 0), order.currency)}
       />
       <SummaryRow
         label="Discount"
-        value={formatMoneyNGN(Number(order.discountTotal ?? 0))}
+        value={money(Number(order.discountTotal ?? 0), order.currency)}
       />
 
       <View style={styles.divider} />
@@ -110,7 +111,7 @@ export function OrderSummaryCard({
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>Total</Text>
         <Text style={styles.totalValue}>
-          {formatMoneyNGN(Number(order.total ?? 0))}
+          {money(Number(order.total ?? 0), order.currency)}
         </Text>
       </View>
     </View>
@@ -131,7 +132,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  title: { fontSize: 15, fontWeight: "700", color: "#1a1a2e" },
+  title: { fontSize: 15, fontWeight: "600", color: "#1a1a2e" },
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: "#8888a0", marginBottom: 2 },
@@ -150,6 +151,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  totalLabel: { fontSize: 14, fontWeight: "700", color: "#1a1a2e" },
-  totalValue: { fontSize: 18, fontWeight: "700", color: "#1a1a2e" },
+  totalLabel: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
+  totalValue: { fontSize: 18, fontWeight: "600", color: "#1a1a2e" },
 });

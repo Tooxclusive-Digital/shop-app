@@ -71,6 +71,7 @@ export type OrderItem = {
   lineTotal: any;
   imageUrl?: string | null;
   metadata?: any;
+  isCustom?: boolean;
 };
 
 export type OrderWithItems = Order & {

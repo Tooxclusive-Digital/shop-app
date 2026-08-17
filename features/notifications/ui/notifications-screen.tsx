@@ -245,12 +245,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
     flex: 1,
   },
-  titleUnread: { fontWeight: "700" },
+  titleUnread: { fontWeight: "600" },
   time: { fontSize: 11, color: Colors.placeholder, flexShrink: 0 },
   body: {
     fontSize: 12,

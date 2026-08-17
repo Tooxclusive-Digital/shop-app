@@ -2,7 +2,7 @@ import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { formatMoneyNGN } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useConfirmDispatch } from "../hooks/use-dispatches";
 import { DispatchItemsSheet } from "./dispatch-items-sheet";
 import type { DispatchListItem } from "../types/dispatch.type";
@@ -40,6 +40,7 @@ type Props = {
 };
 
 export function DispatchRow({ dispatch: d }: Props) {
+  const { money } = useFormatMoney();
   const confirmMut = useConfirmDispatch();
   const [itemsOpen, setItemsOpen] = useState(false);
 
@@ -114,7 +115,7 @@ export function DispatchRow({ dispatch: d }: Props) {
             {/* Total */}
             {d.total && (
               <Text style={styles.total}>
-                {formatMoneyNGN(Number(d.total), d.currency ?? "NGN")}
+                {money(Number(d.total), d.currency)}
               </Text>
             )}
 
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   itemsBtnText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
-  total: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  total: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   confirmBtn: {
     marginLeft: "auto" as any,
     paddingHorizontal: 12,
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   confirmBtnDisabled: { opacity: 0.6 },
-  confirmBtnText: { fontSize: 12, fontWeight: "700", color: "#fff" },
+  confirmBtnText: { fontSize: 12, fontWeight: "600", color: "#fff" },
   note: { fontSize: 11, color: Colors.placeholder, fontStyle: "italic" },
   dispatchedAt: { fontSize: 11, color: Colors.subtle },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },

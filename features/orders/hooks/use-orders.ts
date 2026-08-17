@@ -365,6 +365,105 @@ export function useAddOrderItem() {
   });
 }
 
+export function useAddOrderCustomItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      name,
+      unitPrice,
+      quantity,
+      note,
+    }: {
+      orderId: string;
+      name: string;
+      unitPrice: number;
+      quantity?: number;
+      note?: string | null;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${orderId}/custom-items`, {
+          name,
+          unitPrice,
+          quantity,
+          note,
+        });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useUpdateOrderCustomItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      itemId,
+      name,
+      unitPrice,
+      quantity,
+      note,
+    }: {
+      orderId: string;
+      itemId: string;
+      name?: string;
+      unitPrice?: number;
+      quantity?: number;
+      note?: string | null;
+    }) => {
+      try {
+        const res = await axios.patch(
+          `/api/orders/${orderId}/custom-items/${itemId}`,
+          { name, unitPrice, quantity, note },
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
+export function useRemoveOrderCustomItem() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      itemId,
+    }: {
+      orderId: string;
+      itemId: string;
+    }) => {
+      try {
+        const res = await axios.delete(
+          `/api/orders/${orderId}/custom-items/${itemId}`,
+        );
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+      qc.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+}
+
 export function useRecordOrderPayment() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();

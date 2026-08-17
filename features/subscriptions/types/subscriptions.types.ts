@@ -51,6 +51,7 @@ export type CompanySubscription = {
   paystackCustomerCode: string | null;
   paystackSubscriptionCode: string | null;
   paystackEmailToken: string | null;
+  bookingsEnabled: boolean | null;
   createdAt: string;
   updatedAt: string;
   plan: SubscriptionPlan;

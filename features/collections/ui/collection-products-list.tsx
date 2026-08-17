@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   headerHint: {
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   productInfo: { flex: 1, gap: 3 },
-  productName: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  productName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   productPosition: { fontSize: 11, color: Colors.subtle },
   dragHandle: {
     padding: 8,

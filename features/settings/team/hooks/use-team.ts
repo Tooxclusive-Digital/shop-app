@@ -56,6 +56,7 @@ export function useInviteUser() {
       email: string;
       name: string;
       companyRoleId?: string;
+      storeIds?: string[];
     }) => {
       const res = await axios.post("/api/auth/invite", payload);
       return res.data;

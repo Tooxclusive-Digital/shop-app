@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Colors.border,
   },
-  initials: { fontSize: 32, fontWeight: "700", color: Colors.primary },
+  initials: { fontSize: 32, fontWeight: "600", color: Colors.primary },
   overlay: {
     position: "absolute",
     bottom: 0,

@@ -17,6 +17,7 @@ export type InventoryOverviewRow = {
   variantId: string;
   variantTitle: string | null;
   sku: string | null;
+  barcode: string | null;
   isVariantActive: boolean;
   inStock: number;
   committed: number;

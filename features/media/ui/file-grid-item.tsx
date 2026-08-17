@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
   extLabel: {
     fontSize: 10,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textAlign: "center",
   },

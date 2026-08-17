@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: "row" },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   badgeText: { fontSize: 12, fontWeight: "600" },
-  subject: { fontSize: 20, fontWeight: "800", color: Colors.foreground },
+  subject: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   previewText: { fontSize: 13, color: Colors.foregroundMuted, marginTop: -8 },
   metaCard: {
     backgroundColor: Colors.background,
@@ -433,7 +433,7 @@ const styles = StyleSheet.create({
   },
   metaRow: { flexDirection: "row", justifyContent: "space-between" },
   metaLabel: { fontSize: 13, color: Colors.foregroundMuted },
-  metaValue: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  metaValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statsRow: { flexDirection: "row", gap: 10 },
   statCard: {
     flex: 1,
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     paddingVertical: 14,
   },
-  statValue: { fontSize: 18, fontWeight: "800", color: Colors.foreground },
+  statValue: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
   statLabel: { fontSize: 11, color: Colors.foregroundMuted, marginTop: 2 },
   downloadBtn: {
     flexDirection: "row",
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   previewSection: { gap: 8 },
   sectionLabel: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foregroundMuted,
     textTransform: "uppercase",
     letterSpacing: 0.4,

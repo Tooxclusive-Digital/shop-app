@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 4,
   },
-  defaultText: { fontSize: 9, fontWeight: "700", color: "#fff" },
+  defaultText: { fontSize: 9, fontWeight: "600", color: "#fff" },
   removeBtn: {
     position: "absolute",
     top: 2,

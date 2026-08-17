@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   label: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "600",
     color: Colors.foreground,
     marginTop: 12,
     marginBottom: 8,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   },
   successTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.foreground,
   },
   successSub: {

@@ -130,6 +130,11 @@ export function useCreateProduct() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
+      // "products_added" onboarding task is keyed off having at least one
+      // product — invalidate here (create/delete only, not plain edits
+      // below) so the checklist updates immediately instead of its 30s
+      // staleTime.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }
@@ -160,17 +165,25 @@ export function useDeleteProduct() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
     },
   });
 }
 
-export function useUpdateProductStatus(id: string) {
+// UpdateProductDto requires storeId + name on every PATCH (not a true
+// partial-update DTO) — a channels-only body fails validation, so the
+// caller must pass the product's current storeId/name along with it.
+export function useUpdateProductChannels(id: string) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async (status: ProductStatus) => {
-      const res = await axios.patch(`/api/catalog/products/${id}`, { status });
+    mutationFn: async (params: {
+      storeId: string;
+      name: string;
+      channels: ("storefront" | "pos")[];
+    }) => {
+      const res = await axios.patch(`/api/catalog/products/${id}`, params);
       return (res.data.data ?? res.data) as Product;
     },
     onSuccess: () => {

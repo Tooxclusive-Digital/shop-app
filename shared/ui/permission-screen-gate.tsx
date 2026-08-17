@@ -40,6 +40,8 @@ export function PermissionScreenGate({ anyOf, name, children }: Props) {
           style={styles.backBtn}
           onPress={() => router.back()}
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
         >
           <Feather name="chevron-left" size={22} color={Colors.foreground} />
         </Pressable>
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   subtitle: {
     fontSize: 13,
     color: Colors.foregroundMuted,

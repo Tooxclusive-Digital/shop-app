@@ -349,11 +349,11 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   backBtn: { padding: 4 },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     letterSpacing: 0.5,

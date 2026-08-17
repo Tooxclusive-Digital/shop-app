@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  warningTitle: { fontSize: 14, fontWeight: "700", color: Colors.error },
+  warningTitle: { fontSize: 14, fontWeight: "600", color: Colors.error },
   warningBody: { fontSize: 13, color: Colors.error, lineHeight: 19 },
   card: {
     backgroundColor: Colors.card,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 8,
   },
-  label: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
+  label: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -185,5 +185,5 @@ const styles = StyleSheet.create({
   },
   deleteBtnPressed: { opacity: 0.85 },
   deleteBtnDisabled: { opacity: 0.6 },
-  deleteBtnText: { fontSize: 14, fontWeight: "700", color: "#fff" },
+  deleteBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
 });

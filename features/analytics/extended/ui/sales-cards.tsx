@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { fmtCompactMajor } from "@/shared/utils/format-naira";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type {
   Delta,
   ExtendedSalesCards,
@@ -146,6 +146,7 @@ export function SalesCards({
   onRetry?: () => void;
   metricKeys?: SalesCardKey[];
 }) {
+  const { compact } = useFormatMoney();
   if (isLoading) {
     return (
       <View style={styles.grid}>
@@ -178,7 +179,7 @@ export function SalesCards({
     {
       metricKey: "grossSales",
       label: "Gross Sales",
-      value: fmtCompactMajor(data.grossSalesMinor.current / 100),
+      value: compact(data.grossSalesMinor.current / 100),
       delta: data.grossSalesMinor,
       iconName: "bar-chart-2",
       iconColor: Colors.primary,
@@ -187,7 +188,7 @@ export function SalesCards({
     {
       metricKey: "netSales",
       label: "Net Sales",
-      value: fmtCompactMajor(data.netSalesMinor.current / 100),
+      value: compact(data.netSalesMinor.current / 100),
       delta: data.netSalesMinor,
       iconName: "shopping-bag",
       iconColor: Colors.chart2,
@@ -196,7 +197,7 @@ export function SalesCards({
     {
       metricKey: "avgOrder",
       label: "Avg Order",
-      value: fmtCompactMajor(data.aov.current / 100),
+      value: compact(data.aov.current / 100),
       delta: data.aov,
       iconName: "trending-up",
       iconColor: Colors.success,
@@ -205,7 +206,7 @@ export function SalesCards({
     {
       metricKey: "discounts",
       label: "Discounts",
-      value: fmtCompactMajor(data.discountTotalMinor.current / 100),
+      value: compact(data.discountTotalMinor.current / 100),
       delta: data.discountTotalMinor,
       iconName: "tag",
       iconColor: Colors.warning,

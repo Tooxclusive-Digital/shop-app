@@ -422,11 +422,11 @@ const styles = StyleSheet.create({
   },
   headerLeft: { flex: 1, marginRight: 12 },
   backBtn: { padding: 4 },
-  title: { fontSize: 17, fontWeight: "700", color: Colors.foreground },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
   label: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     marginBottom: 6,
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   variantResultPressed: { backgroundColor: Colors.muted },
   variantResultInfo: { flex: 1 },
   variantResultName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
   },
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   },
   linesTitle: {
     fontSize: 12,
-    fontWeight: "700",
+    fontWeight: "600",
     color: Colors.placeholder,
     textTransform: "uppercase",
     padding: 12,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   lineInfo: { flex: 1 },
-  lineLabel: { fontSize: 13, fontWeight: "500", color: Colors.foreground },
+  lineLabel: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   lineQty: {
     borderWidth: 1,
     borderColor: Colors.border,

@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "./use-axios-auth";
 import { useAuthStore } from "../store/auth-store";
+import { useGetUnreadCount } from "@/features/notifications/hooks/use-notifications";
 
 // Foreground behaviour. shouldShowAlert is deprecated in SDK 56 — banner
 // and list are now specified separately.
@@ -95,6 +96,17 @@ export function usePushNotifications() {
 
   const isAuthed = Boolean(session?.backendTokens?.accessToken);
 
+  // Keeps the home-screen app icon badge in sync with real unread count.
+  // shouldSetBadge in the notification handler above only affects a
+  // notification arriving while the app is foregrounded — it does
+  // nothing for the badge shown while the app is closed/backgrounded,
+  // which is what setBadgeCountAsync actually controls.
+  const { data: unreadCount } = useGetUnreadCount();
+  useEffect(() => {
+    if (!isAuthed) return;
+    Notifications.setBadgeCountAsync(unreadCount?.count ?? 0).catch(() => {});
+  }, [isAuthed, unreadCount?.count]);
+
   // Register the device token after sign-in.
   useEffect(() => {
     if (!isAuthed) return;
@@ -115,14 +127,42 @@ export function usePushNotifications() {
         const token = await getPushToken();
         if (!token || cancelled || registeredToken.current === token) return;
 
-        await axios.post("/api/notifications/device-tokens", {
-          token,
-          platform: Platform.OS,
-        });
+        // getExpoPushTokenAsync above already registered this token with
+        // Expo's push service — it's live and deliverable right now,
+        // independent of whether this save succeeds. A failure here
+        // silently leaves that gap (a device that can receive push but
+        // has no backend record of it), so it's worth one retry rather
+        // than giving up on the first transient blip (e.g. a token
+        // refresh race in useAxiosAuth right at sign-in).
+        const save = () =>
+          axios.post("/api/notifications/device-tokens", {
+            token,
+            platform: Platform.OS,
+          });
+
+        try {
+          await save();
+        } catch {
+          if (cancelled) return;
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          if (cancelled) return;
+          try {
+            await save();
+          } catch (secondErr) {
+            console.warn(
+              "[usePushNotifications] Failed to save device token after retry:",
+              secondErr,
+            );
+            return;
+          }
+        }
         registeredToken.current = token;
-      } catch {
+      } catch (err) {
         // Push is an enhancement — a merchant who can't register still
-        // gets every notification in-app.
+        // gets every notification in-app. This only catches failures
+        // before the save attempt (permission/channel setup/getting the
+        // token itself) — save failures are logged above instead.
+        console.warn("[usePushNotifications] Registration failed:", err);
       }
     })();
 
@@ -162,6 +202,11 @@ export function usePushNotifications() {
 export async function unregisterPushToken(
   axios: ReturnType<typeof useAxiosAuth>,
 ): Promise<void> {
+  // Clear the icon badge on sign-out — otherwise a stale unread count
+  // from this user lingers on the icon for whoever signs in next (or
+  // no one, if the device goes idle on the sign-in screen).
+  await Notifications.setBadgeCountAsync(0).catch(() => {});
+
   try {
     // Mirrors the guard in getPushToken — an Android emulator can hold a
     // real token, so it needs to be able to release it on sign-out too.

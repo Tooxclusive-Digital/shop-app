@@ -41,115 +41,67 @@ export type MoreSection = {
  * That split is why Shipping/Tax/Website all sit together under Store Setup
  * rather than in their own rows — they're all one-time configuration.
  */
-export function buildSections(pendingDispatchCount: number): MoreSection[] {
+export function buildSections(
+  pendingDispatchCount: number,
+  // True only when the tab bar has swapped Customers out for Calendar
+  // (Andrea theme + "bookings" plan feature — see (tabs)/_layout.tsx) —
+  // Customers still needs a way in, so it shows up here instead.
+  showCustomers = false,
+): MoreSection[] {
   return [
+    ...(showCustomers
+      ? [
+          {
+            title: "Customers",
+            slug: "customers",
+            icon: "users",
+            route: "/(screens)/customers",
+            permissions: ["customers.read"],
+            items: [],
+          } satisfies MoreSection,
+        ]
+      : []),
+    // "Finance" (Abandoned Carts, Quotes, Invoices, Payments Received) moved
+    // out of here into the Sales tab's own "Manage sales" gear menu (see
+    // manage-sales-sheet.tsx) — same treatment as Products/Booking: a
+    // feature-scoped hub reached in 2 taps from its tab, instead of being
+    // buried as rows in this generic list.
     {
-      title: "Finance",
-      slug: "finance",
-      // Not dollar-sign: Feather has no Naira glyph and a $ misrepresents a
-      // Nigerian business. pie-chart stays currency-neutral.
-      icon: "pie-chart",
-      items: [
-        {
-          label: "Abandoned Carts",
-          icon: "shopping-cart",
-          route: "/(screens)/abandoned-carts",
-          permissions: ["orders.read"],
-        },
-        {
-          label: "Quotes",
-          icon: "book-open",
-          route: "/(screens)/quotes",
-          permissions: ["quotes.read"],
-        },
-        {
-          label: "Invoices",
-          icon: "file-text",
-          route: "/(screens)/invoices",
-          permissions: ["billing.invoices.read"],
-        },
-        {
-          label: "Payments Received",
-          icon: "credit-card",
-          route: "/(screens)/payments",
-          permissions: ["payments.read"],
-        },
-      ],
-    },
-    {
-      title: "Products & Inventory",
+      title: "Inventory",
       slug: "inventory",
       icon: "layers",
-      // Products folded in here: bundles/barcodes/reviews are all "what I
-      // sell", which is the same question as "how much do I have". Both names
-      // stay in the title so neither is undiscoverable.
-      groups: [
+      // Bundles/Barcodes/Reviews moved out of here into the Products tab's
+      // own "Manage products" gear menu (see manage-products-sheet.tsx) —
+      // same pattern as booking's ManageBookingSheet: a feature-scoped hub
+      // reached in 2 taps from its tab, instead of being buried as rows in
+      // this generic list.
+      items: [
         {
-          title: "Products",
-          items: [
-            {
-              label: "Bundles",
-              icon: "box",
-              route: "/(screens)/products/bundles",
-              permissions: ["products.catalog.read"],
-            },
-            {
-              label: "Barcodes",
-              icon: "grid",
-              route: "/(screens)/products/barcodes",
-              permissions: ["products.catalog.read"],
-            },
-            {
-              label: "Reviews",
-              icon: "star",
-              route: "/(screens)/reviews",
-              permissions: ["reviews.read"],
-            },
-          ],
+          label: "Overview",
+          icon: "layers",
+          route: "/(screens)/inventory",
+          permissions: ["inventory.read"],
         },
         {
-          title: "Stock",
-          items: [
-            {
-              label: "Overview",
-              icon: "layers",
-              route: "/(screens)/inventory",
-              permissions: ["inventory.read"],
-            },
-            {
-              label: "Stock Movements",
-              icon: "repeat",
-              route: "/(screens)/inventory/movements",
-              permissions: ["inventory.transfers.read"],
-            },
-            {
-              label: "Transfers",
-              icon: "repeat",
-              route: "/(screens)/inventory/transfers",
-              permissions: ["inventory.transfers.read"],
-            },
-            {
-              label: "Dispatches",
-              icon: "truck",
-              route: "/(screens)/inventory/dispatches",
-              badge:
-                pendingDispatchCount > 0 ? pendingDispatchCount : undefined,
-              permissions: ["inventory.dispatches.read"],
-            },
-          ],
+          label: "Stock Movements",
+          icon: "repeat",
+          route: "/(screens)/inventory/movements",
+          permissions: ["inventory.transfers.read"],
+        },
+        {
+          label: "Transfers",
+          icon: "repeat",
+          route: "/(screens)/inventory/transfers",
+          permissions: ["inventory.transfers.read"],
+        },
+        {
+          label: "Dispatches",
+          icon: "truck",
+          route: "/(screens)/inventory/dispatches",
+          badge: pendingDispatchCount > 0 ? pendingDispatchCount : undefined,
+          permissions: ["inventory.dispatches.read"],
         },
       ],
-      items: [],
-    },
-    {
-      // A single destination, so it links straight through instead of
-      // opening a drill-down containing one row.
-      title: "Analytics",
-      slug: "analytics",
-      icon: "bar-chart",
-      route: "/(screens)/analytics",
-      permissions: ["analytics.read"],
-      items: [],
     },
     {
       title: "Marketing",
@@ -191,106 +143,124 @@ export function buildSections(pendingDispatchCount: number): MoreSection[] {
       ],
     },
     {
-      title: "Store Setup",
-      slug: "store-setup",
-      icon: "sliders",
-      // Everything here is configure-once. Grouped so an 8-item screen still
-      // scans as three short lists rather than one long one.
-      groups: [
+      // Was a nested group inside "Store Setup" (More → Store Setup →
+      // Delivery & Payments → item) — pulled up to its own top-level
+      // section to cut a layer of nesting, same treatment Inventory
+      // already got. No dedicated tab exists for this cluster (unlike
+      // Products/Booking), so a gear-menu hub isn't an option — flattening
+      // the More entry is the next-best fix.
+      title: "Delivery & Payments",
+      slug: "delivery-payments",
+      icon: "truck",
+      items: [
         {
-          title: "Delivery & Payments",
-          items: [
-            {
-              label: "Shipping",
-              icon: "truck",
-              route: "/(screens)/shipping/options",
-              permissions: ["shipping.zones.read"],
-            },
-            {
-              label: "Pickup Locations",
-              icon: "map-pin",
-              route: "/(screens)/shipping/pickup",
-              permissions: ["shipping.zones.read"],
-            },
-            {
-              label: "Locations",
-              icon: "briefcase",
-              route: "/(screens)/settings/locations",
-              permissions: ["locations.read"],
-            },
-            {
-              label: "Payment Methods",
-              icon: "credit-card",
-              route: "/(screens)/settings/payment-methods",
-              permissions: ["payments.read"],
-            },
-            {
-              label: "Tax Settings",
-              icon: "file-text",
-              route: "/(screens)/settings/tax",
-              permissions: ["billing.taxes.read"],
-            },
-          ],
+          label: "Shipping",
+          icon: "truck",
+          route: "/(screens)/shipping/options",
+          permissions: ["shipping.zones.read"],
         },
         {
-          title: "Website",
-          items: [
-            {
-              label: "Edit Website",
-              icon: "edit-3",
-              route: "/(screens)/online-store/customise",
-              permissions: ["stores.update"],
-            },
-            {
-              label: "Themes",
-              icon: "layout",
-              route: "/(screens)/online-store/themes",
-              permissions: ["stores.read"],
-            },
-          ],
+          label: "Pickup Locations",
+          icon: "map-pin",
+          route: "/(screens)/shipping/pickup",
+          permissions: ["shipping.zones.read"],
+        },
+        {
+          label: "Locations",
+          icon: "briefcase",
+          route: "/(screens)/settings/locations",
+          permissions: ["locations.read"],
+        },
+        {
+          label: "Payment Methods",
+          icon: "credit-card",
+          route: "/(screens)/settings/payment-methods",
+          permissions: ["payments.read"],
+        },
+        {
+          label: "Tax Settings",
+          icon: "file-text",
+          route: "/(screens)/settings/tax",
+          permissions: ["billing.taxes.read"],
         },
       ],
-      items: [],
+    },
+    {
+      title: "Website",
+      slug: "website",
+      icon: "layout",
+      items: [
+        {
+          label: "Edit Website",
+          icon: "edit-3",
+          route: "/(screens)/online-store/customise",
+          permissions: ["stores.update"],
+        },
+        {
+          label: "Themes",
+          icon: "layout",
+          route: "/(screens)/online-store/themes",
+          // stores.update, not stores.read — switching/editing a theme is
+          // itself an edit action, same gate as "Edit Website" above it.
+          // A read-only user should see this locked, not openable.
+          permissions: ["stores.update"],
+        },
+      ],
     },
     {
       title: "Account & Billing",
       slug: "account",
       icon: "user",
-      items: [
+      // Delete Account is split into its own group, separated from the
+      // routine settings above it — it was previously just another row in
+      // the same flat list as Team/Activity Log, too easy to tap into by
+      // mistake for something irreversible.
+      items: [],
+      groups: [
         {
-          label: "Profile",
-          icon: "user",
-          route: "/(screens)/settings/profile",
+          title: "Account & Billing",
+          items: [
+            {
+              label: "Profile",
+              icon: "user",
+              route: "/(screens)/settings/profile",
+            },
+            {
+              label: "Business Details",
+              icon: "briefcase",
+              route: "/(screens)/settings/business",
+              permissions: ["stores.read"],
+            },
+            {
+              label: "Billing & Credits",
+              icon: "credit-card",
+              route: "/(screens)/billing",
+              permissions: ["credits.read"],
+            },
+            {
+              label: "Team",
+              icon: "users",
+              route: "/(screens)/settings/team",
+              permissions: ["users.read"],
+            },
+            {
+              label: "Activity Log",
+              icon: "clock",
+              route: "/(screens)/settings/audit",
+              permissions: ["audit.logs.read"],
+            },
+          ],
         },
         {
-          label: "Business Details",
-          icon: "briefcase",
-          route: "/(screens)/settings/business",
-          permissions: ["stores.read"],
-        },
-        {
-          label: "Billing & Credits",
-          icon: "credit-card",
-          route: "/(screens)/billing",
-          permissions: ["credits.read"],
-        },
-        {
-          label: "Team",
-          icon: "users",
-          route: "/(screens)/settings/team",
-          permissions: ["users.read"],
-        },
-        {
-          label: "Activity Log",
-          icon: "clock",
-          route: "/(screens)/settings/audit",
-          permissions: ["audit.logs.read"],
-        },
-        {
-          label: "Delete Account",
-          icon: "trash-2",
-          route: "/(screens)/settings/delete-account",
-          destructive: true,
+          title: "Danger Zone",
+          items: [
+            {
+              label: "Delete Account",
+              icon: "trash-2",
+              route: "/(screens)/settings/delete-account",
+              destructive: true,
+            },
+          ],
         },
       ],
     },

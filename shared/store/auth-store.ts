@@ -5,11 +5,7 @@ import { Session, BackendTokens } from "../types/session.types";
 const TOKENS_KEY = "auth_tokens";
 const USER_KEY = "auth_user";
 
-type AuthStatus =
-  | "loading"
-  | "authenticated"
-  | "unauthenticated"
-  | "token_expired"; // ← new
+type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
 type AuthStore = {
   session: Session | null;
@@ -33,21 +29,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
         const backendTokens: BackendTokens = JSON.parse(tokensRaw);
         const user = JSON.parse(userRaw);
 
-        const expired =
-          backendTokens.accessTokenExpiresAt &&
-          Date.now() > backendTokens.accessTokenExpiresAt;
-
-        if (!expired) {
-          set({ session: { user, backendTokens }, status: "authenticated" });
-          return;
-        }
-
-        // ← token expired but we still have the session data
-        // keep session so biometric screen can show user's name
-        set({
-          session: { user, backendTokens },
-          status: "token_expired",
-        });
+        // A stale access token is fine to hydrate as authenticated — the
+        // axios interceptor (use-axios-auth) already refreshes it
+        // transparently on the first request that gets a 401, same as any
+        // other expiry during a live session.
+        set({ session: { user, backendTokens }, status: "authenticated" });
         return;
       }
 

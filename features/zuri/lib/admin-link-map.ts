@@ -44,7 +44,7 @@ function push(route: string): boolean {
 }
 
 const STATIC = new Map<string, string>([
-  ["/dashboard", "/(tabs)"],
+  ["/dashboard", "/(drawer)/(tabs)"],
   // Guide `route` fields that differ from the page reference
   ["/products/bundles/new", "/(screens)/products/bundles/new"],
   ["/marketing/campaigns/new", "/(screens)/campaigns/new"],
@@ -52,17 +52,17 @@ const STATIC = new Map<string, string>([
   ["/products/categories/new", "/(screens)/collections"],
   ["/pickup-locations", "/(screens)/shipping/pickup"],
   ["/customiser", "/(screens)/online-store/customise"],
-  ["/products", "/(tabs)/products"],
+  ["/products", "/(drawer)/(tabs)/products"],
   ["/collections", "/(screens)/collections"],
   ["/products/bundles", "/(screens)/products/bundles"],
   ["/reviews", "/(screens)/reviews"],
   ["/barcodes", "/(screens)/products/barcodes"],
-  ["/sales/orders", "/(tabs)/orders"],
+  ["/sales/orders", "/(drawer)/(tabs)/orders"],
   ["/sales/abandoned-carts", "/(screens)/abandoned-carts"],
   ["/sales/rfqs", "/(screens)/quotes"],
-  ["/sales/invoices", "/(tabs)/invoices"],
+  ["/sales/invoices", "/(drawer)/(tabs)/invoices"],
   ["/sales/payments-received", "/(screens)/payments"],
-  ["/customers", "/(tabs)/customers"],
+  ["/customers", "/(drawer)/(tabs)/customers"],
   ["/inventory", "/(screens)/inventory"],
   ["/inventory/movements", "/(screens)/inventory/movements"],
   ["/inventory/transfers", "/(screens)/inventory/transfers"],
