@@ -22,7 +22,6 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { NIGERIA_STATES } from "@/shared/constants/nigeria-states";
 import StrollingIllustration from "@/assets/illustrations/strolling.svg";
 import {
   useGetShippingOptions,
@@ -36,113 +35,74 @@ import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
-// ── States picker modal ───────────────────────────────────────────────────────
+// ── States input (free text) ────────────────────────────────────────────────
+// No fixed states list — merchants can operate in any country/region, so
+// this is a plain tag entry (type a name, press Enter/comma to add) rather
+// than a picker over a hardcoded list.
 
-function StatesPickerModal({
-  open,
-  onClose,
-  selected,
-  onConfirm,
+function RegionsInput({
+  value,
+  onChange,
   singleSelect = false,
+  placeholder = "e.g. Lagos, Accra, Nairobi",
 }: {
-  open: boolean;
-  onClose: () => void;
-  selected: string[];
-  onConfirm: (states: string[]) => void;
+  value: string[];
+  onChange: (v: string[]) => void;
   singleSelect?: boolean;
+  placeholder?: string;
 }) {
-  const [draft, setDraft] = useState<string[]>([]);
-  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState("");
 
-  useEffect(() => {
-    if (open) {
-      setDraft(selected);
-      setSearch("");
-    }
-  }, [open, selected]);
-
-  const filtered = NIGERIA_STATES.filter((s) =>
-    s.toLowerCase().includes(search.toLowerCase()),
-  );
-
-  const toggle = (state: string) => {
+  const addRegion = (raw: string) => {
+    const region = raw.trim();
+    if (!region) return;
     if (singleSelect) {
-      setDraft((prev) => (prev.includes(state) ? [] : [state]));
-    } else {
-      setDraft((prev) =>
-        prev.includes(state) ? prev.filter((s) => s !== state) : [...prev, state],
-      );
+      onChange([region]);
+    } else if (!value.includes(region)) {
+      onChange([...value, region]);
     }
+    setDraft("");
+  };
+
+  const removeRegion = (region: string) => {
+    onChange(value.filter((r) => r !== region));
   };
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      padded={false}
-      sheetStyle={{ maxHeight: "75%" }}
-      keyboardAvoiding
-    >
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {singleSelect ? "Select State" : "Select States"}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
-        </View>
-
-        <View style={styles.searchRow}>
-          <Feather name="search" size={16} color={Colors.placeholder} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search states..."
-            placeholderTextColor={Colors.placeholder}
-            value={search}
-            onChangeText={setSearch}
-            autoFocus
-          />
-          {!singleSelect && draft.length > 0 && (
-            <Text style={styles.selectedCount}>{draft.length} selected</Text>
-          )}
-        </View>
-
-        <FlatList
-          data={filtered}
-          keyExtractor={(s) => s}
-          keyboardShouldPersistTaps="handled"
-          ItemSeparatorComponent={() => <View style={styles.sep} />}
-          renderItem={({ item }) => {
-            const checked = draft.includes(item);
-            return (
-              <Pressable style={styles.stateRow} onPress={() => toggle(item)}>
-                <Text style={styles.stateLabel}>{item}</Text>
-                <View style={[
-                  singleSelect ? styles.radio : styles.checkbox,
-                  checked && styles.checkboxChecked,
-                ]}>
-                  {checked && <Feather name="check" size={12} color="#fff" />}
-                </View>
+    <View>
+      {value.length > 0 && (
+        <View style={styles.tagWrap}>
+          {value.map((region) => (
+            <View key={region} style={styles.tag}>
+              <Text style={styles.tagText}>{region}</Text>
+              <Pressable onPress={() => removeRegion(region)} hitSlop={8}>
+                <Feather name="x" size={12} color={Colors.placeholder} />
               </Pressable>
-            );
-          }}
-          ListEmptyComponent={
-            <Text style={styles.emptySearch}>No states found</Text>
-          }
-        />
-
-        <View style={styles.pickerFooter}>
-          <Pressable style={styles.cancelBtn} onPress={onClose}>
-            <Text style={styles.cancelBtnText}>Cancel</Text>
-          </Pressable>
-          <Pressable
-            style={styles.confirmBtn}
-            onPress={() => { onConfirm(draft); onClose(); }}
-          >
-            <Text style={styles.confirmBtnText}>Confirm</Text>
-          </Pressable>
+            </View>
+          ))}
         </View>
-      </SheetModal>
+      )}
+      {(!singleSelect || value.length === 0) && (
+        <TextInput
+          style={styles.input}
+          value={draft}
+          onChangeText={(v) => {
+            // Comma-separated typing adds a tag immediately, matching how
+            // merchants naturally type a list (e.g. "Lagos, Ogun,").
+            if (v.endsWith(",")) {
+              addRegion(v.slice(0, -1));
+              return;
+            }
+            setDraft(v);
+          }}
+          onSubmitEditing={() => addRegion(draft)}
+          onBlur={() => addRegion(draft)}
+          placeholder={placeholder}
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="words"
+        />
+      )}
+    </View>
   );
 }
 
@@ -169,7 +129,6 @@ function OptionSheet({
   const [price, setPrice] = useState("");
   const [states, setStates] = useState<string[]>([]);
   const [area, setArea] = useState("");
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const hasArea = area.trim().length > 0;
@@ -186,13 +145,6 @@ function OptionSheet({
     }
     setError(null);
   }, [open, mode, initialValues]);
-
-  const statesLabel =
-    states.length === 0
-      ? hasArea ? "Select a state" : "Nationwide (catch-all)"
-      : states.length <= 3
-        ? states.join(", ")
-        : `${states.slice(0, 3).join(", ")} +${states.length - 3} more`;
 
   const handleSave = async () => {
     if (!name.trim()) { setError("Name is required"); return; }
@@ -214,7 +166,7 @@ function OptionSheet({
   return (
     <>
       <SheetModal
-        visible={open && !pickerOpen}
+        visible={open}
         onClose={onClose}
         keyboardAvoiding
         padded={false}
@@ -252,21 +204,14 @@ function OptionSheet({
             <Text style={styles.fieldLabel}>
               {hasArea ? "State" : "States covered"}
             </Text>
-            <Pressable
-              style={styles.statesPickerBtn}
-              onPress={() => setPickerOpen(true)}
-            >
-              <Text
-                style={[
-                  styles.statesPickerText,
-                  states.length === 0 && styles.statesPickerPlaceholder,
-                ]}
-                numberOfLines={1}
-              >
-                {statesLabel}
-              </Text>
-              <Feather name="chevron-down" size={16} color={Colors.placeholder} />
-            </Pressable>
+            <RegionsInput
+              value={states}
+              onChange={setStates}
+              singleSelect={hasArea}
+              placeholder={
+                hasArea ? "e.g. Lagos" : "e.g. Lagos, Ogun, Oyo"
+              }
+            />
             {!hasArea && (
               <Text style={styles.hint}>
                 Leave empty to apply to all states nationwide.
@@ -301,14 +246,6 @@ function OptionSheet({
             <View style={{ height: 40 }} />
           </ScrollView>
         </SheetModal>
-
-      <StatesPickerModal
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        selected={states}
-        onConfirm={setStates}
-        singleSelect={hasArea}
-      />
     </>
   );
 }
@@ -549,13 +486,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14, height: 48, fontSize: 14,
     color: Colors.foreground, backgroundColor: Colors.muted,
   },
-  statesPickerBtn: {
-    flexDirection: "row", alignItems: "center",
-    borderWidth: 1, borderColor: Colors.border, borderRadius: 12,
-    paddingHorizontal: 14, height: 48, backgroundColor: Colors.muted, gap: 8,
-  },
-  statesPickerText: { flex: 1, fontSize: 14, color: Colors.foreground },
-  statesPickerPlaceholder: { color: Colors.placeholder },
   hint: { fontSize: 11, color: Colors.subtle, marginTop: 4 },
   errorBox: {
     marginTop: 12, backgroundColor: Colors.errorLight,
@@ -564,41 +494,13 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, color: Colors.error },
   submitBtn: { marginTop: 20 },
 
-  searchRow: {
-    flexDirection: "row", alignItems: "center", gap: 8,
-    paddingHorizontal: 16, paddingVertical: 10,
-    borderBottomWidth: 1, borderBottomColor: Colors.borderFaint,
+  tagWrap: {
+    flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8,
   },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground, height: 36 },
-  selectedCount: { fontSize: 12, fontWeight: "600", color: Colors.primary },
-  stateRow: {
-    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
-    paddingHorizontal: 16, paddingVertical: 13,
+  tag: {
+    flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20,
+    backgroundColor: Colors.muted,
   },
-  stateLabel: { fontSize: 14, color: Colors.foreground },
-  checkbox: {
-    width: 20, height: 20, borderRadius: 5, borderWidth: 1.5,
-    borderColor: Colors.border, alignItems: "center", justifyContent: "center",
-  },
-  radio: {
-    width: 20, height: 20, borderRadius: 10, borderWidth: 1.5,
-    borderColor: Colors.border, alignItems: "center", justifyContent: "center",
-  },
-  checkboxChecked: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  sep: { height: 1, backgroundColor: Colors.borderFaint },
-  emptySearch: { textAlign: "center", padding: 32, fontSize: 13, color: Colors.placeholder },
-  pickerFooter: {
-    flexDirection: "row", gap: 12, padding: 16,
-    borderTopWidth: 1, borderTopColor: Colors.borderFaint,
-  },
-  cancelBtn: {
-    flex: 1, height: 48, borderRadius: 12, borderWidth: 1,
-    borderColor: Colors.border, alignItems: "center", justifyContent: "center",
-  },
-  cancelBtnText: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
-  confirmBtn: {
-    flex: 1, height: 48, borderRadius: 12,
-    backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center",
-  },
-  confirmBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
+  tagText: { fontSize: 13, color: Colors.foreground },
 });

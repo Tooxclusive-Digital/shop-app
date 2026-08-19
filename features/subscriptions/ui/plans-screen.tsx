@@ -171,6 +171,20 @@ function PlansScreenInner() {
       return;
     }
 
+    // Apple's guidelines require a digital subscription to be purchased
+    // via In-App Purchase, not an external processor like Paystack — see
+    // App Review rejection, Guideline 3.1.1. Rather than build/maintain a
+    // second StoreKit billing path for a purchase that isn't the app's
+    // core product, iOS routes to the web dashboard instead; Android is
+    // unaffected and keeps the in-app Paystack flow.
+    if (Platform.OS === "ios") {
+      const adminUrl = process.env.EXPO_PUBLIC_ADMIN_URL;
+      Linking.openURL(
+        adminUrl ? `${adminUrl}/billing` : "https://app.salescenta.com/billing",
+      );
+      return;
+    }
+
     setUpgrading(true);
     try {
       const { reference, authorizationUrl } =
@@ -387,12 +401,14 @@ function PlansScreenInner() {
                         ? "Starting checkout…"
                         : isEnterprisePlan(selectedPlan.name)
                           ? "Contact us"
-                          : selectedIndex >
-                              visiblePlans.findIndex(
-                                (p) => p.name === currentPlanName,
-                              )
-                            ? `Upgrade to ${selectedPlan.name}`
-                            : `Switch to ${selectedPlan.name}`}
+                          : Platform.OS === "ios"
+                            ? "Manage on web"
+                            : selectedIndex >
+                                visiblePlans.findIndex(
+                                  (p) => p.name === currentPlanName,
+                                )
+                              ? `Upgrade to ${selectedPlan.name}`
+                              : `Switch to ${selectedPlan.name}`}
                     </Text>
                   </Pressable>
                 )}

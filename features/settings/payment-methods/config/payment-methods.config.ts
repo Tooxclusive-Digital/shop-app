@@ -67,6 +67,13 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
         placeholder: "0123456789",
       },
       {
+        name: "sortCode",
+        label: "Sort Code",
+        type: "text",
+        optional: true,
+        placeholder: "e.g. 04-00-04 (UK/Ireland banks)",
+      },
+      {
         name: "instructions",
         label: "Instructions",
         type: "text",

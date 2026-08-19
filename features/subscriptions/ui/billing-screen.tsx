@@ -1,5 +1,5 @@
 // features/subscriptions/ui/billing-screen.tsx
-import { View, Text, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Alert, Linking, Platform } from "react-native";
 import { useState } from "react";
 import { Colors } from "@/shared/constants/colors";
 import {
@@ -71,7 +71,22 @@ function BillingScreenInner() {
     if (outcome.type !== "success") return;
   };
 
+  // Apple requires digital subscription/credit purchases to go through
+  // In-App Purchase rather than an external processor like Paystack (App
+  // Review, Guideline 3.1.1) — iOS routes to the web dashboard instead of
+  // starting an in-app checkout. Android is unaffected.
+  const openWebBilling = () => {
+    const adminUrl = process.env.EXPO_PUBLIC_ADMIN_URL;
+    Linking.openURL(
+      adminUrl ? `${adminUrl}/billing` : "https://app.salescenta.com/billing",
+    );
+  };
+
   const handleBuyCredits = async (credits: number) => {
+    if (Platform.OS === "ios") {
+      openWebBilling();
+      return;
+    }
     try {
       const { reference, authorizationUrl } =
         await initiateTopup.mutateAsync(credits);
@@ -83,6 +98,10 @@ function BillingScreenInner() {
   };
 
   const handleUpgrade = async (planId: string) => {
+    if (Platform.OS === "ios") {
+      openWebBilling();
+      return;
+    }
     try {
       const { reference, authorizationUrl } =
         await initiateSubscription.mutateAsync({
