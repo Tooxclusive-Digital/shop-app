@@ -5,7 +5,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  FlatList,
 } from "react-native";
 import { useState, useEffect } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -26,46 +25,6 @@ type Props = {
   address?: CustomerAddress | null;
 };
 
-const NG_STATES = [
-  "ABIA",
-  "ADAMAWA",
-  "AKWA_IBOM",
-  "ANAMBRA",
-  "BAUCHI",
-  "BAYELSA",
-  "BENUE",
-  "BORNO",
-  "CROSS_RIVER",
-  "DELTA",
-  "EBONYI",
-  "EDO",
-  "EKITI",
-  "ENUGU",
-  "FCT",
-  "GOMBE",
-  "IMO",
-  "JIGAWA",
-  "KADUNA",
-  "KANO",
-  "KATSINA",
-  "KEBBI",
-  "KOGI",
-  "KWARA",
-  "LAGOS",
-  "NASARAWA",
-  "NIGER",
-  "OGUN",
-  "ONDO",
-  "OSUN",
-  "OYO",
-  "PLATEAU",
-  "RIVERS",
-  "SOKOTO",
-  "TARABA",
-  "YOBE",
-  "ZAMFARA",
-];
-
 export function AddressSheet({ open, onClose, customerId, address }: Props) {
   const isEdit = !!address;
   const createAddress = useCreateCustomerAddress(customerId);
@@ -85,7 +44,6 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
   const [phone, setPhone] = useState("");
   const [isDefaultShipping, setIsDefaultShipping] = useState(false);
   const [isDefaultBilling, setIsDefaultBilling] = useState(false);
-  const [stateOpen, setStateOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -104,7 +62,6 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
       setPhone(address?.phone ?? "");
       setIsDefaultShipping(!!address?.isDefaultShipping);
       setIsDefaultBilling(!!address?.isDefaultBilling);
-      setStateOpen(false);
       setError(null);
     }
   }, [open, address]);
@@ -150,74 +107,22 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
   return (
     <SheetModal
       visible={open}
-      onClose={() => {
-        if (stateOpen) setStateOpen(false);
-        else onClose();
-      }}
+      onClose={onClose}
       keyboardAvoiding
       padded={false}
       sheetStyle={{ maxHeight: "92%" }}
     >
-      {stateOpen ? (
-        <View style={styles.pickerInner}>
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => setStateOpen(false)}
-              hitSlop={8}
-              style={styles.backBtn}
-            >
-              <Feather name="arrow-left" size={20} color={Colors.foreground} />
-            </Pressable>
-            <Text style={styles.title}>Select State</Text>
-            <View style={{ width: 28 }} />
-          </View>
-          <FlatList
-            data={NG_STATES}
-            keyExtractor={(item) => item}
-            initialNumToRender={15}
-            maxToRenderPerBatch={15}
-            windowSize={5}
-            getItemLayout={(_, index) => ({
-              length: 52,
-              offset: 52 * index,
-              index,
-            })}
-            renderItem={({ item: s }) => (
-              <Pressable
-                style={[styles.stateRow, state === s && styles.stateRowActive]}
-                onPress={() => {
-                  setState(s);
-                  setStateOpen(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.stateText,
-                    state === s && styles.stateTextActive,
-                  ]}
-                >
-                  {s.replace(/_/g, " ")}
-                </Text>
-                {state === s && (
-                  <Feather name="check" size={18} color={Colors.primary} />
-                )}
-              </Pressable>
-            )}
-            ListFooterComponent={<View style={{ height: 40 }} />}
-          />
+      <View style={styles.formInner}>
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            {isEdit ? "Edit Address" : "Add Address"}
+          </Text>
+          <Pressable onPress={onClose} hitSlop={8}>
+            <Feather name="x" size={22} color={Colors.placeholder} />
+          </Pressable>
         </View>
-      ) : (
-        <View style={styles.formInner}>
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              {isEdit ? "Edit Address" : "Add Address"}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Feather name="x" size={22} color={Colors.placeholder} />
-            </Pressable>
-          </View>
 
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>Label</Text>
             <TextInput
               style={styles.input}
@@ -323,24 +228,14 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
             </View>
 
             <Text style={styles.label}>State</Text>
-            <Pressable
-              style={styles.selectBtn}
-              onPress={() => setStateOpen(true)}
-            >
-              <Text
-                style={[
-                  styles.selectBtnText,
-                  !state && styles.selectBtnPlaceholder,
-                ]}
-              >
-                {state ? state.replace(/_/g, " ") : "Select state"}
-              </Text>
-              <Feather
-                name="chevron-right"
-                size={16}
-                color={Colors.placeholder}
-              />
-            </Pressable>
+            <TextInput
+              style={styles.input}
+              value={state}
+              onChangeText={setState}
+              placeholder="Lagos"
+              placeholderTextColor={Colors.placeholder}
+              autoCapitalize="words"
+            />
 
             <Text style={styles.label}>Country</Text>
             <TextInput
@@ -423,13 +318,11 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
             <View style={{ height: 40 }} />
           </ScrollView>
         </View>
-      )}
     </SheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  pickerInner: { maxHeight: "100%" },
   formInner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",
@@ -439,7 +332,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
-  backBtn: { padding: 4 },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 16 },
   label: {
@@ -469,19 +361,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   inputRequired: { borderColor: Colors.error },
-  selectBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 48,
-    backgroundColor: Colors.muted,
-  },
-  selectBtnText: { fontSize: 14, color: Colors.foreground },
-  selectBtnPlaceholder: { color: Colors.placeholder },
   checkRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -519,16 +398,4 @@ const styles = StyleSheet.create({
   },
   errorText: { fontSize: 13, color: Colors.error },
   submitBtn: { marginTop: 20 },
-  stateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    height: 52,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-  },
-  stateRowActive: { backgroundColor: Colors.primaryLight },
-  stateText: { fontSize: 15, color: Colors.foreground },
-  stateTextActive: { color: Colors.primary, fontWeight: "600" },
 });

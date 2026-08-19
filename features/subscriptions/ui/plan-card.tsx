@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -119,11 +119,13 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
             }
           >
             <Text style={styles.upgradeBtnText}>
-              {isPastDue
-                ? "Fix payment"
-                : isExpired
-                  ? "Resubscribe"
-                  : "Upgrade now"}
+              {Platform.OS === "ios"
+                ? "Manage on web"
+                : isPastDue
+                  ? "Fix payment"
+                  : isExpired
+                    ? "Resubscribe"
+                    : "Upgrade now"}
             </Text>
             <Feather name="arrow-right" size={16} color="#fff" />
           </Pressable>
