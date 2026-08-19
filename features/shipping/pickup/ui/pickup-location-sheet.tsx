@@ -19,46 +19,6 @@ import type { PickupLocation } from "../types/pickup-location.type";
 import { useIsTablet } from "@/shared/hooks/use-is-tablet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
-const NG_STATES = [
-  "ABIA",
-  "ADAMAWA",
-  "AKWA_IBOM",
-  "ANAMBRA",
-  "BAUCHI",
-  "BAYELSA",
-  "BENUE",
-  "BORNO",
-  "CROSS_RIVER",
-  "DELTA",
-  "EBONYI",
-  "EDO",
-  "EKITI",
-  "ENUGU",
-  "FCT",
-  "GOMBE",
-  "IMO",
-  "JIGAWA",
-  "KADUNA",
-  "KANO",
-  "KATSINA",
-  "KEBBI",
-  "KOGI",
-  "KWARA",
-  "LAGOS",
-  "NASARAWA",
-  "NIGER",
-  "OGUN",
-  "ONDO",
-  "OSUN",
-  "OYO",
-  "PLATEAU",
-  "RIVERS",
-  "SOKOTO",
-  "TARABA",
-  "YOBE",
-  "ZAMFARA",
-];
-
 type Props = {
   open: boolean;
   onClose: () => void;
@@ -88,7 +48,6 @@ export function PickupLocationSheet({
   const [address2, setAddress2] = useState("");
   const [state, setState] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [statePickerOpen, setStatePickerOpen] = useState(false);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
 
   const locationOptions = useMemo(() => {
@@ -163,72 +122,17 @@ export function PickupLocationSheet({
     }
   };
 
-  const isSubSheetOpen = statePickerOpen || locationPickerOpen;
-
   return (
     <SheetModal
       visible={open}
       onClose={() => {
-        if (isSubSheetOpen) {
-          setStatePickerOpen(false);
-          setLocationPickerOpen(false);
-        } else onClose();
+        if (locationPickerOpen) setLocationPickerOpen(false);
+        else onClose();
       }}
       keyboardAvoiding
       padded={false}
       sheetStyle={{ maxHeight: "92%" }}
     >
-      {/* State picker */}
-      {statePickerOpen && (
-        <View style={styles.branchInner}>
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => setStatePickerOpen(false)}
-              hitSlop={8}
-              style={styles.backBtn}
-            >
-              <Feather name="arrow-left" size={20} color={Colors.foreground} />
-            </Pressable>
-            <Text style={styles.title}>Select State</Text>
-            <View style={{ width: 28 }} />
-          </View>
-          <FlatList
-            data={NG_STATES}
-            keyExtractor={(s) => s}
-            getItemLayout={(_, i) => ({
-              length: 52,
-              offset: 52 * i,
-              index: i,
-            })}
-            renderItem={({ item: s }) => (
-              <Pressable
-                style={[
-                  styles.pickerRow,
-                  state === s && styles.pickerRowActive,
-                ]}
-                onPress={() => {
-                  setState(s);
-                  setStatePickerOpen(false);
-                }}
-              >
-                <Text
-                  style={[
-                    styles.pickerRowText,
-                    state === s && styles.pickerRowTextActive,
-                  ]}
-                >
-                  {s.replace(/_/g, " ")}
-                </Text>
-                {state === s && (
-                  <Feather name="check" size={18} color={Colors.primary} />
-                )}
-              </Pressable>
-            )}
-            ListFooterComponent={<View style={{ height: 40 }} />}
-          />
-        </View>
-      )}
-
       {/* Location picker */}
       {locationPickerOpen && (
         <View style={styles.branchInner}>
@@ -281,7 +185,7 @@ export function PickupLocationSheet({
       )}
 
       {/* Main form */}
-      {!statePickerOpen && !locationPickerOpen && (
+      {!locationPickerOpen && (
         <View style={styles.branchInner}>
           <View style={styles.header}>
             <Text style={styles.title}>
@@ -346,24 +250,14 @@ export function PickupLocationSheet({
             />
 
             <Text style={styles.label}>State *</Text>
-            <Pressable
-              style={styles.selectBtn}
-              onPress={() => setStatePickerOpen(true)}
-            >
-              <Text
-                style={[
-                  styles.selectBtnText,
-                  !state && styles.selectBtnPlaceholder,
-                ]}
-              >
-                {state ? state.replace(/_/g, " ") : "Select state"}
-              </Text>
-              <Feather
-                name="chevron-right"
-                size={16}
-                color={Colors.placeholder}
-              />
-            </Pressable>
+            <TextInput
+              style={styles.input}
+              value={state}
+              onChangeText={setState}
+              placeholder="e.g. Lagos"
+              placeholderTextColor={Colors.placeholder}
+              autoCapitalize="words"
+            />
 
             <Text style={styles.label}>Instructions (optional)</Text>
             <TextInput

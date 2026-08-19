@@ -260,7 +260,12 @@ export function ScheduleCalendarScreen() {
       </View>
 
       <DayDetailSheet
-        open={dayDetailOpen}
+        // Two stacked native Modals (this + AppointmentDetailSheet) freeze
+        // the screen's touch input on iOS — close this one the instant an
+        // appointment is opened from within it, and only reopen once the
+        // appointment sheet is fully dismissed, so at most one is ever
+        // mounted at a time.
+        open={dayDetailOpen && !viewingAppointmentId}
         onClose={() => {
           setDayDetailOpen(false);
           setSelectedDate(null);
@@ -274,7 +279,10 @@ export function ScheduleCalendarScreen() {
 
       <AppointmentDetailSheet
         open={!!viewingAppointmentId}
-        onClose={() => setViewingAppointmentId(null)}
+        onClose={() => {
+          setViewingAppointmentId(null);
+          if (selectedDate) setDayDetailOpen(true);
+        }}
         appointment={viewingAppointment}
       />
 
