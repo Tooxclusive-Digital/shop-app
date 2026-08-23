@@ -28,7 +28,7 @@ function BillingScreenInner() {
   const initiateSubscription = useInitiateSubscriptionMobile();
   const verifySubscription = useVerifySubscriptionMobile();
 
-  const { subscription, topups = [], invoices = [] } = data ?? {};
+  const { subscription, invoices = [] } = data ?? {};
 
   const handleUpgrade = async (planId: string) => {
     try {
@@ -99,10 +99,10 @@ function BillingScreenInner() {
         </View>
 
         {/* History */}
-        {(topups.length > 0 || invoices.length > 0) && (
+        {invoices.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Recent Billing</Text>
-            <BillingHistoryMobile topups={topups} invoices={invoices} />
+            <BillingHistoryMobile invoices={invoices} />
           </View>
         )}
       </ScrollView>
