@@ -42,6 +42,7 @@ import { EditShippingSheet } from "./edit-shipping-sheet";
 import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
+import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -63,6 +64,18 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const { data: order, isLoading, refetch } = useGetOrder(orderId);
   const { data: loyaltySettings } = useGetLoyaltySettings();
   const loyaltyEnabled = !!loyaltySettings?.enabled;
+
+  // Order total on its own doesn't reflect partial payments — mirrors
+  // admin's order-payments-card.tsx, which sums succeeded payments
+  // against the order rather than trusting order.status alone. Without
+  // this, a 40-of-80 partial payment showed as if nothing were paid.
+  const { data: orderPayments = [] } = useGetPayments(
+    { orderId: order?.id, limit: 50, offset: 0 },
+    { enabled: !!order?.id },
+  );
+  const alreadyPaid = orderPayments
+    .filter((p) => p.status === "succeeded")
+    .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0) / 100;
 
   const canCheckStock =
     !!order &&
@@ -398,6 +411,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 order={order}
                 canEditOrigin={canUpdate && canChangeOriginLocation}
                 onEditOrigin={() => setOriginLocationOpen(true)}
+                paid={alreadyPaid}
               />
               <OrderActionsCard statusActions={statusActions} />
 
@@ -481,7 +495,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onClose={() => setRecordPaymentOpen(false)}
                 orderId={order.id}
                 orderTotal={Number(order.total ?? 0)}
-                alreadyPaid={0}
+                alreadyPaid={alreadyPaid}
                 currency={order.currency}
               />
               {order.customerId && (

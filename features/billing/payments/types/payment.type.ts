@@ -4,7 +4,8 @@ export type PaymentMethod =
   | "card_manual"
   | "gateway"
   | "other";
-export type PaymentStatus = "pending" | "confirmed" | "failed" | "cancelled";
+// Must match backend's payment_status enum exactly (schema/enum.schema.ts).
+export type PaymentStatus = "pending" | "succeeded" | "reversed";
 
 export type Payment = {
   id: string;
