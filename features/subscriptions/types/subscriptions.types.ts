@@ -26,6 +26,8 @@ export type SubscriptionPlan = {
   name: string;
   description: string | null;
   monthlyPriceNGN: number;
+  quarterlyPriceNGN: number;
+  semiannualPriceNGN: number;
   annualPriceNGN: number;
   monthlyCredits: number;
   features: PlanFeatures;
