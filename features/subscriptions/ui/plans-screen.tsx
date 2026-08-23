@@ -3,9 +3,7 @@ import {
   Text,
   ScrollView,
   Pressable,
-  Platform,
   Alert,
-  Linking,
   StyleSheet,
 } from "react-native";
 import { useState } from "react";
@@ -113,20 +111,6 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
   const handleGetPlan = async () => {
     if (!selectedPlan) return;
 
-    // Apple's guidelines require a digital subscription to be purchased
-    // via In-App Purchase, not an external processor like Paystack — see
-    // App Review rejection, Guideline 3.1.1. Rather than build/maintain a
-    // second StoreKit billing path for a purchase that isn't the app's
-    // core product, iOS routes to the web dashboard instead; Android is
-    // unaffected and keeps the in-app Paystack flow.
-    if (Platform.OS === "ios") {
-      const adminUrl = process.env.EXPO_PUBLIC_ADMIN_URL;
-      Linking.openURL(
-        adminUrl ? `${adminUrl}/billing` : "https://app.salescenta.com/billing",
-      );
-      return;
-    }
-
     setUpgrading(true);
     try {
       const { reference, authorizationUrl } =
@@ -187,9 +171,7 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
       ? "Current plan"
       : upgrading
         ? "Starting checkout…"
-        : Platform.OS === "ios"
-          ? "Manage on web"
-          : "Select Plan";
+        : "Select Plan";
 
   const body = (
     <Container {...(containerProps as any)}>
