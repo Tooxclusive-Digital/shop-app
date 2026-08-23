@@ -109,7 +109,7 @@ function getPrice(plan: SubscriptionPlan, billingCycle: "monthly" | "annual") {
   return { amount: plan.monthlyPriceNGN, suffix: "/month", saving: 0 };
 }
 
-function PlansScreenInner() {
+export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = {}) {
   const contentWidth = useContentWidth();
   const insets = useSafeAreaInsets();
   const { data: billing } = useBillingSummary();
@@ -223,25 +223,32 @@ function PlansScreenInner() {
     }
   };
 
-  return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
-      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
-      <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Pricing" onBack={() => router.back()} />
+  // Embedded mode (e.g. TrialEndedScreen) renders inside the caller's own
+  // ScrollView — nesting a scrollable inside a scrollable is fragile on
+  // RN, so this becomes a plain View and lets the parent own scrolling.
+  const Container = embedded ? View : ScrollView;
+  const containerProps = embedded
+    ? { style: styles.embeddedContent }
+    : {
+        style: styles.container,
+        contentContainerStyle: [
+          styles.content,
+          { paddingBottom: insets.bottom + 24 },
+        ],
+        showsVerticalScrollIndicator: false,
+      };
 
-        <ScrollView
-          style={styles.container}
-          contentContainerStyle={[
-            styles.content,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.heading}>Pricing on your terms</Text>
-          <Text style={styles.subheading}>
-            Pick the plan that fits your store — upgrade or switch anytime.
-          </Text>
+  const body = (
+    <Container {...(containerProps as any)}>
+          {!embedded && (
+            <>
+              <Text style={styles.heading}>Pricing on your terms</Text>
+              <Text style={styles.subheading}>
+                Pick the plan that fits your store — upgrade or switch
+                anytime.
+              </Text>
+            </>
+          )}
 
           {isLoading || !selectedPlan ? (
             <Text style={styles.loadingText}>Loading plans…</Text>
@@ -450,7 +457,18 @@ function PlansScreenInner() {
               </View>
             </>
           )}
-        </ScrollView>
+    </Container>
+  );
+
+  if (embedded) return body;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader title="Pricing" onBack={() => router.back()} />
+        {body}
       </View>
     </SafeAreaView>
   );
@@ -460,6 +478,7 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
+  embeddedContent: { width: "100%", gap: 4 },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 4 },
   heading: {
     fontSize: 22,
