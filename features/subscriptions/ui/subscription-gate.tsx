@@ -1,4 +1,5 @@
 // features/subscriptions/ui/subscription-gate.tsx
+import { useEffect } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -6,7 +7,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useMySubscription } from "../hooks/use-my-subscription";
-import { isSubscriptionUsable } from "../config/plan-features.map";
+import { isSubscriptionUsable, isEnterprisePlan } from "../config/plan-features.map";
+
+// Routes that must stay reachable even when the subscription isn't usable
+// — otherwise a locked-out merchant has no way to fix it. Mirrors admin's
+// ALWAYS_ALLOWED_PREFIXES.
+const ALWAYS_ALLOWED_SEGMENTS = ["billing", "trial-ended"];
 
 /**
  * App-wide lock overlay: renders on top of the whole app (as a sibling of
@@ -16,7 +22,13 @@ import { isSubscriptionUsable } from "../config/plan-features.map";
  * checks subscription status — the mobile equivalent of "your account is
  * suspended," not "upgrade to unlock X."
  *
- * The Stack keeps rendering underneath so /(screens)/billing stays
+ * A never-converted trial (trialEndsAt still set) gets redirected to the
+ * dedicated /trial-ended screen — plan picker front and center, no
+ * "your account is suspended" wording that doesn't fit a trial that
+ * simply ran out. A lapsed PAID subscription or Enterprise instead
+ * redirects to /billing, mirroring admin's identical split.
+ *
+ * The Stack keeps rendering underneath so the allowed routes stay
  * navigable — this is an overlay, not a replacement. Mount as a sibling of
  * <Stack>, only once authenticated — see app/_layout.tsx.
  */
@@ -27,6 +39,27 @@ export function SubscriptionGate() {
   const router = useRouter();
   const segments = useSegments();
   const { signOut } = useAuthStore();
+
+  const usable = isSubscriptionUsable(data);
+  const isAllowedRoute = ALWAYS_ALLOWED_SEGMENTS.some((seg) =>
+    segments.includes(seg as never),
+  );
+  const isCustom = isEnterprisePlan(data?.plan?.name);
+  const neverConverted = !!data?.trialEndsAt;
+  const redirectTo = isCustom
+    ? "/(screens)/billing"
+    : neverConverted
+      ? "/(screens)/trial-ended"
+      : "/(screens)/billing";
+
+  useEffect(() => {
+    if (isLoading || isError) return;
+    if (isAllowedRoute) return;
+    if (usable) return;
+
+    router.replace(redirectTo as any);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, isError, isAllowedRoute, usable, redirectTo]);
 
   const handleSignOut = () => {
     Alert.alert("Sign out", "Are you sure you want to sign out?", [
@@ -48,13 +81,13 @@ export function SubscriptionGate() {
   // "suspended" screen is worse than a delayed one.
   if (isLoading || isError) return null;
 
-  if (isSubscriptionUsable(data)) return null;
+  if (usable) return null;
+  if (isAllowedRoute) return null;
 
-  // Let the merchant actually reach and use the billing screen —
-  // otherwise "Go to billing" would push a route the overlay immediately
-  // covers again, making it impossible to renew.
-  const onBillingScreen = segments.includes("billing" as never);
-  if (onBillingScreen) return null;
+  // Mid-redirect to /trial-ended or /billing — that screen renders its
+  // own lockout content, this overlay just needs to stay blank while the
+  // router catches up rather than flashing the generic message below.
+  if (neverConverted) return null;
 
   return (
     <SafeAreaView style={[StyleSheet.absoluteFill, styles.safeArea]}>
