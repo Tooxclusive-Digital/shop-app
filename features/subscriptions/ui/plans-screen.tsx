@@ -467,7 +467,14 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Pricing" onBack={() => router.back()} />
+        <WashHeader
+          title="Pricing"
+          onBack={() =>
+            router.canGoBack()
+              ? router.back()
+              : router.replace("/(drawer)/(tabs)" as any)
+          }
+        />
         {body}
       </View>
     </SafeAreaView>
