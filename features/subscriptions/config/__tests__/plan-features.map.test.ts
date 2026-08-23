@@ -7,8 +7,9 @@ import {
 } from "../plan-features.map";
 
 describe("planHasFeature", () => {
-  it("grants a Free-tier feature to every plan", () => {
-    expect(planHasFeature("Free", "analyticsBasic")).toBe(true);
+  it("grants a Starter feature to Starter and above, denies it to Free", () => {
+    expect(planHasFeature("Free", "analyticsBasic")).toBe(false);
+    expect(planHasFeature("Starter", "analyticsBasic")).toBe(true);
     expect(planHasFeature("Enterprise", "analyticsBasic")).toBe(true);
   });
 
@@ -22,17 +23,24 @@ describe("planHasFeature", () => {
     expect(planHasFeature("Pro", "bookings")).toBe(true);
   });
 
-  it("denies a Pro feature to Growth", () => {
+  it("denies an Enterprise-only feature to every self-serve tier", () => {
+    expect(planHasFeature("Starter", "apiAccess")).toBe(false);
     expect(planHasFeature("Growth", "apiAccess")).toBe(false);
+    expect(planHasFeature("Pro", "apiAccess")).toBe(false);
   });
 
-  it("grants a Pro feature to Pro and Enterprise", () => {
-    expect(planHasFeature("Pro", "apiAccess")).toBe(true);
+  it("grants an Enterprise-only feature to Enterprise", () => {
     expect(planHasFeature("Enterprise", "apiAccess")).toBe(true);
   });
 
-  it("treats an unrecognized plan name as rank 0 (Free)", () => {
-    expect(planHasFeature("NotAPlan", "analyticsBasic")).toBe(true);
+  it("grants a Starter feature to every self-serve tier (quota, not features, differentiates them)", () => {
+    expect(planHasFeature("Starter", "barcodes")).toBe(true);
+    expect(planHasFeature("Growth", "barcodes")).toBe(true);
+    expect(planHasFeature("Pro", "barcodes")).toBe(true);
+  });
+
+  it("treats an unrecognized plan name as rank 0 (Free) — below every self-serve feature", () => {
+    expect(planHasFeature("NotAPlan", "analyticsBasic")).toBe(false);
     expect(planHasFeature("NotAPlan", "bookings")).toBe(false);
   });
 });
@@ -119,6 +127,32 @@ describe("isSubscriptionUsable", () => {
       isSubscriptionUsable({
         status: "past_due",
         currentPeriodEnd: exactlyEightDaysAgo,
+      }),
+    ).toBe(true);
+  });
+
+  it("denies grace period to a never-converted expired trial (trialEndsAt still set)", () => {
+    const fourDaysAgo = new Date(
+      Date.now() - 4 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    expect(
+      isSubscriptionUsable({
+        status: "expired",
+        currentPeriodEnd: fourDaysAgo,
+        trialEndsAt: fourDaysAgo,
+      }),
+    ).toBe(false);
+  });
+
+  it("still grants grace period to a lapsed PAID subscription (trialEndsAt cleared)", () => {
+    const fourDaysAgo = new Date(
+      Date.now() - 4 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    expect(
+      isSubscriptionUsable({
+        status: "past_due",
+        currentPeriodEnd: fourDaysAgo,
+        trialEndsAt: null,
       }),
     ).toBe(true);
   });
