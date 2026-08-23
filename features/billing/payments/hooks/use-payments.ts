@@ -8,9 +8,12 @@ function useEnabled() {
   return Boolean(session?.backendTokens?.accessToken);
 }
 
-export function useGetPayments(params: ListPaymentsParams) {
+export function useGetPayments(
+  params: ListPaymentsParams,
+  opts?: { enabled?: boolean },
+) {
   const axios = useAxiosAuth();
-  const enabled = useEnabled();
+  const enabled = useEnabled() && (opts?.enabled ?? true);
 
   return useQuery({
     queryKey: ["billing", "payments", "list", params],
