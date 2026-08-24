@@ -10,6 +10,8 @@ import { useUpdateAppointmentStatus } from "../hooks/use-appointments";
 import type { Appointment } from "../types/appointment.type";
 import { chipColorFor, statusLabel } from "../config/status-colors";
 import { DepositReceivedSheet } from "./deposit-received-sheet";
+import { RescheduleAppointmentSheet } from "./reschedule-appointment-sheet";
+import { AppointmentActionsMenuSheet } from "./appointment-actions-menu-sheet";
 
 type Props = {
   open: boolean;
@@ -41,6 +43,8 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const { fromMinor } = useFormatMoney();
   const [cancelReason, setCancelReason] = useState("");
   const [depositSheetOpen, setDepositSheetOpen] = useState(false);
+  const [rescheduleOpen, setRescheduleOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const updateStatus = useUpdateAppointmentStatus(appointment?.id ?? "");
 
   if (!appointment) {
@@ -54,6 +58,10 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const isApprovalRequest =
     appointment.status === "pending" && appointment.requiresApproval;
   const canConfirm = appointment.status === "pending";
+  // Same rule the backend enforces: a finished or cancelled appointment
+  // has no time left to move.
+  const canReschedule =
+    appointment.status !== "cancelled" && appointment.status !== "completed";
   const canCancel =
     appointment.status === "pending" || appointment.status === "confirmed";
   const canComplete = appointment.status === "confirmed";
@@ -90,9 +98,20 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             {formatDateTime(appointment.startAt)}
           </Text>
         </View>
-        <Pressable onPress={onClose} hitSlop={8}>
-          <Feather name="x" size={22} color={Colors.placeholder} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          {(canReschedule || canComplete || canNoShow) && (
+            <Pressable onPress={() => setMoreMenuOpen(true)} hitSlop={8}>
+              <Feather
+                name="more-horizontal"
+                size={22}
+                color={Colors.placeholder}
+              />
+            </Pressable>
+          )}
+          <Pressable onPress={onClose} hitSlop={8}>
+            <Feather name="x" size={22} color={Colors.placeholder} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -233,44 +252,6 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
             {isApprovalRequest ? "Accept" : "Confirm"}
           </Button>
         )}
-        {canComplete && (
-          <Button
-            variant="outline"
-            onPress={() =>
-              Alert.alert(
-                "Mark this appointment completed?",
-                `${appointment.guestName}'s appointment will be marked as completed.`,
-                [
-                  { text: "Go back", style: "cancel" },
-                  { text: "Yes, mark completed", onPress: () => act("completed") },
-                ],
-              )
-            }
-            loading={isSubmitting}
-            style={styles.footerBtn}
-          >
-            Mark completed
-          </Button>
-        )}
-        {canNoShow && (
-          <Button
-            variant="outline"
-            onPress={() =>
-              Alert.alert(
-                "Mark this appointment as no-show?",
-                `${appointment.guestName} will be marked as a no-show for this appointment.`,
-                [
-                  { text: "Go back", style: "cancel" },
-                  { text: "Yes, mark no-show", onPress: () => act("no_show") },
-                ],
-              )
-            }
-            loading={isSubmitting}
-            style={styles.footerBtn}
-          >
-            Mark no-show
-          </Button>
-        )}
         {canCancel && (
           <Button
             variant="destructive"
@@ -308,6 +289,72 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         depositMinor={appointment.depositMinor ?? 0}
         currency={appointment.currency}
       />
+
+      {rescheduleOpen && (
+        <RescheduleAppointmentSheet
+          open={rescheduleOpen}
+          onClose={() => setRescheduleOpen(false)}
+          appointment={appointment}
+        />
+      )}
+
+      <AppointmentActionsMenuSheet
+        open={moreMenuOpen}
+        onClose={() => setMoreMenuOpen(false)}
+        guestName={appointment.guestName}
+        items={[
+          ...(canReschedule
+            ? [
+                {
+                  label: "Reschedule",
+                  icon: "clock" as const,
+                  onPress: () => setRescheduleOpen(true),
+                },
+              ]
+            : []),
+          ...(canComplete
+            ? [
+                {
+                  label: "Mark completed",
+                  icon: "check-circle" as const,
+                  onPress: () =>
+                    Alert.alert(
+                      "Mark this appointment completed?",
+                      `${appointment.guestName}'s appointment will be marked as completed.`,
+                      [
+                        { text: "Go back", style: "cancel" },
+                        {
+                          text: "Yes, mark completed",
+                          onPress: () => act("completed"),
+                        },
+                      ],
+                    ),
+                },
+              ]
+            : []),
+          ...(canNoShow
+            ? [
+                {
+                  label: "Mark no-show",
+                  icon: "user-x" as const,
+                  destructive: true,
+                  onPress: () =>
+                    Alert.alert(
+                      "Mark this appointment as no-show?",
+                      `${appointment.guestName} will be marked as a no-show for this appointment.`,
+                      [
+                        { text: "Go back", style: "cancel" },
+                        {
+                          text: "Yes, mark no-show",
+                          onPress: () => act("no_show"),
+                        },
+                      ],
+                    ),
+                },
+              ]
+            : []),
+        ]}
+      />
     </SheetModal>
   );
 }
@@ -321,6 +368,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,
   },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   subtitle: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 2 },
   body: { padding: 16, gap: 12 },
@@ -371,13 +419,16 @@ const styles = StyleSheet.create({
   footer: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "flex-end",
     gap: 8,
     padding: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.borderFaint,
   },
-  footerBtn: { minWidth: 110 },
+  // Two per row instead of stacking every action full-width — 5
+  // potential actions (Confirm/Accept, Mark completed, Mark no-show,
+  // Cancel/Decline, Reschedule) made a single wrapping row too tall.
+  // 48% (not 50%) leaves room for the row's `gap` between the pair.
+  footerBtn: { flexBasis: "48%", flexGrow: 1 },
   linkBtn: { alignSelf: "flex-end", marginTop: 2 },
   depositBtnRow: { alignItems: "flex-end", marginTop: 4 },
   linkBtnText: {
