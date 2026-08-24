@@ -127,13 +127,16 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
               value={`${fromMinor(appointment.depositMinor, appointment.currency)} (${appointment.depositPercent}%) — ${appointment.paymentStatus === "succeeded" ? "Received" : appointment.paymentStatus === "reversed" ? "Reversed" : "Pending"}`}
             />
             {canConfirmDeposit && (
-              <Pressable
-                style={styles.linkBtn}
-                onPress={() => setDepositSheetOpen(true)}
-                hitSlop={8}
-              >
-                <Text style={styles.linkBtnText}>Mark deposit received</Text>
-              </Pressable>
+              <View style={styles.depositBtnRow}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  fullWidth={false}
+                  onPress={() => setDepositSheetOpen(true)}
+                >
+                  Mark deposit received
+                </Button>
+              </View>
             )}
             {appointment.orderId && (
               <Pressable
@@ -376,6 +379,7 @@ const styles = StyleSheet.create({
   },
   footerBtn: { minWidth: 110 },
   linkBtn: { alignSelf: "flex-end", marginTop: 2 },
+  depositBtnRow: { alignItems: "flex-end", marginTop: 4 },
   linkBtnText: {
     fontSize: 12,
     fontWeight: "600",
