@@ -1,5 +1,6 @@
-import { View, Text, Pressable, StyleSheet, TextInput } from "react-native";
+import { View, Text, Pressable, StyleSheet, TextInput, Alert } from "react-native";
 import { useState } from "react";
+import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
@@ -8,6 +9,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useUpdateAppointmentStatus } from "../hooks/use-appointments";
 import type { Appointment } from "../types/appointment.type";
 import { chipColorFor, statusLabel } from "../config/status-colors";
+import { DepositReceivedSheet } from "./deposit-received-sheet";
 
 type Props = {
   open: boolean;
@@ -38,6 +40,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
   const { fromMinor } = useFormatMoney();
   const [cancelReason, setCancelReason] = useState("");
+  const [depositSheetOpen, setDepositSheetOpen] = useState(false);
   const updateStatus = useUpdateAppointmentStatus(appointment?.id ?? "");
 
   if (!appointment) {
@@ -48,11 +51,17 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
     );
   }
 
+  const isApprovalRequest =
+    appointment.status === "pending" && appointment.requiresApproval;
   const canConfirm = appointment.status === "pending";
   const canCancel =
     appointment.status === "pending" || appointment.status === "confirmed";
   const canComplete = appointment.status === "confirmed";
   const canNoShow = appointment.status === "confirmed";
+  const canConfirmDeposit =
+    !!appointment.depositMinor &&
+    appointment.paymentStatus === "pending" &&
+    appointment.status !== "cancelled";
 
   const act = async (
     status: "confirmed" | "cancelled" | "completed" | "no_show",
@@ -91,7 +100,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
           <Text style={styles.rowLabel}>Status</Text>
           <View style={[styles.badge, { backgroundColor: chip.bg }]}>
             <Text style={[styles.badgeText, { color: chip.text }]}>
-              {statusLabel(appointment.status)}
+              {isApprovalRequest
+                ? "Awaiting approval"
+                : statusLabel(appointment.status)}
             </Text>
           </View>
         </View>
@@ -110,10 +121,33 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         )}
 
         {appointment.depositMinor && (
-          <Row
-            label="Deposit"
-            value={`${fromMinor(appointment.depositMinor, appointment.currency)} (${appointment.depositPercent}%) — ${appointment.paymentStatus}`}
-          />
+          <View style={styles.block}>
+            <Row
+              label="Deposit"
+              value={`${fromMinor(appointment.depositMinor, appointment.currency)} (${appointment.depositPercent}%) — ${appointment.paymentStatus === "succeeded" ? "Received" : appointment.paymentStatus === "reversed" ? "Reversed" : "Pending"}`}
+            />
+            {canConfirmDeposit && (
+              <Pressable
+                style={styles.linkBtn}
+                onPress={() => setDepositSheetOpen(true)}
+                hitSlop={8}
+              >
+                <Text style={styles.linkBtnText}>Mark deposit received</Text>
+              </Pressable>
+            )}
+            {appointment.orderId && (
+              <Pressable
+                style={styles.linkBtn}
+                onPress={() => {
+                  onClose();
+                  router.push(`/orders/${appointment.orderId}` as any);
+                }}
+                hitSlop={8}
+              >
+                <Text style={styles.linkBtnText}>View order</Text>
+              </Pressable>
+            )}
+          </View>
         )}
 
         {!!appointment.metadata?.addons?.length && (
@@ -152,7 +186,9 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         {canCancel && (
           <View style={styles.block}>
             <Text style={styles.blockLabel}>
-              Cancellation reason (optional, if cancelling)
+              {isApprovalRequest
+                ? "Decline reason (optional)"
+                : "Cancellation reason (optional, if cancelling)"}
             </Text>
             <TextInput
               style={styles.textArea}
@@ -171,17 +207,42 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
       <View style={styles.footer}>
         {canConfirm && (
           <Button
-            onPress={() => act("confirmed")}
+            onPress={() =>
+              Alert.alert(
+                isApprovalRequest
+                  ? "Accept this booking request?"
+                  : "Confirm this appointment?",
+                isApprovalRequest
+                  ? `${appointment.guestName}'s request for ${formatDateTime(appointment.startAt)} will be confirmed and they'll be notified.`
+                  : `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be confirmed.`,
+                [
+                  { text: "Go back", style: "cancel" },
+                  {
+                    text: isApprovalRequest ? "Yes, accept it" : "Yes, confirm it",
+                    onPress: () => act("confirmed"),
+                  },
+                ],
+              )
+            }
             loading={isSubmitting}
             style={styles.footerBtn}
           >
-            Confirm
+            {isApprovalRequest ? "Accept" : "Confirm"}
           </Button>
         )}
         {canComplete && (
           <Button
             variant="outline"
-            onPress={() => act("completed")}
+            onPress={() =>
+              Alert.alert(
+                "Mark this appointment completed?",
+                `${appointment.guestName}'s appointment will be marked as completed.`,
+                [
+                  { text: "Go back", style: "cancel" },
+                  { text: "Yes, mark completed", onPress: () => act("completed") },
+                ],
+              )
+            }
             loading={isSubmitting}
             style={styles.footerBtn}
           >
@@ -191,7 +252,16 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         {canNoShow && (
           <Button
             variant="outline"
-            onPress={() => act("no_show")}
+            onPress={() =>
+              Alert.alert(
+                "Mark this appointment as no-show?",
+                `${appointment.guestName} will be marked as a no-show for this appointment.`,
+                [
+                  { text: "Go back", style: "cancel" },
+                  { text: "Yes, mark no-show", onPress: () => act("no_show") },
+                ],
+              )
+            }
             loading={isSubmitting}
             style={styles.footerBtn}
           >
@@ -201,14 +271,40 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
         {canCancel && (
           <Button
             variant="destructive"
-            onPress={() => act("cancelled", cancelReason || undefined)}
+            onPress={() =>
+              Alert.alert(
+                isApprovalRequest
+                  ? "Decline this booking request?"
+                  : "Cancel this appointment?",
+                isApprovalRequest
+                  ? `${appointment.guestName}'s request for ${formatDateTime(appointment.startAt)} will be declined, the slot released, and they'll be notified.`
+                  : `${appointment.guestName}'s appointment on ${formatDateTime(appointment.startAt)} will be cancelled and the slot released. This cannot be undone.`,
+                [
+                  { text: "Go back", style: "cancel" },
+                  {
+                    text: isApprovalRequest ? "Yes, decline it" : "Yes, cancel it",
+                    style: "destructive",
+                    onPress: () => act("cancelled", cancelReason || undefined),
+                  },
+                ],
+              )
+            }
             loading={isSubmitting}
             style={styles.footerBtn}
           >
-            Cancel
+            {isApprovalRequest ? "Decline" : "Cancel"}
           </Button>
         )}
       </View>
+
+      <DepositReceivedSheet
+        open={depositSheetOpen}
+        onClose={() => setDepositSheetOpen(false)}
+        appointmentId={appointment.id}
+        guestName={appointment.guestName}
+        depositMinor={appointment.depositMinor ?? 0}
+        currency={appointment.currency}
+      />
     </SheetModal>
   );
 }
@@ -279,4 +375,11 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.borderFaint,
   },
   footerBtn: { minWidth: 110 },
+  linkBtn: { alignSelf: "flex-end", marginTop: 2 },
+  linkBtnText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.primary,
+    textDecorationLine: "underline",
+  },
 });
