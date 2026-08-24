@@ -67,11 +67,10 @@ export function ProductsScreen() {
   const tabBarHeight = useTabBarHeight();
   const navigation = useNavigation("/(drawer)");
   const [search, setSearch] = useState("");
-  // Defaults to "all" (not "active"/Published-only) so a merchant who just
-  // created a product still in draft sees it immediately, instead of it
-  // silently disappearing until they know to switch the status filter —
-  // matches Orders' own default ("all", see order-tabs.ts).
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  // Defaults to "active"/Published — the list a merchant checks day to
+  // day is what's live on the storefront, not drafts/archived clutter.
+  // A newly-created draft is still reachable via the status filter.
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("active");
   const [productSort, setProductSort] = useState<ProductSort>("newest");
   const [refreshing, setRefreshing] = useState(false);
   const { permissions } = useAuthPermissions();
@@ -127,7 +126,7 @@ export function ProductsScreen() {
   // Only count deviations from the defaults, so an untouched screen doesn't
   // show a badge implying filters are applied.
   const activeFilterCount =
-    (statusFilter !== "all" ? 1 : 0) + (productSort !== "newest" ? 1 : 0);
+    (statusFilter !== "active" ? 1 : 0) + (productSort !== "newest" ? 1 : 0);
 
   const filterGroups: FilterGroup<any>[] = [
     {
