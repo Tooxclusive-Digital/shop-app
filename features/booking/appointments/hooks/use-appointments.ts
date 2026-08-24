@@ -137,6 +137,34 @@ export function useUpdateAppointmentStatus(appointmentId: string) {
   });
 }
 
+export function useRescheduleAppointment(appointmentId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      startAt: string;
+      resourceId?: string;
+      force?: boolean;
+    }) => {
+      const res = await axios.patch(
+        `/api/booking/appointments/${appointmentId}/reschedule`,
+        payload,
+      );
+      return res.data?.data ?? res.data;
+    },
+    onSuccess: () => {
+      // The calendar view reads the same query, so this covers both the
+      // old slot being vacated and the new one filling — matches
+      // admin's use-appointments.ts.
+      qc.invalidateQueries({ queryKey: ["booking-appointments"] });
+      qc.invalidateQueries({
+        queryKey: ["booking-appointment", appointmentId],
+      });
+    },
+  });
+}
+
 export function useUpdateAppointmentPaymentStatus(appointmentId: string) {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
