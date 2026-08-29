@@ -14,7 +14,7 @@ const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string
   { label: "Categories", icon: "folder", route: "/(screens)/bookings/categories" },
   { label: "Add-ons", icon: "plus-circle", route: "/(screens)/bookings/addons" },
   { label: "Staff", icon: "users", route: "/(screens)/bookings/staff" },
-  { label: "Integrations", icon: "calendar", route: "/(screens)/bookings/integrations" },
+  { label: "Settings", icon: "settings", route: "/(screens)/bookings/integrations" },
 ];
 
 // Entry point to the booking CRUD screens — the tab bar only has room for
