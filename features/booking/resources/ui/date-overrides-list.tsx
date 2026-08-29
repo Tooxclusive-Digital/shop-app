@@ -113,6 +113,7 @@ export function DateOverridesList({ resourceId }: Props) {
             placeholder="YYYY-MM-DD"
             placeholderTextColor={Colors.placeholder}
             autoCapitalize="none"
+            keyboardType="numeric"
           />
 
           <Pressable
@@ -140,6 +141,7 @@ export function DateOverridesList({ resourceId }: Props) {
                 onChangeText={setStartTime}
                 placeholder="09:00"
                 placeholderTextColor={Colors.placeholder}
+                keyboardType="numeric"
               />
               <Text style={styles.timeSep}>–</Text>
               <TextInput
@@ -148,6 +150,7 @@ export function DateOverridesList({ resourceId }: Props) {
                 onChangeText={setEndTime}
                 placeholder="18:00"
                 placeholderTextColor={Colors.placeholder}
+                keyboardType="numeric"
               />
             </View>
           )}

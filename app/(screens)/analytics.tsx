@@ -18,6 +18,7 @@ import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useHomeAnalytics } from "@/features/analytics/commerce/hooks/use-home-analytics";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { PlanGate } from "@/features/subscriptions/ui/plan-gate";
+import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { NewVsReturning } from "@/features/analytics/extended/ui/new-vs-returning";
 import { ConversionFunnelCard } from "@/features/analytics/web/ui/conversion-funnel-card";
 import { TrafficSourcesCard } from "@/features/analytics/web/ui/traffic-sources-card";
@@ -43,6 +44,14 @@ type AnalyticsSection =
   | "fulfillment";
 
 export default function AnalyticsScreen() {
+  return (
+    <PermissionScreenGate anyOf={["analytics.read"]} name="Analytics">
+      <AnalyticsScreenContent />
+    </PermissionScreenGate>
+  );
+}
+
+function AnalyticsScreenContent() {
   const contentWidth = useContentWidth();
   const tabBarHeight = useTabBarHeight();
   const { activeStoreId } = useStoreScope();
@@ -62,6 +71,26 @@ export default function AnalyticsScreen() {
   const [activeSection, setActiveSection] = useState<AnalyticsSection>(
     canViewSales ? "sales" : "website",
   );
+  // Fetch a section's data the first time it's opened, then keep it enabled
+  // — switching tabs after that is instant from cache instead of an
+  // unconditional fetch-everything-on-mount that made the first load slow.
+  const [visitedSections, setVisitedSections] = useState<
+    Set<AnalyticsSection>
+  >(() => new Set([activeSection]));
+
+  const handleSectionChange = (section: AnalyticsSection) => {
+    setActiveSection(section);
+    setVisitedSections((prev) =>
+      prev.has(section) ? prev : new Set(prev).add(section),
+    );
+  };
+
+  const wantsHomeAnalytics =
+    visitedSections.has("sales") ||
+    visitedSections.has("products") ||
+    visitedSections.has("customers") ||
+    visitedSections.has("fulfillment");
+  const wantsWebsiteData = visitedSections.has("website");
 
   const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
     "analytics:date-preset",
@@ -78,16 +107,19 @@ export default function AnalyticsScreen() {
     from: dateRange.from,
     to: dateRange.to,
     storeId: activeStoreId,
+    enabled: wantsWebsiteData,
   });
   const sources = useTrafficSources({
     from: dateRange.from,
     to: dateRange.to,
     storeId: activeStoreId,
+    enabled: wantsWebsiteData,
   });
   const websiteOverview = useDashboardOverview({
     from: dateRange.from,
     to: dateRange.to,
     storeId: activeStoreId,
+    enabled: wantsWebsiteData,
   });
 
   const { data, isLoading } = useHomeAnalytics({
@@ -97,6 +129,7 @@ export default function AnalyticsScreen() {
     salesPreset: "30d",
     compareMode,
     bucket: "day",
+    enabled: wantsHomeAnalytics,
   });
 
   return (
@@ -118,7 +151,7 @@ export default function AnalyticsScreen() {
           <SegmentedTabs
             tabs={SECTIONS}
             value={activeSection}
-            onChange={setActiveSection}
+            onChange={handleSectionChange}
             scrollable
           />
         </View>

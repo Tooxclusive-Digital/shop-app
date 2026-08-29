@@ -1,8 +1,22 @@
-import { View, Text, Pressable, StyleSheet, RefreshControl, FlatList } from "react-native";
-import { useState, useCallback } from "react";
+import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { useServiceAddons } from "../hooks/use-service-addons";
+import DraggableFlatList, {
+  RenderItemParams,
+  ScaleDecorator,
+} from "react-native-draggable-flatlist";
+import {
+  useServiceAddons,
+  useReorderServiceAddons,
+} from "../hooks/use-service-addons";
 import { ServiceAddonRow } from "./service-addon-row";
 import { ServiceAddonFormSheet } from "./service-addon-form-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -15,41 +29,111 @@ import { Colors } from "@/shared/constants/colors";
 import type { ServiceAddon } from "../types/service-addon.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 export function ServiceAddonsScreen() {
   const { permissions } = useAuthPermissions();
-  const { canCreate: canCreateAddon } = useServiceAddonPermissions(permissions);
+  const { canCreate: canCreateAddon, canUpdate } =
+    useServiceAddonPermissions(permissions);
   const contentWidth = useContentWidth();
-  const [refreshing, setRefreshing] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [editingAddon, setEditingAddon] = useState<ServiceAddon | undefined>(undefined);
+  const [editingAddon, setEditingAddon] = useState<ServiceAddon | undefined>(
+    undefined,
+  );
 
-  const { data: addons = [], isLoading, refetch } = useServiceAddons();
+  const { data: addons = [], isLoading } = useServiceAddons();
+  const {
+    mutateAsync: reorderAsync,
+    isPending: isReordering,
+    canReorder,
+  } = useReorderServiceAddons();
 
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    await refetch();
-    setRefreshing(false);
-  }, [refetch]);
+  const [localItems, setLocalItems] = useState<ServiceAddon[]>(addons);
+  const lastGoodRef = useRef<ServiceAddon[] | null>(null);
+
+  // Mirrors admin's ServiceAddonsReorderList exactly — see the identical
+  // comment in service-categories-screen.tsx for why useEffectEvent
+  // (rather than a plain closure in useEffect) is what makes this sync
+  // safe across the reorder mutation's own query invalidation.
+  const syncFromItems = useEffectEvent((nextItems: ServiceAddon[]) => {
+    setLocalItems(nextItems);
+    lastGoodRef.current = nextItems;
+  });
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    syncFromItems(addons);
+  }, [addons]);
+
+  const lastSavedSigRef = useRef<string>("");
+  const signature = useMemo(
+    () => localItems.map((x) => x.id).join("|"),
+    [localItems],
+  );
+
+  useEffect(() => {
+    if (!lastSavedSigRef.current && signature) {
+      lastSavedSigRef.current = signature;
+    }
+  }, [signature]);
 
   const openCreate = () => {
     setEditingAddon(undefined);
     setFormOpen(true);
   };
 
-  const openEdit = (addon: ServiceAddon) => {
+  const openEdit = useCallback((addon: ServiceAddon) => {
     setEditingAddon(addon);
     setFormOpen(true);
-  };
+  }, []);
+
+  const saveOrder = useCallback(
+    async (itemsToSave: ServiceAddon[]) => {
+      if (!canReorder) return;
+
+      const sig = itemsToSave.map((x) => x.id).join("|");
+      if (sig === lastSavedSigRef.current) return;
+
+      try {
+        const payloadItems = itemsToSave.map((a, idx) => ({
+          addonId: a.id,
+          sortOrder: idx,
+        }));
+
+        lastGoodRef.current = itemsToSave;
+        await reorderAsync(payloadItems);
+        lastSavedSigRef.current = sig;
+      } catch (e: any) {
+        if (lastGoodRef.current) setLocalItems(lastGoodRef.current);
+        Alert.alert(
+          "Error",
+          getApiErrorMessage(e) ?? "Could not save the new order — please try again.",
+        );
+      }
+    },
+    [canReorder, reorderAsync],
+  );
 
   const renderItem = useCallback(
-    ({ item }: { item: ServiceAddon }) => (
-      <RowCard>
-        <ServiceAddonRow addon={item} onPress={() => openEdit(item)} />
-      </RowCard>
+    ({ item, drag, isActive }: RenderItemParams<ServiceAddon>) => (
+      <ScaleDecorator>
+        <RowCard style={isActive ? styles.rowDragging : undefined}>
+          <ServiceAddonRow
+            addon={item}
+            onPress={() => openEdit(item)}
+            leading={
+              canUpdate ? (
+                <View style={styles.dragHandle} onTouchStart={drag} hitSlop={8}>
+                  <Feather name="menu" size={18} color={Colors.placeholder} />
+                </View>
+              ) : undefined
+            }
+          />
+        </RowCard>
+      </ScaleDecorator>
     ),
-    [],
+    [canUpdate, openEdit],
   );
 
   return (
@@ -70,7 +154,7 @@ export function ServiceAddonsScreen() {
 
           {isLoading ? (
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
-          ) : addons.length === 0 ? (
+          ) : localItems.length === 0 ? (
             <EmptyState
               illustration={PlantIllustration}
               title="No add-ons yet"
@@ -82,24 +166,30 @@ export function ServiceAddonsScreen() {
               }
             />
           ) : (
-            <FlatList
-              data={addons}
+            <DraggableFlatList
+              data={localItems}
               keyExtractor={(item) => item.id}
               renderItem={renderItem}
-              refreshControl={
-                <RefreshControl
-                  refreshing={refreshing}
-                  onRefresh={onRefresh}
-                  tintColor={Colors.primary}
-                />
-              }
+              onDragEnd={({ data }) => {
+                setLocalItems(data);
+                saveOrder(data);
+              }}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.listContent}
               ListHeaderComponent={
                 <View style={styles.countRow}>
                   <Text style={styles.countText}>
-                    {addons.length} add-on{addons.length !== 1 ? "s" : ""}
+                    {localItems.length} add-on{localItems.length !== 1 ? "s" : ""}
                   </Text>
+                  {canUpdate && (
+                    <Text style={styles.countHint}>
+                      {!canReorder
+                        ? ""
+                        : isReordering
+                          ? "Saving…"
+                          : "Hold & drag to reorder"}
+                    </Text>
+                  )}
                 </View>
               }
             />
@@ -129,6 +219,22 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   listContent: { paddingTop: 10, paddingBottom: 40 },
-  countRow: { paddingHorizontal: 16, paddingBottom: 6 },
+  countRow: {
+    paddingHorizontal: 16,
+    paddingBottom: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
+  countHint: { fontSize: 11, color: Colors.placeholder },
+  dragHandle: { padding: 4 },
+  rowDragging: {
+    backgroundColor: Colors.primaryLight,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
 });

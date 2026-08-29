@@ -113,6 +113,7 @@ export function WeeklyHoursEditor({ resourceId }: Props) {
               placeholder="09:00"
               placeholderTextColor={Colors.placeholder}
               editable={day.isActive}
+              keyboardType="numeric"
             />
             <Text style={styles.timeSep}>–</Text>
             <TextInput
@@ -122,6 +123,7 @@ export function WeeklyHoursEditor({ resourceId }: Props) {
               placeholder="18:00"
               placeholderTextColor={Colors.placeholder}
               editable={day.isActive}
+              keyboardType="numeric"
             />
           </View>
         </View>

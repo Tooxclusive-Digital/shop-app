@@ -36,8 +36,9 @@ export function BarcodeScannerSheet({
   // Only auto-fire the OS prompt when permission was already granted in a
   // previous session (so a return visit stays instant) — otherwise show
   // our own rationale first and let the user trigger the real prompt via
-  // "Enable Camera", instead of an unexplained system dialog the moment
-  // the sheet opens.
+  // a neutral "Continue" (not "Enable Camera" — Guideline 5.1.1(iv) wants
+  // pre-permission wording that doesn't presuppose the answer), instead
+  // of an unexplained system dialog the moment the sheet opens.
 
   useEffect(() => {
     if (!open) {
@@ -91,7 +92,7 @@ export function BarcodeScannerSheet({
               SalesCenta needs camera access to scan product barcodes.
             </Text>
             <Pressable style={styles.permBtn} onPress={requestPermission}>
-              <Text style={styles.permBtnText}>Enable Camera</Text>
+              <Text style={styles.permBtnText}>Continue</Text>
             </Pressable>
           </View>
         ) : (

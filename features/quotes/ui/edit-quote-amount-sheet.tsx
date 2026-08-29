@@ -1,0 +1,186 @@
+import { View, Text, Pressable, StyleSheet, TextInput } from "react-native";
+import { useState } from "react";
+import { Feather } from "@expo/vector-icons";
+import { Colors } from "@/shared/constants/colors";
+import { Button } from "@/shared/ui/button";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { useUpdateQuotePricing } from "../hooks/use-quotes";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+
+/**
+ * Discount/Shipping/Adjustment used to be inline tap-to-edit rows (see
+ * quote-pricing-panel.tsx's now-removed EditableAmountRow) — silently
+ * swapping a Text for a bare TextInput on tap, with no visible affordance
+ * that the number was even editable. Replaced with a sheet, matching the
+ * app's existing edit-item-price-sheet.tsx / edit-quote-item-price-sheet.tsx
+ * convention for "edit one amount" flows: a real modal with a labelled
+ * input and an explicit Save action.
+ */
+type Field = "discount" | "shipping" | "adjustment";
+
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  quoteId: string;
+  field: Field;
+  currentValue: number;
+  currency?: string;
+  /** Discount only — which unit currentValue/the input represents. */
+  discountMode?: "percent" | "flat";
+};
+
+const FIELD_CONFIG: Record<
+  Field,
+  { title: string; placeholder: string }
+> = {
+  discount: { title: "Edit Discount", placeholder: "0" },
+  shipping: { title: "Edit Shipping", placeholder: "0" },
+  adjustment: { title: "Edit Adjustment", placeholder: "0" },
+};
+
+export function EditQuoteAmountSheet({
+  open,
+  onClose,
+  quoteId,
+  field,
+  currentValue,
+  currency,
+  discountMode = "flat",
+}: Props) {
+  const { money } = useFormatMoney();
+  const updatePricing = useUpdateQuotePricing();
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const config = FIELD_CONFIG[field];
+  const isPercent = field === "discount" && discountMode === "percent";
+  const unitLabel = isPercent ? "%" : currency ?? "NGN";
+
+  const handleOpen = () => {
+    setValue(String(currentValue));
+    setError(null);
+  };
+
+  const handleSave = async () => {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num < 0) {
+      setError("Enter a valid amount");
+      return;
+    }
+    const next = Math.trunc(num);
+    setError(null);
+    try {
+      if (field === "discount") {
+        await updatePricing.mutateAsync(
+          isPercent
+            ? { quoteId, discountPercent: next }
+            : { quoteId, discountMinor: next },
+        );
+      } else if (field === "shipping") {
+        await updatePricing.mutateAsync({ quoteId, shippingMinor: next });
+      } else {
+        await updatePricing.mutateAsync({ quoteId, adjustmentMinor: next });
+      }
+      onClose();
+    } catch (e: any) {
+      setError(getApiErrorMessage(e) ?? "Could not update — please try again.");
+    }
+  };
+
+  return (
+    <SheetModal
+      visible={open}
+      onClose={onClose}
+      onShow={handleOpen}
+      keyboardAvoiding
+      padded={false}
+      showHandle
+    >
+      <View style={styles.header}>
+        <Text style={styles.title}>{config.title}</Text>
+        <Pressable onPress={onClose} hitSlop={8}>
+          <Feather name="x" size={22} color={Colors.placeholder} />
+        </Pressable>
+      </View>
+
+      <View style={styles.body}>
+        <View style={styles.currentBox}>
+          <Text style={styles.currentLabel}>Current</Text>
+          <Text style={styles.currentValue}>
+            {isPercent ? `${currentValue}%` : money(currentValue, currency)}
+          </Text>
+        </View>
+
+        <Text style={styles.label}>New amount ({unitLabel})</Text>
+        <TextInput
+          style={styles.input}
+          value={value}
+          onChangeText={setValue}
+          keyboardType="decimal-pad"
+          placeholder={config.placeholder}
+          placeholderTextColor={Colors.placeholder}
+          autoFocus
+          selectTextOnFocus
+        />
+
+        {error && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+
+        <Button onPress={handleSave} loading={updatePricing.isPending}>
+          Save
+        </Button>
+      </View>
+    </SheetModal>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
+  body: { padding: 20, gap: 12 },
+  currentBox: {
+    backgroundColor: Colors.muted,
+    borderRadius: 12,
+    padding: 12,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  currentLabel: { fontSize: 13, color: Colors.placeholder },
+  currentValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  label: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 48,
+    fontSize: 16,
+    color: Colors.foreground,
+    backgroundColor: Colors.card,
+  },
+  errorBox: {
+    backgroundColor: Colors.errorLight,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#fecaca",
+    padding: 12,
+  },
+  errorText: { fontSize: 13, color: Colors.error },
+});

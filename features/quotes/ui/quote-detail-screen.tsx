@@ -8,6 +8,8 @@ import {
   Image,
   RefreshControl,
   TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useState, useCallback } from "react";
 import { router } from "expo-router";
@@ -35,6 +37,7 @@ import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
 import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
 import { QuoteItemTaxSheet } from "./quote-item-tax-sheet";
 import { QuotePricingPanel } from "./quote-pricing-panel";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import * as Linking from "expo-linking";
 import type { QuoteStatus, QuoteItem } from "../types/quote.type";
@@ -103,6 +106,29 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
 
   const handleStatusChange = (status: QuoteStatus) => {
     if (!quote) return;
+
+    // Converted/Archived lock the quote afterward (see isLocked above) —
+    // worth a confirmation, unlike New ↔ In Progress which is a
+    // reversible, low-stakes toggle.
+    if (status === "converted" || status === "archived") {
+      const label = STATUSES.find((s) => s.value === status)?.label ?? status;
+      Alert.alert(
+        `Mark as ${label}?`,
+        status === "archived"
+          ? "Archived quotes can no longer be edited."
+          : "Converted quotes can no longer be edited.",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: label,
+            style: status === "archived" ? "destructive" : "default",
+            onPress: () => updateStatus.mutate({ id: quote.id, status }),
+          },
+        ],
+      );
+      return;
+    }
+
     updateStatus.mutate({ id: quote.id, status });
   };
 
@@ -240,6 +266,10 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             </View>
           ) : (
             <>
+              <KeyboardAvoidingView
+                style={{ flex: 1 }}
+                behavior={Platform.OS === "ios" ? "padding" : undefined}
+              >
               <ScrollView
                 style={styles.scroll}
                 contentContainerStyle={styles.scrollContent}
@@ -295,29 +325,12 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                 {!isLocked && !hasOrder && (
                   <View style={styles.card}>
                     <Text style={styles.cardTitle}>Update Status</Text>
-                    <View style={styles.statusChips}>
-                      {STATUSES.filter((s) => s.value !== "all").map((s) => (
-                        <Pressable
-                          key={s.value}
-                          style={[
-                            styles.statusChip,
-                            quote.status === s.value && styles.statusChipActive,
-                          ]}
-                          onPress={() => handleStatusChange(s.value)}
-                          disabled={updateStatus.isPending}
-                        >
-                          <Text
-                            style={[
-                              styles.statusChipText,
-                              quote.status === s.value &&
-                                styles.statusChipTextActive,
-                            ]}
-                          >
-                            {s.label}
-                          </Text>
-                        </Pressable>
-                      ))}
-                    </View>
+                    <SegmentedTabs
+                      tabs={STATUSES}
+                      value={quote.status}
+                      onChange={handleStatusChange}
+                      scrollable
+                    />
                   </View>
                 )}
 
@@ -430,12 +443,20 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                             </View>
 
                             {!isLocked && (
-                              <Pressable onPress={() => setTaxItem(item)}>
-                                <Text style={styles.taxHint}>
+                              <Pressable
+                                style={styles.taxSelector}
+                                onPress={() => setTaxItem(item)}
+                              >
+                                <Text style={styles.taxSelectorText}>
                                   {item.taxName
                                     ? `${item.taxName} (${(item.taxRateBps / 100).toFixed(2)}%)`
-                                    : "No tax · tap to set"}
+                                    : "No tax"}
                                 </Text>
+                                <Feather
+                                  name="edit-2"
+                                  size={10}
+                                  color={Colors.primary}
+                                />
                               </Pressable>
                             )}
 
@@ -571,6 +592,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
 
                 <View style={{ height: 40 }} />
               </ScrollView>
+              </KeyboardAvoidingView>
             </>
           )}
 
@@ -683,25 +705,6 @@ const styles = StyleSheet.create({
   metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
   noteText: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
-  statusChips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  statusChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: Colors.muted,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  statusChipActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  statusChipText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.placeholder,
-  },
-  statusChipTextActive: { color: Colors.card },
   itemsList: { gap: 0 },
   itemRow: { flexDirection: "row", gap: 12, paddingVertical: 10 },
   itemRowBorder: {
@@ -761,7 +764,20 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
   },
   qtyLabel: { fontSize: 12, color: Colors.placeholder },
-  taxHint: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
+  taxSelector: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    alignSelf: "flex-start",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginTop: 2,
+  },
+  taxSelectorText: { fontSize: 11, fontWeight: "600", color: Colors.primary },
   removeBtn: { marginLeft: "auto" },
   emptyText: { fontSize: 13, color: Colors.placeholder },
   convertHint: {

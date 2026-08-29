@@ -1,6 +1,5 @@
 // features/subscriptions/ui/billing-screen.tsx
-import { View, Text, StyleSheet, ScrollView, Alert, Linking, Platform } from "react-native";
-import { useState } from "react";
+import { View, Text, StyleSheet, ScrollView, Alert, Platform } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import {
   SafeAreaView,
@@ -8,14 +7,12 @@ import {
 } from "react-native-safe-area-context";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useBillingSummary } from "../hooks/use-billing-summary";
-import { useCreditBundles } from "../hooks/use-credit-bundles";
-import { useInitiateTopup } from "../hooks/use-initiate-topup";
 import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
-import { useVerifyTopupMobile } from "../hooks/use-verify-topup-mobile";
 import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
 import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
+import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
+import { appleProductIdForCycle } from "../config/billing-cycle";
 import { PlanCard } from "./plan-card";
-import { CreditsSection } from "./credits-section";
 import { BillingHistoryMobile } from "./billing-history-mobile";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
@@ -25,90 +22,77 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import FloatIllustration from "@/assets/illustrations/float.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
-type CheckoutKind = "topup" | "subscription";
-
 function BillingScreenInner() {
   const contentWidth = useContentWidth();
   const insets = useSafeAreaInsets();
   const { session } = useAuthStore();
   const { data, isLoading } = useBillingSummary();
-  const { data: bundles = [] } = useCreditBundles();
-  const initiateTopup = useInitiateTopup();
   const initiateSubscription = useInitiateSubscriptionMobile();
-  const verifyTopup = useVerifyTopupMobile();
   const verifySubscription = useVerifySubscriptionMobile();
-  const [buyingCredits, setBuyingCredits] = useState(false);
+  const { purchase: purchaseIOS } = usePurchaseSubscriptionIOS({
+    // See plans-screen.tsx — StoreKit already charged the user by the
+    // time this fires, so a backend confirm failure here can't be
+    // caught at handleUpgrade's call site; without this it surfaces as
+    // an uncaught promise rejection instead of a user-visible message.
+    onConfirmError: (e: any) => {
+      Alert.alert(
+        "Payment received, activation pending",
+        getApiErrorMessage(e) ??
+          "Your payment went through, but we couldn't activate your plan yet. Try Restore Purchases from the Plans screen, or contact support if this persists.",
+      );
+    },
+  });
 
-  const { subscription, topups = [], invoices = [] } = data ?? {};
-
-  const runCheckout = async (
-    kind: CheckoutKind,
-    reference: string,
-    authorizationUrl: string,
-  ) => {
-    // Polls verify in the background and closes the sheet itself once
-    // confirmed, since Paystack's callback_url redirect isn't reliable —
-    // on a real device, it showed its own "Payment successful" screen and
-    // never auto-redirected. The verify hooks already invalidate the
-    // billing summary — no extra refetch needed here.
-    const outcome = await openPaystackCheckout(
-      authorizationUrl,
-      reference,
-      async (ref) => {
-        try {
-          if (kind === "topup") {
-            await verifyTopup.mutateAsync(ref);
-          } else {
-            await verifySubscription.mutateAsync(ref);
-          }
-          return true;
-        } catch {
-          return false;
-        }
-      },
-    );
-
-    if (outcome.type !== "success") return;
-  };
-
-  // Apple requires digital subscription/credit purchases to go through
-  // In-App Purchase rather than an external processor like Paystack (App
-  // Review, Guideline 3.1.1) — iOS routes to the web dashboard instead of
-  // starting an in-app checkout. Android is unaffected.
-  const openWebBilling = () => {
-    const adminUrl = process.env.EXPO_PUBLIC_ADMIN_URL;
-    Linking.openURL(
-      adminUrl ? `${adminUrl}/billing` : "https://app.salescenta.com/billing",
-    );
-  };
-
-  const handleBuyCredits = async (credits: number) => {
-    if (Platform.OS === "ios") {
-      openWebBilling();
-      return;
-    }
-    try {
-      const { reference, authorizationUrl } =
-        await initiateTopup.mutateAsync(credits);
-      await runCheckout("topup", reference, authorizationUrl);
-      setBuyingCredits(false);
-    } catch (e: any) {
-      Alert.alert("Error", getApiErrorMessage(e) ?? "Could not initiate payment — please try again.");
-    }
-  };
+  const { subscription, invoices = [] } = data ?? {};
 
   const handleUpgrade = async (planId: string) => {
+    // This path is only reached for past-due/expired reactivation (see
+    // plan-card.tsx) — general plan browsing already routes to
+    // plans-screen.tsx, which has the real cycle picker. Reactivation
+    // here always re-pays at the plan's current cycle, so "monthly" is
+    // the same default already used below for the Paystack path.
     if (Platform.OS === "ios") {
-      openWebBilling();
+      const plan = subscription?.plan?.id === planId ? subscription.plan : null;
+      const appleProductId = plan ? appleProductIdForCycle(plan, "monthly") : null;
+      if (!appleProductId) {
+        Alert.alert("Not available", "This plan isn't set up for App Store purchase yet.");
+        return;
+      }
+      try {
+        await purchaseIOS(appleProductId);
+      } catch (e: any) {
+        Alert.alert("Error", e?.message ?? "Could not start purchase — please try again.");
+      }
       return;
     }
+
     try {
       const { reference, authorizationUrl } =
         await initiateSubscription.mutateAsync({
           planId,
           billingCycle: "monthly",
         });
-      await runCheckout("subscription", reference, authorizationUrl);
+
+      // Paystack's own hosted checkout, opened in an in-app browser sheet
+      // (not a WebView) — see use-paystack-checkout.ts for why. Polls
+      // verify in the background and closes the sheet itself once
+      // confirmed, since Paystack's callback_url redirect isn't reliable —
+      // on a real device, it showed its own "Payment successful" screen
+      // and never auto-redirected. verifySubscription already invalidates
+      // the billing summary — no extra refetch needed here.
+      const outcome = await openPaystackCheckout(
+        authorizationUrl,
+        reference,
+        async (ref) => {
+          try {
+            await verifySubscription.mutateAsync(ref);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      );
+      if (outcome.type !== "success") return;
     } catch (e: any) {
       Alert.alert("Error", getApiErrorMessage(e) ?? "Could not initiate upgrade — please try again.");
     }
@@ -119,7 +103,7 @@ function BillingScreenInner() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Billing & Credits" />
+      <WashHeader title="Billing" />
 
       {isLoading ? (
         <View style={styles.loadingContainer}>
@@ -149,24 +133,11 @@ function BillingScreenInner() {
           )}
         </View>
 
-        {/* Credits */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Credits</Text>
-          <CreditsSection
-            subscription={subscription}
-            bundles={bundles}
-            buying={buyingCredits}
-            onToggleBuy={() => setBuyingCredits((v) => !v)}
-            onBuy={handleBuyCredits}
-            isPending={initiateTopup.isPending || verifyTopup.isPending}
-          />
-        </View>
-
         {/* History */}
-        {(topups.length > 0 || invoices.length > 0) && (
+        {invoices.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Recent Billing</Text>
-            <BillingHistoryMobile topups={topups} invoices={invoices} />
+            <BillingHistoryMobile invoices={invoices} />
           </View>
         )}
       </ScrollView>

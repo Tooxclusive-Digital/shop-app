@@ -31,6 +31,7 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
 
   const orderId = data.orderId as string | undefined;
   const quoteId = data.quoteId as string | undefined;
+  const appointmentId = data.appointmentId as string | undefined;
 
   switch (data.type) {
     case "new_order":
@@ -45,6 +46,13 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
       return;
     case "low_stock":
       router.push("/(screens)/inventory" as any);
+      return;
+    case "new_booking_request":
+    case "new_booking":
+    case "booking_cancelled":
+    case "deposit_received":
+      if (appointmentId)
+        router.push(`/(screens)/bookings/${appointmentId}` as any);
       return;
     default:
       // Unknown type — the notifications list is always a safe landing

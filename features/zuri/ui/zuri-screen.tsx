@@ -6,7 +6,6 @@ import {
   FlatList,
   TextInput,
   Pressable,
-  KeyboardAvoidingView,
   Keyboard,
   Platform,
 } from "react-native";
@@ -126,18 +125,14 @@ export function ZuriScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const insets = useSafeAreaInsets();
-  const [keyboardVisible, setKeyboardVisible] = useState(false);
-
-  useEffect(() => {
-    const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
-    const hideEvt = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
-    const showSub = Keyboard.addListener(showEvt, () => setKeyboardVisible(true));
-    const hideSub = Keyboard.addListener(hideEvt, () => setKeyboardVisible(false));
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
+  // WhatsApp-style keyboard handling: track the real keyboard height from
+  // the event payload and push the input row up by exactly that amount,
+  // rather than relying on KeyboardAvoidingView's `padding` behavior —
+  // that measures/pads based on its own view's layout, which doesn't
+  // reliably account for a FlatList as a sibling inside it, and ended up
+  // leaving the input effectively pinned under the keyboard instead of
+  // riding above it.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const {
     messages,
@@ -150,6 +145,23 @@ export function ZuriScreen() {
     sendFeedback,
   } = useZuriChat(activeStoreId as string | undefined);
 
+  useEffect(() => {
+    const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvt = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+    const showSub = Keyboard.addListener(showEvt, (e) => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+      // The input row rises by keyboardHeight the instant this fires —
+      // re-scroll so the last message doesn't end up hidden behind it.
+      requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+    });
+    const hideSub = Keyboard.addListener(hideEvt, () => setKeyboardHeight(0));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const { data: nudges = [] } = useNudges(activeStoreId);
   const dismissNudge = useDismissNudge();
 
@@ -158,28 +170,25 @@ export function ZuriScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Zuri" />
+      <View style={styles.flex}>
+        <WashHeader title="Zuri" />
 
-      {!isLoadingHistory && nudges.length > 0 && (
-        <View style={styles.nudgesSection}>
-          <Text style={styles.suggestionsLabel}>Things Zuri noticed</Text>
-          <View style={styles.nudgesCard}>
-            {nudges.map((nudge, i) => (
-              <NudgeCard
-                key={nudge.id}
-                nudge={nudge}
-                onDismiss={(id) => dismissNudge.mutate(id)}
-                bordered={i > 0}
-              />
-            ))}
+        {!isLoadingHistory && nudges.length > 0 && (
+          <View style={styles.nudgesSection}>
+            <Text style={styles.suggestionsLabel}>Things Zuri noticed</Text>
+            <View style={styles.nudgesCard}>
+              {nudges.map((nudge, i) => (
+                <NudgeCard
+                  key={nudge.id}
+                  nudge={nudge}
+                  onDismiss={(id) => dismissNudge.mutate(id)}
+                  bordered={i > 0}
+                />
+              ))}
+            </View>
           </View>
-        </View>
-      )}
+        )}
 
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
         <FlatList
           ref={listRef as any}
           data={messages}
@@ -227,7 +236,10 @@ export function ZuriScreen() {
         <View
           style={[
             styles.inputRow,
-            { paddingBottom: keyboardVisible ? 10 : Math.max(insets.bottom, 10) },
+            {
+              marginBottom: keyboardHeight,
+              paddingBottom: keyboardHeight > 0 ? 10 : Math.max(insets.bottom, 10),
+            },
           ]}
         >
           <TextInput
@@ -247,7 +259,7 @@ export function ZuriScreen() {
             <Feather name="send" size={18} color="#fff" />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
       </View>
     </SafeAreaView>
   );

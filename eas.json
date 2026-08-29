@@ -11,6 +11,9 @@
       "env": {
         "EXPO_PUBLIC_BACKEND_URL": "http://192.168.1.207:8000",
         "EXPO_PUBLIC_ADMIN_URL": "http://192.168.1.207:3000"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "preview": {
@@ -19,6 +22,9 @@
       "env": {
         "EXPO_PUBLIC_BACKEND_URL": "https://api.salescenta.com",
         "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "production": {
@@ -27,6 +33,9 @@
       "env": {
         "EXPO_PUBLIC_BACKEND_URL": "https://api.salescenta.com",
         "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "development-simulator": {
@@ -38,7 +47,8 @@
         "EXPO_PUBLIC_ADMIN_URL": "http://192.168.1.207:3000"
       },
       "ios": {
-        "simulator": true
+        "simulator": true,
+        "image": "latest"
       }
     }
   },

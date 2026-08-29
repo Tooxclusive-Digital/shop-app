@@ -2,22 +2,21 @@
 export type PlanName = "Free" | "Starter" | "Growth" | "Pro" | "Enterprise";
 
 export type PlanFeatureKey =
-  | "loyaltyProgram"
   | "abandonedCarts"
-  | "advancedShipping"
   | "analyticsBasic"
   | "analyticsDeep"
   | "apiAccess"
   | "barcodes"
   | "blogPosts"
   | "bookings"
-  | "bulkActions"
   | "bundles"
+  | "bulkActions"
   | "customDomain"
   | "customOrders"
   | "customerGroups"
   | "dispatch"
   | "discountCodes"
+  | "seoGeneration"
   | "emailCampaigns"
   | "facebookPixel"
   | "googleAnalytics"
@@ -26,15 +25,15 @@ export type PlanFeatureKey =
   | "pos"
   | "productReviews"
   | "revenueReports"
-  | "seoGeneration"
-  | "shippingIntegrations"
-  | "shippingZones"
   | "sms"
   | "staffActivityLogs"
   | "subscriberManagement"
   | "taxSettings"
   | "webhooks"
-  | "zohoIntegration";
+  | "zohoIntegration"
+  | "loyaltyProgram"
+  | "paymentLinks"
+  | "orders";
 
 const PLAN_RANK: Record<PlanName, number> = {
   Free: 0,
@@ -44,44 +43,54 @@ const PLAN_RANK: Record<PlanName, number> = {
   Enterprise: 99,
 };
 
+// Self-serve tiers (Starter/Growth/Pro) are differentiated by quota, not
+// features — nearly everything ships to every self-serve tier. Only the
+// handful of genuinely negotiated/infrastructure items below are reserved
+// for Enterprise. Mirrors backend/admin's plan-features.map.ts exactly —
+// this file had drifted to the old feature-gated-by-tier model.
 export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
-  // ── Free ──────────────────────────────────────────────────
-  analyticsBasic: "Free",
-  // ── Starter ───────────────────────────────────────────────
+  analyticsBasic: "Starter",
+  orders: "Starter",
   bookings: "Starter",
   customOrders: "Starter",
   emailCampaigns: "Starter",
-  shippingZones: "Starter",
+  invoicing: "Starter",
   subscriberManagement: "Starter",
   taxSettings: "Starter",
-  // ── Growth ────────────────────────────────────────────────
-  analyticsDeep: "Growth",
-  barcodes: "Growth",
-  bulkActions: "Growth",
-  bundles: "Growth",
-  customerGroups: "Growth",
-  facebookPixel: "Growth",
-  googleAnalytics: "Growth",
-  multiLocation: "Growth",
-  pos: "Growth",
-  productReviews: "Growth",
-  revenueReports: "Growth",
-  seoGeneration: "Growth",
-  shippingIntegrations: "Growth",
-  sms: "Growth",
-  staffActivityLogs: "Growth",
-  discountCodes: "Growth",
-  // ── Pro ───────────────────────────────────────────────────
-  loyaltyProgram: "Growth",
-  abandonedCarts: "Pro",
-  advancedShipping: "Pro",
-  apiAccess: "Pro",
-  blogPosts: "Pro",
-  customDomain: "Pro",
-  invoicing: "Pro",
-  webhooks: "Pro",
-  zohoIntegration: "Pro",
-  dispatch: "Pro",
+  loyaltyProgram: "Starter",
+  paymentLinks: "Starter",
+  discountCodes: "Starter",
+  seoGeneration: "Starter",
+  analyticsDeep: "Starter",
+  barcodes: "Starter",
+  bundles: "Starter",
+  bulkActions: "Starter",
+  customerGroups: "Starter",
+  facebookPixel: "Starter",
+  googleAnalytics: "Starter",
+  pos: "Starter",
+  productReviews: "Starter",
+  revenueReports: "Starter",
+  sms: "Starter",
+  abandonedCarts: "Starter",
+  blogPosts: "Starter",
+  // multiLocation is multiple warehouses within ONE store (see
+  // inventory_locations.storeId on the backend — a location always
+  // belongs to exactly one store), not multiple storefronts. Doesn't
+  // assume a dedicated staff role the way dispatch does, so it stays
+  // Starter+ like most features rather than sitting with the genuine
+  // Enterprise-only group.
+  multiLocation: "Starter",
+  // ── Enterprise-only ─────────────────────────────────────────
+  // These assume staff/scale a self-serve merchant doesn't have: dispatch
+  // splits order-taking from a warehouse-handler role, staffActivityLogs
+  // is an audit trail for staff you don't have yet on a solo/small team.
+  dispatch: "Enterprise",
+  staffActivityLogs: "Enterprise",
+  apiAccess: "Enterprise",
+  customDomain: "Enterprise",
+  webhooks: "Enterprise",
+  zohoIntegration: "Enterprise",
 };
 
 export function planHasFeature(
@@ -132,6 +141,11 @@ export function isSubscriptionUsable(
   subscription?: {
     status: string;
     currentPeriodEnd: string | null;
+    // Only ever set while trialing — the backend clears it to null on
+    // real activation. Distinguishes "lapsed paid subscription" (gets a
+    // grace window before lockout) from "trial ran out and was never
+    // converted" (no payment to catch up on — lock out immediately).
+    trialEndsAt?: string | null;
   } | null,
 ): boolean {
   if (!subscription) return false;
@@ -139,6 +153,8 @@ export function isSubscriptionUsable(
   if (["active", "trialing"].includes(subscription.status)) return true;
 
   if (!subscription.currentPeriodEnd) return false;
+
+  if (subscription.trialEndsAt) return false;
 
   return (
     Date.now() - new Date(subscription.currentPeriodEnd).getTime() <=

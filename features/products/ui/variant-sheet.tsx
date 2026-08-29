@@ -8,7 +8,7 @@ import {
   Image,
   ActivityIndicator,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -82,8 +82,27 @@ const vStyles = StyleSheet.create({
 export function VariantSheet({ open, onClose, variant, productId }: Props) {
   const { activeStoreId } = useStoreScope();
   const updateMutation = useUpdateVariant(productId);
-  const { data: galleryImages = [], isLoading: galleryLoading } =
+  const { data: rawGalleryImages = [], isLoading: galleryLoading } =
     useGetProductGallery(open ? productId : null);
+
+  // Whatever this variant is currently assigned to comes first, so
+  // revisiting the sheet shows the picked photo up front instead of
+  // wherever it happens to sit in the product's own gallery order. Keyed
+  // off variant.image?.id (the saved assignment) rather than the live
+  // selectedImageId, so the list doesn't reshuffle under the user's
+  // finger while they're still tapping around before saving.
+  const savedImageId = variant?.image?.id ?? null;
+  const galleryImages = useMemo(() => {
+    if (!savedImageId) return rawGalleryImages;
+    const index = rawGalleryImages.findIndex((img) => img.id === savedImageId);
+    if (index <= 0) return rawGalleryImages;
+    const picked = rawGalleryImages[index];
+    return [
+      picked,
+      ...rawGalleryImages.slice(0, index),
+      ...rawGalleryImages.slice(index + 1),
+    ];
+  }, [rawGalleryImages, savedImageId]);
 
   const [sku, setSku] = useState("");
   const [barcode, setBarcode] = useState("");
@@ -98,12 +117,14 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
   const [assigningImageId, setAssigningImageId] = useState<string | null>(
     null,
   );
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (open && variant) {
       setSku(variant.sku ?? "");
       setBarcode(variant.barcode ?? "");
+      setSelectedImageId(variant.image?.id ?? null);
       // The API returns prices/dimensions as numbers; TextInput state and
       // the update DTO (@IsNumberString) both need strings.
       setRegularPrice(
@@ -127,12 +148,22 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     if (!variant) return;
     setError(null);
     setAssigningImageId(imageId);
+
+    // Optimistic — the border/check should reflect the tap immediately,
+    // not wait for the mutation to resolve and the parent to refetch and
+    // re-pass a fresh `variant` prop (previously this sheet derived
+    // "selected" straight from that prop, which only ever updated when
+    // the sheet was closed and reopened).
+    const previousImageId = selectedImageId;
+    setSelectedImageId(imageId);
+
     try {
       await updateMutation.mutateAsync({
         variantId: variant.id,
         payload: { existingImageId: imageId },
       });
     } catch (e: any) {
+      setSelectedImageId(previousImageId);
       setError(getApiErrorMessage(e) ?? "Could not assign that photo");
     } finally {
       setAssigningImageId(null);
@@ -176,8 +207,6 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     variant.title ||
     "Variant";
 
-  const currentImageId = variant.image?.id ?? null;
-
   return (
     <SheetModal
       visible={open}
@@ -209,7 +238,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.galleryRow}>
                 {galleryImages.map((img) => {
-                  const isSelected = currentImageId === img.id;
+                  const isSelected = selectedImageId === img.id;
                   const isAssigning = assigningImageId === img.id;
                   return (
                     <Pressable

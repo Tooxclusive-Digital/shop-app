@@ -1,6 +1,6 @@
-import { Tabs, useNavigation } from "expo-router";
+import { Tabs } from "expo-router";
 import { Feather } from "@expo/vector-icons";
-import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
@@ -11,7 +11,6 @@ import {
   usePlanFeature,
   useBookingsEnabled,
 } from "@/features/subscriptions/hooks/use-plan-feature";
-import { useGetProfile } from "@/features/settings/profile/hooks/use-profile";
 
 function TabBadge({ count }: { count: number }) {
   if (!count) return null;
@@ -24,17 +23,17 @@ function TabBadge({ count }: { count: number }) {
 
 const BASE_TAB_CONFIG = [
   { name: "index", icon: "grid", iconOutline: "grid" },
-  { name: "products", icon: "box", iconOutline: "box" },
   { name: "orders", icon: "shopping-cart", iconOutline: "shopping-cart" },
+  { name: "products", icon: "box", iconOutline: "box" },
   { name: "customers", icon: "users", iconOutline: "users" },
-  { name: "more", icon: "menu", iconOutline: "menu" },
+  { name: "analytics", icon: "bar-chart", iconOutline: "bar-chart" },
 ];
 
 // Andrea is the only theme with a booking flow — on stores using it (and
 // with the "bookings" plan feature unlocked), Calendar takes the Customers
 // slot in the tab bar rather than growing the bar to 6 icons (it's a fixed
-// floating dock sized for 5). Customers moves into the "More" screen
-// instead of disappearing — see features/more/data/more-sections.ts.
+// floating dock sized for 5). Customers is still reachable via the drawer
+// instead of disappearing — see features/drawer/ui/drawer-content.tsx.
 function buildTabConfig(showCalendar: boolean) {
   if (!showCalendar) return BASE_TAB_CONFIG;
   return BASE_TAB_CONFIG.map((t) =>
@@ -59,14 +58,6 @@ function FloatingTabBar({
 }) {
   const isTablet = useIsTablet();
   const insets = useSafeAreaInsets();
-  const drawerNavigation = useNavigation("/(drawer)");
-  const { data: profile } = useGetProfile();
-  const avatarUrl = profile?.avatar ?? null;
-  const initials = profile
-    ? `${profile.first_name?.[0] ?? ""}${profile.last_name?.[0] ?? ""}`.toUpperCase() ||
-      profile.email?.[0]?.toUpperCase() ||
-      "?"
-    : "?";
 
   return (
     <View
@@ -93,13 +84,8 @@ function FloatingTabBar({
               const index = state.routes.indexOf(route);
               const cfg = tabConfig.find((t) => t.name === route.name);
               const isFocused = state.index === index;
-              const isMore = route.name === "more";
 
               const onPress = () => {
-                if (isMore) {
-                  (drawerNavigation as any).openDrawer();
-                  return;
-                }
                 const event = navigation.emit({
                   type: "tabPress",
                   target: route.key,
@@ -122,29 +108,14 @@ function FloatingTabBar({
                   activeOpacity={0.8}
                 >
                   {/* Active = black pill, inactive = nothing */}
-                  {isFocused && !isMore && <View style={styles.activePill} />}
+                  {isFocused && <View style={styles.activePill} />}
 
                   <View style={styles.tabIconWrapper}>
-                    {isMore ? (
-                      avatarUrl ? (
-                        <Image
-                          source={{ uri: avatarUrl }}
-                          style={styles.tabAvatar}
-                        />
-                      ) : (
-                        <View style={styles.tabAvatarPlaceholder}>
-                          <Text style={styles.tabAvatarInitials}>
-                            {initials}
-                          </Text>
-                        </View>
-                      )
-                    ) : (
-                      <Feather
-                        name={iconName}
-                        size={(cfg as any)?.size ?? 19}
-                        color={isFocused ? "#ffffff" : Colors.foregroundMuted}
-                      />
-                    )}
+                    <Feather
+                      name={iconName}
+                      size={(cfg as any)?.size ?? 21}
+                      color={isFocused ? "#ffffff" : Colors.foregroundMuted}
+                    />
                     {route.name === "orders" && orderBadge > 0 && (
                       <TabBadge count={orderBadge} />
                     )}
@@ -182,8 +153,8 @@ export default function TabLayout() {
         )}
       >
         <Tabs.Screen name="index" options={{ title: "Home" }} />
-        <Tabs.Screen name="products" options={{ title: "Products" }} />
         <Tabs.Screen name="orders" options={{ title: "Orders" }} />
+        <Tabs.Screen name="products" options={{ title: "Products" }} />
         <Tabs.Screen
           name="customers"
           options={{ title: "Customers", href: showCalendar ? null : undefined }}
@@ -192,7 +163,7 @@ export default function TabLayout() {
           name="calendar"
           options={{ title: "Calendar", href: showCalendar ? undefined : null }}
         />
-        <Tabs.Screen name="more" options={{ title: "More" }} />
+        <Tabs.Screen name="analytics" options={{ title: "Analytics" }} />
         <Tabs.Screen name="invoices" options={{ href: null }} />
       </Tabs>
       <ZuriFab bottom={TAB_BAR_HEIGHT + 16} />
@@ -252,20 +223,6 @@ const styles = StyleSheet.create({
     position: "relative",
     alignItems: "center",
     justifyContent: "center",
-  },
-  tabAvatar: { width: 26, height: 26, borderRadius: 13 },
-  tabAvatarPlaceholder: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tabAvatarInitials: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: Colors.primary,
   },
   badge: {
     position: "absolute",

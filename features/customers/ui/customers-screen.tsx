@@ -27,6 +27,7 @@ import { useCustomerPermissions } from "../hooks/use-customer-permissions";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { RowCard } from "@/shared/ui/row-card";
 import { ListScreenHeader } from "@/shared/ui/list-screen-header";
+import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
@@ -34,7 +35,19 @@ import LovingIllustration from "@/assets/illustrations/loving.svg";
 
 type CustomerTab = "all" | "customer" | "subscriber";
 
-export function CustomersScreen() {
+type Props = {
+  /**
+   * "tab" (default) is the bottom-tab presentation: hamburger + inline
+   * search via ListScreenHeader. "screen" is for the standalone push at
+   * /(screens)/customers (reached from the drawer when Calendar has taken
+   * the tab slot) — a back chevron via WashHeader, matching how every
+   * other pushed screen in the app looks, instead of borrowing tab chrome
+   * it isn't actually inside.
+   */
+  variant?: "tab" | "screen";
+};
+
+export function CustomersScreen({ variant = "tab" }: Props) {
   const tabBarHeight = useTabBarHeight();
   const { activeStoreId } = useStoreScope();
   const [tab, setTab] = useState<CustomerTab>("all");
@@ -111,13 +124,34 @@ export function CustomersScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.container, contentWidth]}>
-        <ListScreenHeader
-          title="Customers"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search by name, email, phone..."
-          onAdd={canUpdate ? () => setCreateOpen(true) : undefined}
-        />
+        {variant === "screen" ? (
+          <WashHeader
+            title="Customers"
+            search={{
+              value: search,
+              onChange: setSearch,
+              placeholder: "Search by name, email, phone...",
+            }}
+            right={
+              canUpdate ? (
+                <Pressable
+                  style={styles.washAddBtn}
+                  onPress={() => setCreateOpen(true)}
+                >
+                  <Feather name="plus" size={20} color="#fff" />
+                </Pressable>
+              ) : undefined
+            }
+          />
+        ) : (
+          <ListScreenHeader
+            title="Customers"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search by name, email, phone..."
+            onAdd={canUpdate ? () => setCreateOpen(true) : undefined}
+          />
+        )}
 
         <View style={styles.tabsWrapper}>
           <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
@@ -203,6 +237,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
+  washAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   listContent: {
     paddingTop: 4,
     paddingBottom: 40,
