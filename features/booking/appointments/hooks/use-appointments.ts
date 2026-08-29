@@ -7,6 +7,7 @@ import type {
   AvailableSlot,
   CreateAppointmentPayload,
   UpdateAppointmentStatusPayload,
+  UpdateAppointmentPaymentStatusPayload,
 } from "../types/appointment.type";
 
 function useEnabled() {
@@ -132,6 +133,60 @@ export function useUpdateAppointmentStatus(appointmentId: string) {
       qc.invalidateQueries({
         queryKey: ["booking-appointment", appointmentId],
       });
+    },
+  });
+}
+
+export function useRescheduleAppointment(appointmentId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      startAt: string;
+      resourceId?: string;
+      force?: boolean;
+    }) => {
+      const res = await axios.patch(
+        `/api/booking/appointments/${appointmentId}/reschedule`,
+        payload,
+      );
+      return res.data?.data ?? res.data;
+    },
+    onSuccess: () => {
+      // The calendar view reads the same query, so this covers both the
+      // old slot being vacated and the new one filling — matches
+      // admin's use-appointments.ts.
+      qc.invalidateQueries({ queryKey: ["booking-appointments"] });
+      qc.invalidateQueries({
+        queryKey: ["booking-appointment", appointmentId],
+      });
+    },
+  });
+}
+
+export function useUpdateAppointmentPaymentStatus(appointmentId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: UpdateAppointmentPaymentStatusPayload) => {
+      const res = await axios.patch(
+        `/api/booking/appointments/${appointmentId}/payment-status`,
+        payload,
+      );
+      return res.data?.data ?? res.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-appointments"] });
+      qc.invalidateQueries({
+        queryKey: ["booking-appointment", appointmentId],
+      });
+      // Marking a deposit received creates/updates a real order and
+      // payment behind the scenes — keep those lists in sync too,
+      // matching admin's use-appointments.ts.
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["billing", "payments", "list"] });
     },
   });
 }

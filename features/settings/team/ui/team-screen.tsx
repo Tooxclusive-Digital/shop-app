@@ -9,6 +9,8 @@ import {
   TextInput,
   RefreshControl,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -143,6 +145,10 @@ function InviteSheet({
           </Pressable>
         </View>
 
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
         <ScrollView
           style={styles.sheetScroll}
           contentContainerStyle={styles.sheetBody}
@@ -220,6 +226,7 @@ function InviteSheet({
             Send invite
           </Button>
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

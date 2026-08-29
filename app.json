@@ -65,7 +65,8 @@
           "photosPermission": "SalesCenta needs access to your photos to upload product, blog, and profile images.",
           "cameraPermission": "SalesCenta needs access to your camera to take photos for your store."
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true

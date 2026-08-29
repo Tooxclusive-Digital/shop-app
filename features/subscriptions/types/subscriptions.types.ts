@@ -26,11 +26,17 @@ export type SubscriptionPlan = {
   name: string;
   description: string | null;
   monthlyPriceNGN: number;
+  quarterlyPriceNGN: number;
+  semiannualPriceNGN: number;
   annualPriceNGN: number;
   monthlyCredits: number;
   features: PlanFeatures;
   paystackMonthlyPlanCode: string | null;
   paystackAnnualPlanCode: string | null;
+  appleMonthlyProductId: string | null;
+  appleQuarterlyProductId: string | null;
+  appleSemiannualProductId: string | null;
+  appleAnnualProductId: string | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: string;

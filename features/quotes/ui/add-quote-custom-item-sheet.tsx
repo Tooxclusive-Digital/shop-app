@@ -109,7 +109,7 @@ export function AddQuoteCustomItemSheet({
           }}
           placeholder="0"
           placeholderTextColor={Colors.placeholder}
-          keyboardType="number-pad"
+          keyboardType="decimal-pad"
         />
 
         <Text style={styles.label}>Quantity</Text>

@@ -1,4 +1,10 @@
-import { View, ScrollView, StyleSheet } from "react-native";
+import {
+  View,
+  ScrollView,
+  StyleSheet,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
@@ -21,10 +27,15 @@ function AvailabilityContent({ resourceId }: { resourceId: string }) {
       <View style={styles.container}>
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title={resource?.name ?? "Availability"} />
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-            <WeeklyHoursEditor resourceId={resourceId} />
-            <DateOverridesList resourceId={resourceId} />
-          </ScrollView>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+              <WeeklyHoursEditor resourceId={resourceId} />
+              <DateOverridesList resourceId={resourceId} />
+            </ScrollView>
+          </KeyboardAvoidingView>
         </View>
       </View>
     </SafeAreaView>

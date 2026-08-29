@@ -39,10 +39,16 @@ export function OrderSummaryCard({
   order,
   canEditOrigin = false,
   onEditOrigin,
+  paid,
 }: {
   order: OrderWithItems;
   canEditOrigin?: boolean;
   onEditOrigin?: () => void;
+  /** Sum of succeeded payments against this order, in major units — see
+   * order-detail-screen.tsx. Omitted rows entirely when undefined or 0,
+   * matching admin's order-payments-card.tsx (nothing to show for an
+   * order with no recorded payments yet). */
+  paid?: number;
 }) {
   const { money } = useFormatMoney();
   const metaItems: { label: string; value: React.ReactNode }[] = [
@@ -114,6 +120,20 @@ export function OrderSummaryCard({
           {money(Number(order.total ?? 0), order.currency)}
         </Text>
       </View>
+
+      {!!paid && paid > 0 && (
+        <>
+          <View style={styles.divider} />
+          <SummaryRow label="Paid" value={money(paid, order.currency)} />
+          <SummaryRow
+            label="Outstanding"
+            value={money(
+              Math.max(Number(order.total ?? 0) - paid, 0),
+              order.currency,
+            )}
+          />
+        </>
+      )}
     </View>
   );
 }

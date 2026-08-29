@@ -1,74 +1,44 @@
-import { View, Text, Pressable, StyleSheet, TextInput } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useState } from "react";
-import { useUpdateQuotePricing } from "../hooks/use-quotes";
+import { Feather } from "@expo/vector-icons";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import type { Quote } from "../types/quote.type";
+import { EditQuoteAmountSheet } from "./edit-quote-amount-sheet";
 
 // Read-only from server-committed quote fields — no client-side
 // recalculation. Matches admin web's totals panel: a client-side
 // re-derivation of the discount-ratio-on-tax formula previously drifted
 // out of sync with the backend's recalcQuoteTotalsTx and was removed.
-function EditableAmountRow({
+function AmountRow({
   label,
   sublabel,
-  value,
   displayValue,
-  onCommit,
+  onPress,
   disabled,
-  currency,
 }: {
   label: string;
   sublabel?: string;
-  value: number;
   displayValue: string;
-  onCommit: (next: number) => void;
+  onPress: () => void;
   disabled?: boolean;
-  currency?: string;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(String(value));
-
-  const commit = () => {
-    setEditing(false);
-    const parsed = Number(draft);
-    if (!Number.isFinite(parsed) || parsed < 0) {
-      setDraft(String(value));
-      return;
-    }
-    if (parsed !== value) onCommit(Math.trunc(parsed));
-  };
-
   return (
     <View style={styles.row}>
       <View style={styles.rowLeft}>
         <Text style={styles.rowLabel}>{label}</Text>
         {sublabel && <Text style={styles.rowSublabel}>{sublabel}</Text>}
       </View>
-      {editing ? (
-        <TextInput
-          style={styles.rowInput}
-          value={draft}
-          onChangeText={setDraft}
-          onBlur={commit}
-          onSubmitEditing={commit}
-          keyboardType="number-pad"
-          autoFocus
-          selectTextOnFocus
-          editable={!disabled}
-        />
-      ) : (
-        <Pressable
-          onPress={() => {
-            if (disabled) return;
-            setDraft(String(value));
-            setEditing(true);
-          }}
-          disabled={disabled}
-        >
-          <Text style={styles.rowValue}>{displayValue}</Text>
-        </Pressable>
-      )}
+      <Pressable
+        style={styles.rowValuePressable}
+        onPress={onPress}
+        disabled={disabled}
+      >
+        <Text style={styles.rowValue}>{displayValue}</Text>
+        {!disabled && (
+          <Feather name="edit-2" size={12} color={Colors.placeholder} />
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -78,16 +48,19 @@ type Props = {
   isLocked?: boolean;
 };
 
+type EditingField = "discount" | "shipping" | "adjustment" | null;
+
 export function QuotePricingPanel({ quote, isLocked }: Props) {
   const { money } = useFormatMoney();
-  const updatePricing = useUpdateQuotePricing();
 
   const [discountMode, setDiscountMode] = useState<"percent" | "flat">(
     Number(quote.discountPercent ?? 0) > 0 ? "percent" : "flat",
   );
+  const [editingField, setEditingField] = useState<EditingField>(null);
 
   const currency = quote.currency ?? undefined;
   const discountAppliedMinor = Number(quote.discountMinor ?? 0);
+  const disabled = isLocked;
 
   return (
     <View style={styles.panel}>
@@ -138,54 +111,34 @@ export function QuotePricingPanel({ quote, isLocked }: Props) {
         )}
       </View>
 
-      <EditableAmountRow
+      <AmountRow
         label={
           discountMode === "percent"
             ? "Discount (%)"
             : `Discount (${currency ?? "NGN"})`
         }
         sublabel={`Applied on ${money(Number(quote.subtotalMinor ?? 0), currency)}`}
-        value={
-          discountMode === "percent"
-            ? Number(quote.discountPercent ?? 0)
-            : discountAppliedMinor
-        }
         displayValue={
           discountAppliedMinor > 0
             ? `-${money(discountAppliedMinor, currency)}`
             : money(0, currency)
         }
-        disabled={isLocked || updatePricing.isPending}
-        currency={currency}
-        onCommit={(next) =>
-          updatePricing.mutate(
-            discountMode === "percent"
-              ? { quoteId: quote.id, discountPercent: next }
-              : { quoteId: quote.id, discountMinor: next },
-          )
-        }
+        disabled={disabled}
+        onPress={() => setEditingField("discount")}
       />
 
-      <EditableAmountRow
+      <AmountRow
         label="Shipping"
-        value={Number(quote.shippingMinor ?? 0)}
         displayValue={money(Number(quote.shippingMinor ?? 0), currency)}
-        disabled={isLocked || updatePricing.isPending}
-        currency={currency}
-        onCommit={(shippingMinor) =>
-          updatePricing.mutate({ quoteId: quote.id, shippingMinor })
-        }
+        disabled={disabled}
+        onPress={() => setEditingField("shipping")}
       />
 
-      <EditableAmountRow
+      <AmountRow
         label="Adjustment"
-        value={Number(quote.adjustmentMinor ?? 0)}
         displayValue={money(Number(quote.adjustmentMinor ?? 0), currency)}
-        disabled={isLocked || updatePricing.isPending}
-        currency={currency}
-        onCommit={(adjustmentMinor) =>
-          updatePricing.mutate({ quoteId: quote.id, adjustmentMinor })
-        }
+        disabled={disabled}
+        onPress={() => setEditingField("adjustment")}
       />
 
       <View style={[styles.totalRow, styles.divider]}>
@@ -201,6 +154,26 @@ export function QuotePricingPanel({ quote, isLocked }: Props) {
           {money(Number(quote.totalMinor ?? 0), currency)}
         </Text>
       </View>
+
+      {editingField && (
+        <EditQuoteAmountSheet
+          open={!!editingField}
+          onClose={() => setEditingField(null)}
+          quoteId={quote.id}
+          field={editingField}
+          currency={currency}
+          discountMode={discountMode}
+          currentValue={
+            editingField === "discount"
+              ? discountMode === "percent"
+                ? Number(quote.discountPercent ?? 0)
+                : discountAppliedMinor
+              : editingField === "shipping"
+                ? Number(quote.shippingMinor ?? 0)
+                : Number(quote.adjustmentMinor ?? 0)
+          }
+        />
+      )}
     </View>
   );
 }
@@ -237,20 +210,8 @@ const styles = StyleSheet.create({
   rowLeft: { flex: 1 },
   rowLabel: { fontSize: 13, color: Colors.placeholder },
   rowSublabel: { fontSize: 11, color: Colors.subtle, marginTop: 2 },
+  rowValuePressable: { flexDirection: "row", alignItems: "center", gap: 6 },
   rowValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  rowInput: {
-    borderWidth: 1,
-    borderColor: Colors.primary,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    height: 34,
-    minWidth: 90,
-    textAlign: "right",
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
-    backgroundColor: Colors.primaryLight,
-  },
   totalRow: {
     flexDirection: "row",
     alignItems: "center",

@@ -244,7 +244,12 @@ export function EditProductScreen({ productId }: Props) {
     useGenerateProductContent();
 
   const isSimple = product?.productType === "simple";
-  const maxImages = isSimple ? 9 : 3;
+  // Matches backend's per-productType cap exactly (products.service.ts:
+  // maxImages = productType === 'variable' ? 25 : 9) — variants no longer
+  // upload their own image, they pick from this shared gallery, so a
+  // variable product needs the full 25-image allowance, not the old
+  // 3-image cap left over from the per-variant-upload model.
+  const maxImages = isSimple ? 9 : 25;
   // New picks are limited by what's left after the saved images.
   const savedImageCount = product?.images?.length ?? 0;
   const maxNewImages = Math.max(0, maxImages - savedImageCount);

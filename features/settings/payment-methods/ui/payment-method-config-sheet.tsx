@@ -108,6 +108,7 @@ export function PaymentMethodConfigSheet({
       padded={false}
       showHandle={true}
       sheetStyle={{ maxHeight: "90%" }}
+      keyboardAvoiding
     >
 <View style={styles.header}>
           <Text style={styles.title}>{methodDef.label} Settings</Text>

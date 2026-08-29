@@ -14,6 +14,7 @@ const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string
   { label: "Invoices", icon: "file-text", route: "/(screens)/invoices" },
   { label: "Payments Received", icon: "credit-card", route: "/(screens)/payments" },
   { label: "Abandoned Carts", icon: "shopping-cart", route: "/(screens)/abandoned-carts" },
+  { label: "Settings", icon: "settings", route: "/(screens)/sales-settings" },
 ];
 
 // Entry point to sales-adjacent screens — mirrors ManageBookingSheet /

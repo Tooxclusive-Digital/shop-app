@@ -146,6 +146,34 @@ export function ScheduleCalendarScreen() {
     [],
   );
 
+  // Stable function identity so FlatList (and MonthGrid's own React.memo)
+  // don't treat every month as changed just because the parent re-rendered
+  // — previously this was an inline arrow defined fresh each render,
+  // which is exactly what the "VirtualizedList slow to update" warning
+  // was pointing at: every visible MonthGrid re-rendering on any parent
+  // state change, not just the months whose actual props changed.
+  const renderItem = useCallback(
+    ({ item }: { item: Date }) => (
+      <MonthGrid
+        month={item}
+        cellSize={cellSize}
+        rowWidth={rowWidth}
+        showWeekdayLabels
+        events={events}
+        weeklyHours={weeklyHours}
+        overrides={overrides}
+        onDayPress={openDay}
+        onEventPress={onEventPress}
+      />
+    ),
+    [cellSize, rowWidth, events, weeklyHours, overrides, openDay, onEventPress],
+  );
+
+  const renderSeparator = useCallback(
+    () => <View style={styles.monthGap} />,
+    [],
+  );
+
   const listRef = useRef<FlatList<Date>>(null);
   const goToToday = () => {
     const index = MONTH_WINDOW.findIndex(
@@ -222,6 +250,14 @@ export function ScheduleCalendarScreen() {
           keyExtractor={(m) => format(m, "yyyy-MM")}
           initialScrollIndex={MONTHS_BEFORE}
           getItemLayout={(_, index) => ITEM_LAYOUTS[index]}
+          // Trims how many off-screen months stay mounted — safe with
+          // getItemLayout supplying exact offsets, and cuts down the
+          // "VirtualizedList slow to update" cost of 27 heavy MonthGrids
+          // sitting in memory at once.
+          windowSize={5}
+          maxToRenderPerBatch={3}
+          updateCellsBatchingPeriod={50}
+          removeClippedSubviews
           // getItemLayout above should make this unreachable in normal
           // operation, but kept as a safety net in case actual rendered
           // heights ever drift from monthGridHeight's estimate (e.g. a
@@ -238,20 +274,8 @@ export function ScheduleCalendarScreen() {
           viewabilityConfig={viewabilityConfig}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
-            <MonthGrid
-              month={item}
-              cellSize={cellSize}
-              rowWidth={rowWidth}
-              showWeekdayLabels
-              events={events}
-              weeklyHours={weeklyHours}
-              overrides={overrides}
-              onDayPress={openDay}
-              onEventPress={onEventPress}
-            />
-          )}
-          ItemSeparatorComponent={() => <View style={styles.monthGap} />}
+          renderItem={renderItem}
+          ItemSeparatorComponent={renderSeparator}
         />
 
         {eventsLoading && (
