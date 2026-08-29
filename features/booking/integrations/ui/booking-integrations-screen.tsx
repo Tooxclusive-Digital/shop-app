@@ -17,11 +17,19 @@ import { Colors } from "@/shared/constants/colors";
 import { Toggle } from "@/shared/ui/toggle";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import {
+  useGetCompanySettingBoolean,
+  useSetCompanySettingBoolean,
+} from "@/shared/hooks/use-company-setting";
+import {
   useGoogleCalendarConnection,
   useConnectGoogleCalendar,
   useSetGoogleCalendarEnabled,
   useDisconnectGoogleCalendar,
 } from "../hooks/use-google-calendar-connection";
+
+// Must match backend's REQUIRE_MERCHANT_APPROVAL_SETTING_KEY
+// (src/domains/booking/services/appointments.service.ts).
+const REQUIRE_MERCHANT_APPROVAL_KEY = "booking.require_merchant_approval";
 
 // Single-card screen rather than a general "Integrations" list — there's
 // only one booking integration today. Follows the visual language of
@@ -36,6 +44,12 @@ export function BookingIntegrationsScreen() {
   const setEnabledMutation = useSetGoogleCalendarEnabled();
   const disconnectMutation = useDisconnectGoogleCalendar();
   const [busy, setBusy] = useState(false);
+
+  const { data: requireApproval = false, isLoading: approvalLoading } =
+    useGetCompanySettingBoolean(REQUIRE_MERCHANT_APPROVAL_KEY);
+  const setRequireApproval = useSetCompanySettingBoolean(
+    REQUIRE_MERCHANT_APPROVAL_KEY,
+  );
 
   const connected = !!connection?.id;
   const isEnabled = connection?.isActive ?? false;
@@ -80,7 +94,7 @@ export function BookingIntegrationsScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Integrations" />
+        <WashHeader title="Booking Settings" />
 
         {isLoading ? (
           <SkeletonList count={1} RowComponent={() => <SkeletonListRow lines={2} />} />
@@ -89,6 +103,37 @@ export function BookingIntegrationsScreen() {
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
+            <View style={styles.card}>
+              <View style={styles.cardTop}>
+                <View style={styles.cardIconWrap}>
+                  <Feather name="check-square" size={26} color={Colors.primary} />
+                </View>
+
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName}>Require booking approval</Text>
+                  <Text style={styles.cardDescription}>
+                    New bookings confirm automatically once a slot is
+                    available. Turn this on to review and accept or decline
+                    each request yourself before the guest is asked to pay.
+                  </Text>
+                </View>
+
+                <Toggle
+                  value={requireApproval}
+                  onValueChange={(v) => setRequireApproval.mutate(v)}
+                  disabled={approvalLoading || setRequireApproval.isPending}
+                  thumbColor={
+                    Platform.OS === "android"
+                      ? requireApproval
+                        ? Colors.primary
+                        : "#f4f3f4"
+                      : undefined
+                  }
+                  ios_backgroundColor={Colors.border}
+                />
+              </View>
+            </View>
+
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <View style={styles.cardIconWrap}>
