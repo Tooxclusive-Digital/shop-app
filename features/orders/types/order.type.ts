@@ -48,6 +48,8 @@ export type Order = {
   itemCount?: number;
   firstItemName?: string | null;
   firstItemImageUrl?: string | null;
+  /** Set only when the first item is a booking/service line. */
+  firstItemAppointmentAt?: string | null;
 };
 
 export type ListOrdersParams = {
