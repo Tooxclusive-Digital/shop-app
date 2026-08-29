@@ -16,6 +16,10 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
 import {
+  usePlanFeature,
+  useBookingsEnabled,
+} from "@/features/subscriptions/hooks/use-plan-feature";
+import {
   buildSections,
   filterSections,
   type MoreSection,
@@ -106,8 +110,12 @@ export function DrawerContent(props: DrawerContentComponentProps) {
     ]);
   };
 
+  const { hasAccess: hasBookings } = usePlanFeature("bookings");
+  const { bookingsEnabled } = useBookingsEnabled();
+  const showCustomers = hasBookings && bookingsEnabled;
+
   const sections = filterSections(
-    buildSections(pendingDispatches.length),
+    buildSections(pendingDispatches.length, showCustomers),
     permissions,
   ).map(normalizeSection);
 

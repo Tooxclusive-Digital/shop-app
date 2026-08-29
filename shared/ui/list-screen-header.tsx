@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, Text, Pressable, TextInput, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
 
 type Props = {
@@ -32,7 +32,19 @@ export function ListScreenHeader({
   actions,
 }: Props) {
   const [open, setOpen] = useState(false);
-  const navigation = useNavigation("/(drawer)");
+  // Not `useNavigation("/(drawer)")` — this header is also used by screens
+  // pushed under `/(screens)`, a sibling stack with no `(drawer)` ancestor,
+  // where that target-route form throws. Plain `useNavigation()` finds the
+  // nearest navigator instead, and we fall back to `router.back()` when
+  // it isn't a drawer.
+  const navigation = useNavigation();
+  const openMenu = () => {
+    if (typeof (navigation as any).openDrawer === "function") {
+      (navigation as any).openDrawer();
+    } else if (router.canGoBack()) {
+      router.back();
+    }
+  };
 
   if (open) {
     return (
@@ -66,11 +78,7 @@ export function ListScreenHeader({
   return (
     <View style={styles.header}>
       <View style={styles.titleGroup}>
-        <Pressable
-          style={styles.iconBtn}
-          hitSlop={8}
-          onPress={() => (navigation as any).openDrawer()}
-        >
+        <Pressable style={styles.iconBtn} hitSlop={8} onPress={openMenu}>
           <Feather name="menu" size={22} color={Colors.foreground} />
         </Pressable>
         <Text style={styles.headerTitle}>{title}</Text>

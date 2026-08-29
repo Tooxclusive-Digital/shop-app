@@ -14,15 +14,21 @@ export type HomeAnalyticsParams = {
   salesPreset?: string;
   compareMode?: "wow" | "mom" | "yoy" | "custom";
   bucket?: "day" | "week" | "month";
+  enabled?: boolean;
 };
 
 export function useHomeAnalytics(params: HomeAnalyticsParams) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
+  const { enabled: paramsEnabled, ...queryParams } = params;
 
   return useQuery({
-    queryKey: ["home-analytics", params],
-    enabled: enabled && Boolean(params.from) && Boolean(params.to),
+    queryKey: ["home-analytics", queryParams],
+    enabled:
+      enabled &&
+      Boolean(params.from) &&
+      Boolean(params.to) &&
+      (paramsEnabled ?? true),
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const base = {

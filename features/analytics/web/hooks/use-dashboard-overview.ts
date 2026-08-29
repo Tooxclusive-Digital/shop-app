@@ -28,13 +28,15 @@ function cleanParams(p: RangeParams) {
   return { from: p.from, to: p.to, storeId: p.storeId ?? undefined };
 }
 
-export function useDashboardOverview(params: RangeParams) {
+export function useDashboardOverview(
+  params: RangeParams & { enabled?: boolean },
+) {
   const axios = useAxiosAuth();
   const normalized = cleanParams(params);
 
   return useQuery<DashboardOverview>({
     queryKey: ["analytics-dashboard-overview", normalized],
-    enabled: useEnabled(params),
+    enabled: useEnabled(params) && (params.enabled ?? true),
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const res = await axios.get("/api/analytics/dashboard/overview", {

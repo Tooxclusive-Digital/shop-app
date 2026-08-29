@@ -11,7 +11,7 @@ export default function CustomersPage() {
   return (
     <PermissionScreenGate anyOf={["customers.read"]} name="Customers">
       <View style={styles.container}>
-        <CustomersScreen />
+        <CustomersScreen variant="screen" />
       </View>
     </PermissionScreenGate>
   );

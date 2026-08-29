@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet, Platform } from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -7,6 +7,8 @@ import { differenceInDays } from "date-fns";
 import type { CompanySubscription } from "../types/subscriptions.types";
 import { isEnterprisePlan } from "../config/plan-features.map";
 import { EnterpriseBankDetailsSheet } from "./enterprise-bank-details-sheet";
+import { priceForCycle, appleProductIdForCycle } from "../config/billing-cycle";
+import { useAppleDisplayPrices } from "../hooks/use-apple-display-prices";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -50,6 +52,21 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
   const isCustom = isEnterprisePlan(plan.name);
   const statusColor = getStatusColor(status);
 
+  // Same fix as plans-screen.tsx: the actual charge on iOS always goes
+  // through Apple's own localized StoreKit price, not the backend's NGN
+  // number, and it also wasn't respecting billingCycle at all before
+  // (always showed monthlyPriceNGN even when annual). priceForCycle()
+  // gives the correct NGN total for whatever cycle this subscription is
+  // actually on; Apple's displayPrice (when resolvable) takes priority
+  // over that on iOS.
+  const totalForCycle = priceForCycle(plan, billingCycle);
+  const applePriceId =
+    Platform.OS === "ios" ? appleProductIdForCycle(plan, billingCycle) : null;
+  const appleDisplayPrices = useAppleDisplayPrices(applePriceId ? [plan] : []);
+  const appleDisplayPrice = applePriceId
+    ? appleDisplayPrices[applePriceId]
+    : undefined;
+
   return (
     <View style={styles.planCard}>
       <View style={styles.planTop}>
@@ -71,9 +88,13 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
       </View>
 
       <View style={styles.planPriceRow}>
-        <Text style={styles.planPrice}>
-          ₦{plan.monthlyPriceNGN.toLocaleString()}
-        </Text>
+        {appleDisplayPrice ? (
+          <Text style={styles.planPrice}>{appleDisplayPrice}</Text>
+        ) : (
+          <Text style={styles.planPrice}>
+            ₦{totalForCycle.toLocaleString()}
+          </Text>
+        )}
         <Text style={styles.planPriceSuffix}>
           /{billingCycle === "annual" ? "year" : "month"}
         </Text>

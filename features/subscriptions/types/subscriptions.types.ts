@@ -33,6 +33,10 @@ export type SubscriptionPlan = {
   features: PlanFeatures;
   paystackMonthlyPlanCode: string | null;
   paystackAnnualPlanCode: string | null;
+  appleMonthlyProductId: string | null;
+  appleQuarterlyProductId: string | null;
+  appleSemiannualProductId: string | null;
+  appleAnnualProductId: string | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: string;
