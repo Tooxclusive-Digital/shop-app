@@ -74,3 +74,31 @@ export function useDeleteServiceAddon(addonId: string) {
       qc.invalidateQueries({ queryKey: ["booking-service-addons"] }),
   });
 }
+
+// Mirrors admin's hook of the same name exactly — same endpoint, same
+// payload shape, same storeId param.
+export function useReorderServiceAddons() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  const enabled = useEnabled();
+  const { activeStoreId } = useStoreScope();
+
+  const storeKey = activeStoreId ?? "none";
+  const canMutate = enabled && !!activeStoreId;
+
+  const mutation = useMutation({
+    mutationFn: async (items: { addonId: string; sortOrder: number }[]) => {
+      if (!canMutate) throw new Error("Not authenticated or store not selected");
+      const res = await axios.patch(
+        "/api/booking/service-addons/reorder",
+        { items },
+        { params: { storeId: activeStoreId } },
+      );
+      return res.data;
+    },
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: ["booking-service-addons", storeKey] }),
+  });
+
+  return { ...mutation, canReorder: canMutate && !mutation.isPending };
+}

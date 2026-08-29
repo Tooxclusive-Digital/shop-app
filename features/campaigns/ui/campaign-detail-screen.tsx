@@ -10,6 +10,7 @@ import {
   ActionSheetIOS,
   Platform,
   ActivityIndicator,
+  KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -260,6 +261,10 @@ export function CampaignDetailScreen({ id }: { id: string }) {
           <ActivityIndicator color={Colors.primary} />
         </View>
       ) : (
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -381,6 +386,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
           </Pressable>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
       )}
       </View>
     </SafeAreaView>

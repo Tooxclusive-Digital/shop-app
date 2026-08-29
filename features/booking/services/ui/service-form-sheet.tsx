@@ -7,6 +7,8 @@ import {
   TextInput,
   ScrollView,
   FlatList,
+  Image,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
@@ -14,11 +16,14 @@ import { useState, useEffect } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useCreateService, useUpdateService } from "../hooks/use-services";
 import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
+import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
+import { useServiceImageUpload } from "../hooks/use-service-image-upload";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { Service, ServicePricingType } from "../types/service.type";
+import type { MediaFile } from "@/features/media/types/media.type";
 
 type Props = {
   open: boolean;
@@ -40,7 +45,12 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
   const createService = useCreateService();
   const updateService = useUpdateService(service?.id ?? "");
   const { data: categories = [] } = useServiceCategories();
+  const { resolveFromPicker, resolving: imageResolving } =
+    useServiceImageUpload();
 
+  const [imageId, setImageId] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imagePickerOpen, setImagePickerOpen] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -61,6 +71,8 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
 
   useEffect(() => {
     if (!open) return;
+    setImageId(service?.imageId ?? null);
+    setImageUrl(service?.imageUrl ?? null);
     setName(service?.name ?? "");
     setDescription(service?.description ?? "");
     setCategoryId(service?.categoryId ?? null);
@@ -93,6 +105,19 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
+  const handlePickImage = async (items: MediaFile[]) => {
+    const picked = items[0];
+    if (!picked) return;
+    setError(null);
+    try {
+      const resolved = await resolveFromPicker(picked);
+      setImageId(resolved.id);
+      setImageUrl(resolved.url);
+    } catch (e: any) {
+      setError(getApiErrorMessage(e) ?? "Could not use that image");
+    }
+  };
+
   const handleSave = async () => {
     if (!name.trim()) {
       setError("Name is required");
@@ -108,6 +133,9 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
       name: name.trim(),
       description: description.trim() || undefined,
       categoryId: categoryId ?? undefined,
+      // null clears the image on update; on create, an unset field is
+      // simply omitted (undefined) rather than sent as null.
+      imageId: isEdit ? imageId : imageId ?? undefined,
       pricingType,
       priceMinor:
         pricingType !== "custom" && price.trim()
@@ -139,7 +167,11 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
           setError("No active store selected");
           return;
         }
-        await createService.mutateAsync({ ...payload, storeId: activeStoreId });
+        await createService.mutateAsync({
+          ...payload,
+          imageId: payload.imageId ?? undefined,
+          storeId: activeStoreId,
+        });
       }
       onClose();
     } catch (e: any) {
@@ -254,6 +286,61 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
             </View>
 
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+              <Text style={styles.label}>Featured Image</Text>
+              {imageUrl ? (
+                <View style={styles.imagePreviewWrap}>
+                  <Image source={{ uri: imageUrl }} style={styles.imagePreview} />
+                  {imageResolving && (
+                    <View style={styles.imageOverlay}>
+                      <ActivityIndicator size="small" color="#fff" />
+                    </View>
+                  )}
+                  <Pressable
+                    style={styles.imageRemoveBtn}
+                    onPress={() => {
+                      setImageId(null);
+                      setImageUrl(null);
+                    }}
+                    hitSlop={8}
+                  >
+                    <Feather name="x" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ) : (
+                <Pressable
+                  style={styles.imagePickBtn}
+                  onPress={() => setImagePickerOpen(true)}
+                  disabled={imageResolving}
+                >
+                  {imageResolving ? (
+                    <ActivityIndicator size="small" color={Colors.placeholder} />
+                  ) : (
+                    <>
+                      <Feather name="image" size={20} color={Colors.placeholder} />
+                      <Text style={styles.imagePickText}>Choose image</Text>
+                    </>
+                  )}
+                </Pressable>
+              )}
+              {imageUrl && (
+                <Pressable
+                  onPress={() => setImagePickerOpen(true)}
+                  disabled={imageResolving}
+                  style={styles.imageReplaceBtn}
+                >
+                  <Text style={styles.imageReplaceText}>
+                    {imageResolving ? "Loading…" : "Replace image"}
+                  </Text>
+                </Pressable>
+              )}
+
+              <MediaPickerSheet
+                open={imagePickerOpen}
+                onClose={() => setImagePickerOpen(false)}
+                onSelect={handlePickImage}
+                title="Service image"
+              />
+
               <Text style={styles.label}>Name *</Text>
               <TextInput
                 style={styles.input}
@@ -557,6 +644,45 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   inputMultiline: { height: 80, paddingTop: 12, textAlignVertical: "top" },
+  imagePickBtn: {
+    height: 140,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: Colors.border,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: Colors.muted,
+  },
+  imagePickText: { fontSize: 12, color: Colors.placeholder },
+  imagePreviewWrap: {
+    height: 140,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: Colors.muted,
+    position: "relative",
+  },
+  imagePreview: { width: "100%", height: "100%" },
+  imageOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageRemoveBtn: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageReplaceBtn: { alignSelf: "flex-start", marginTop: 8 },
+  imageReplaceText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   selectBtn: {
     flexDirection: "row",
     alignItems: "center",

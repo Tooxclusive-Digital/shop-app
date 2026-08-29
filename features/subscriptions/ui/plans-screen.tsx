@@ -5,8 +5,10 @@ import {
   Pressable,
   Alert,
   StyleSheet,
+  Platform,
+  Linking,
 } from "react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import {
@@ -24,12 +26,15 @@ import { usePlans } from "../hooks/use-plans";
 import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
 import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
 import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
+import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
+import { useAppleDisplayPrices } from "../hooks/use-apple-display-prices";
 import {
   BILLING_CYCLE_ORDER,
   BILLING_CYCLES,
   effectiveMonthlyRate,
   priceForCycle,
   savingsPercent,
+  appleProductIdForCycle,
   type MobileBillingCycle,
 } from "../config/billing-cycle";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
@@ -71,11 +76,44 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
   const insets = useSafeAreaInsets();
   const { data: billing } = useBillingSummary();
   const { data: plans = [], isLoading } = usePlans();
+  const appleDisplayPrices = useAppleDisplayPrices(plans);
   const initiateSubscription = useInitiateSubscriptionMobile();
   const verifySubscription = useVerifySubscriptionMobile();
+  const {
+    purchase: purchaseIOS,
+    restore: restoreIOS,
+    isRestoring: restoringIOS,
+  } = usePurchaseSubscriptionIOS({
+    // Apple already charged the user by the time this fires — a network
+    // drop or backend error here can't be caught at the requestPurchase()
+    // call site (expo-iap invokes onPurchaseSuccess internally), so this
+    // is the only way to tell the user their payment needs following up
+    // instead of a silent uncaught-promise-rejection failure.
+    onConfirmError: (e: any) => {
+      Alert.alert(
+        "Payment received, activation pending",
+        getApiErrorMessage(e) ??
+          "Your payment went through, but we couldn't activate your plan yet. Try Restore Purchases, or contact support if this persists.",
+      );
+    },
+  });
   const [billingCycle, setBillingCycle] = useState<MobileBillingCycle>("monthly");
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [upgrading, setUpgrading] = useState(false);
+
+  // Silent reconciliation on mount: if StoreKit already charged the user
+  // but the app crashed/lost connectivity before the backend confirm
+  // call completed (see use-purchase-subscription-ios.ts), this replays
+  // whatever entitlement StoreKit still has queued — without it, that
+  // gap would only ever get fixed by the user manually tapping Restore.
+  // Deliberately silent (no toast/alert) since most of the time there's
+  // nothing to reconcile; a loud UI for the common no-op case would be
+  // more surprising than helpful.
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    restoreIOS().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const subscription = billing?.subscription;
   const currentPlanName = subscription?.plan?.name;
@@ -108,8 +146,74 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
     currentPlanIndex >= 0 ? visiblePlans[currentPlanIndex + 1] : undefined;
   const gains = currentPlan && nextPlan ? gainsOver(nextPlan, currentPlan) : [];
 
+  // Runs the actual purchase — pulled out of handleGetPlan so the
+  // downgrade confirmation below can gate it without duplicating the
+  // StoreKit call itself.
+  const purchaseSelectedPlanIOS = async () => {
+    if (!selectedPlan) return;
+
+    const appleProductId = appleProductIdForCycle(selectedPlan, billingCycle);
+    if (!appleProductId) {
+      Alert.alert(
+        "Not available",
+        `${selectedPlan.name} (${BILLING_CYCLES[billingCycle].label}) isn't set up for App Store purchase yet.`,
+      );
+      return;
+    }
+
+    setUpgrading(true);
+    try {
+      await purchaseIOS(appleProductId);
+      Alert.alert("Success", `You're now on ${selectedPlan.name}!`);
+    } catch (e: any) {
+      // A cancelled purchase sheet isn't an error worth alerting on —
+      // expo-iap surfaces it through onPurchaseError, not this catch,
+      // so anything landing here is a genuine failure to start.
+      Alert.alert("Error", e?.message ?? "Could not start purchase — please try again.");
+    } finally {
+      setUpgrading(false);
+    }
+  };
+
   const handleGetPlan = async () => {
     if (!selectedPlan) return;
+
+    // iOS must go through StoreKit — Guideline 3.1.1 requires digital
+    // subscriptions be sold via Apple's own in-app purchase, not an
+    // external checkout. Android keeps the existing Paystack flow.
+    if (Platform.OS === "ios") {
+      // Tapping a lower tier than the current plan isn't blocked (a
+      // merchant may genuinely want to downgrade), but StoreKit charges
+      // immediately on confirm with no in-app "are you sure" step of its
+      // own — so this is the only chance to catch an accidental tap
+      // before money moves. visiblePlans is already ordered Starter ->
+      // Growth -> Pro (see the "tier above" default logic above), so a
+      // lower array index than the current plan's is a downgrade.
+      const selectedIndex = visiblePlans.findIndex((p) => p.id === selectedPlan.id);
+      const isDowngrade =
+        currentPlanIndex >= 0 && selectedIndex >= 0 && selectedIndex < currentPlanIndex;
+
+      if (isDowngrade) {
+        Alert.alert(
+          "Switch to a lower plan?",
+          `You're currently on ${currentPlanName}. Switching to ${selectedPlan.name} may remove features and lower quotas you're using today.`,
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Continue",
+              style: "destructive",
+              onPress: () => {
+                purchaseSelectedPlanIOS();
+              },
+            },
+          ],
+        );
+        return;
+      }
+
+      await purchaseSelectedPlanIOS();
+      return;
+    }
 
     setUpgrading(true);
     try {
@@ -163,6 +267,20 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
         contentContainerStyle: styles.content,
         showsVerticalScrollIndicator: false,
       };
+
+  const handleRestore = async () => {
+    try {
+      const restored = await restoreIOS();
+      Alert.alert(
+        restored ? "Restored" : "Nothing to restore",
+        restored
+          ? "Your purchase has been restored."
+          : "No previous purchase was found for this Apple ID.",
+      );
+    } catch (e: any) {
+      Alert.alert("Error", e?.message ?? "Could not restore purchases — please try again.");
+    }
+  };
 
   const isCurrentSelected = !!selectedPlan && currentPlanName === selectedPlan.name;
   const ctaLabel = !selectedPlan
@@ -220,6 +338,7 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
             billingCycle={billingCycle}
             isPopular={selectedPlan.name === POPULAR_PLAN}
             isCurrent={isCurrentSelected}
+            appleDisplayPrices={appleDisplayPrices}
           />
 
           {gains.length > 0 && nextPlan && selectedPlan.id === nextPlan.id && (
@@ -252,6 +371,42 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
               <Text style={styles.ctaBtnText}>{ctaLabel}</Text>
             </Pressable>
           )}
+
+          {/* App Review checks for this explicitly on any app selling
+              auto-renewable subscriptions via StoreKit — must be visible,
+              not buried in Settings. */}
+          {Platform.OS === "ios" && (
+            <Pressable
+              style={styles.restoreLink}
+              disabled={restoringIOS}
+              onPress={handleRestore}
+            >
+              <Text style={styles.restoreLinkText}>
+                {restoringIOS ? "Restoring…" : "Restore Purchases"}
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Apple requires Privacy Policy + Terms of Use be visible on
+              any screen that sells auto-renewable subscriptions — same
+              URLs as the signup screen's checkbox links. */}
+          <Text style={styles.legalText}>
+            By subscribing you agree to our{" "}
+            <Text
+              style={styles.legalLink}
+              onPress={() => Linking.openURL("https://www.salescenta.com/terms")}
+            >
+              Terms of Use
+            </Text>{" "}
+            and{" "}
+            <Text
+              style={styles.legalLink}
+              onPress={() => Linking.openURL("https://www.salescenta.com/privacy")}
+            >
+              Privacy Policy
+            </Text>
+            .
+          </Text>
         </>
       )}
     </Container>
@@ -308,16 +463,31 @@ function PlanCard({
   billingCycle,
   isPopular,
   isCurrent,
+  appleDisplayPrices,
 }: {
   plan: SubscriptionPlan;
   billingCycle: MobileBillingCycle;
   isPopular: boolean;
   isCurrent: boolean;
+  appleDisplayPrices?: Record<string, string>;
 }) {
   const monthlyRate = effectiveMonthlyRate(plan, billingCycle);
   const totalForCycle = priceForCycle(plan, billingCycle);
   const saving = savingsPercent(plan, billingCycle);
   const isMultiMonth = BILLING_CYCLES[billingCycle].months > 1;
+
+  // On iOS the actual charge always goes through Apple's own localized
+  // StoreKit price, not the backend's NGN number — showing NGN there is
+  // flatly wrong for any buyer outside Nigeria. Apple's displayPrice is
+  // a pre-formatted total-for-the-cycle string (e.g. "$9.99"), so unlike
+  // the NGN path we can't also derive an effective-monthly-rate or
+  // savings % from it — those sub-figures are dropped on iOS rather than
+  // computed from a string, to avoid showing a number that isn't real.
+  const applePriceId =
+    Platform.OS === "ios" ? appleProductIdForCycle(plan, billingCycle) : null;
+  const appleDisplayPrice = applePriceId
+    ? appleDisplayPrices?.[applePriceId]
+    : undefined;
 
   return (
     <View
@@ -344,7 +514,14 @@ function PlanCard({
       )}
 
       <View style={styles.priceRow}>
-        {isMultiMonth ? (
+        {appleDisplayPrice ? (
+          <>
+            <Text style={styles.price}>{appleDisplayPrice}</Text>
+            <Text style={styles.priceSuffix}>
+              /{isMultiMonth ? BILLING_CYCLES[billingCycle].label.toLowerCase() : "month"}
+            </Text>
+          </>
+        ) : isMultiMonth ? (
           <>
             <Text style={styles.price}>₦{totalForCycle.toLocaleString()}</Text>
             <Text style={styles.priceSuffix}>
@@ -358,7 +535,7 @@ function PlanCard({
           </>
         )}
       </View>
-      {isMultiMonth && (
+      {isMultiMonth && !appleDisplayPrice && (
         <Text style={styles.monthlyRateText}>
           ₦{monthlyRate.toLocaleString()}/month
           {saving > 0 && <Text style={styles.savingText}> · Save {saving}%</Text>}
@@ -470,6 +647,17 @@ const styles = StyleSheet.create({
   ctaBtnDisabled: { backgroundColor: Colors.border },
   ctaBtnText: { fontSize: 15, fontWeight: "600", color: "#fff" },
   ctaBtnInline: { marginTop: 20 },
+  restoreLink: { alignItems: "center", marginTop: 12, paddingVertical: 8 },
+  restoreLinkText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  legalText: {
+    fontSize: 12,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+    lineHeight: 18,
+    marginTop: 8,
+    paddingHorizontal: 16,
+  },
+  legalLink: { color: Colors.primary, fontWeight: "600" },
   bottomBar: {
     paddingHorizontal: 16,
     paddingTop: 12,

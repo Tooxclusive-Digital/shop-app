@@ -8,6 +8,8 @@ import {
   Image,
   StyleSheet,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -256,6 +258,10 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
             <Text style={styles.loadingText}>Loading bundle…</Text>
           </View>
         ) : (
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+          >
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -383,6 +389,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
               </Button>
             </View>
           </ScrollView>
+          </KeyboardAvoidingView>
         )}
       </View>
 

@@ -48,4 +48,9 @@ export type CreateServicePayload = {
   isBookableOnline?: boolean;
 };
 
-export type UpdateServicePayload = Partial<Omit<CreateServicePayload, "storeId">>;
+export type UpdateServicePayload = Partial<
+  Omit<CreateServicePayload, "storeId" | "imageId">
+> & {
+  // null explicitly clears the service's image; undefined leaves it as-is.
+  imageId?: string | null;
+};

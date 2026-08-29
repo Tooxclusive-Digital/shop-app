@@ -1,5 +1,5 @@
 // features/subscriptions/ui/billing-screen.tsx
-import { View, Text, StyleSheet, ScrollView, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Alert, Platform } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import {
   SafeAreaView,
@@ -10,6 +10,8 @@ import { useBillingSummary } from "../hooks/use-billing-summary";
 import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
 import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
 import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
+import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
+import { appleProductIdForCycle } from "../config/billing-cycle";
 import { PlanCard } from "./plan-card";
 import { BillingHistoryMobile } from "./billing-history-mobile";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -27,10 +29,43 @@ function BillingScreenInner() {
   const { data, isLoading } = useBillingSummary();
   const initiateSubscription = useInitiateSubscriptionMobile();
   const verifySubscription = useVerifySubscriptionMobile();
+  const { purchase: purchaseIOS } = usePurchaseSubscriptionIOS({
+    // See plans-screen.tsx — StoreKit already charged the user by the
+    // time this fires, so a backend confirm failure here can't be
+    // caught at handleUpgrade's call site; without this it surfaces as
+    // an uncaught promise rejection instead of a user-visible message.
+    onConfirmError: (e: any) => {
+      Alert.alert(
+        "Payment received, activation pending",
+        getApiErrorMessage(e) ??
+          "Your payment went through, but we couldn't activate your plan yet. Try Restore Purchases from the Plans screen, or contact support if this persists.",
+      );
+    },
+  });
 
   const { subscription, invoices = [] } = data ?? {};
 
   const handleUpgrade = async (planId: string) => {
+    // This path is only reached for past-due/expired reactivation (see
+    // plan-card.tsx) — general plan browsing already routes to
+    // plans-screen.tsx, which has the real cycle picker. Reactivation
+    // here always re-pays at the plan's current cycle, so "monthly" is
+    // the same default already used below for the Paystack path.
+    if (Platform.OS === "ios") {
+      const plan = subscription?.plan?.id === planId ? subscription.plan : null;
+      const appleProductId = plan ? appleProductIdForCycle(plan, "monthly") : null;
+      if (!appleProductId) {
+        Alert.alert("Not available", "This plan isn't set up for App Store purchase yet.");
+        return;
+      }
+      try {
+        await purchaseIOS(appleProductId);
+      } catch (e: any) {
+        Alert.alert("Error", e?.message ?? "Could not start purchase — please try again.");
+      }
+      return;
+    }
+
     try {
       const { reference, authorizationUrl } =
         await initiateSubscription.mutateAsync({

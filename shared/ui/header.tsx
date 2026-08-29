@@ -15,7 +15,19 @@ type HeaderProps = {
 };
 
 export function Header({ transparent }: HeaderProps) {
-  const navigation = useNavigation("/(drawer)");
+  // Not `useNavigation("/(drawer)")` — this header is also used on screens
+  // pushed under `/(screens)`, a sibling stack with no `(drawer)` ancestor,
+  // where that target-route form throws. Plain `useNavigation()` finds the
+  // nearest navigator instead, and we fall back to `router.back()` when
+  // it isn't a drawer.
+  const navigation = useNavigation();
+  const openMenu = () => {
+    if (typeof (navigation as any).openDrawer === "function") {
+      (navigation as any).openDrawer();
+    } else if (router.canGoBack()) {
+      router.back();
+    }
+  };
   const { activeStoreId, setActiveStoreId } = useStoreScope();
   const { stores } = useStores();
   const insets = useSafeAreaInsets();
@@ -36,11 +48,7 @@ export function Header({ transparent }: HeaderProps) {
       <View style={[styles.headerRow, contentWidth]}>
         {/* Left — hamburger + store switcher */}
         <View style={styles.left}>
-          <Pressable
-            style={styles.iconBtn}
-            hitSlop={8}
-            onPress={() => (navigation as any).openDrawer()}
-          >
+          <Pressable style={styles.iconBtn} hitSlop={8} onPress={openMenu}>
             <Feather name="menu" size={24} color={Colors.foreground} />
           </Pressable>
 

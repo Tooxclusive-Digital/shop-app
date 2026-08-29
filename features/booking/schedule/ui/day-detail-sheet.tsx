@@ -222,6 +222,7 @@ export function DayDetailSheet({
                       placeholder="09:00"
                       placeholderTextColor={Colors.placeholder}
                       editable={!isSubmitting}
+                      keyboardType="numeric"
                     />
                   </View>
                   <View style={{ flex: 1 }}>
@@ -233,6 +234,7 @@ export function DayDetailSheet({
                       placeholder="18:00"
                       placeholderTextColor={Colors.placeholder}
                       editable={!isSubmitting}
+                      keyboardType="numeric"
                     />
                   </View>
                   <Button

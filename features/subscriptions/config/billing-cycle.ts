@@ -25,6 +25,30 @@ export const BILLING_CYCLE_ORDER: MobileBillingCycle[] = [
   "annual",
 ];
 
+const APPLE_PRODUCT_ID_KEY: Record<
+  MobileBillingCycle,
+  keyof Pick<
+    SubscriptionPlan,
+    | "appleMonthlyProductId"
+    | "appleQuarterlyProductId"
+    | "appleSemiannualProductId"
+    | "appleAnnualProductId"
+  >
+> = {
+  monthly: "appleMonthlyProductId",
+  quarterly: "appleQuarterlyProductId",
+  semiannual: "appleSemiannualProductId",
+  annual: "appleAnnualProductId",
+};
+
+/** The App Store product ID for a plan at a given cycle, or null if unset. */
+export function appleProductIdForCycle(
+  plan: SubscriptionPlan,
+  cycle: MobileBillingCycle,
+): string | null {
+  return plan[APPLE_PRODUCT_ID_KEY[cycle]];
+}
+
 /** Total price for one billing period, in NGN (major units). */
 export function priceForCycle(
   plan: SubscriptionPlan,

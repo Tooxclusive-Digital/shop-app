@@ -99,7 +99,7 @@ export function EditQuoteItemPriceSheet({
             setValue(v);
             setError(null);
           }}
-          keyboardType="number-pad"
+          keyboardType="decimal-pad"
           placeholder={hasPrice ? String(original) : "e.g. 25000"}
           placeholderTextColor="#8888a0"
         />

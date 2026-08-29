@@ -40,13 +40,15 @@ function cleanParams(p: RangeParams) {
   return { from: p.from, to: p.to, storeId: p.storeId ?? undefined };
 }
 
-export function useTrafficSources(params: RangeParams & { limit?: number }) {
+export function useTrafficSources(
+  params: RangeParams & { limit?: number; enabled?: boolean },
+) {
   const axios = useAxiosAuth();
   const normalized = { ...cleanParams(params), limit: params.limit ?? 8 };
 
   return useQuery<TrafficSources>({
     queryKey: ["analytics-traffic-sources", normalized],
-    enabled: useEnabled(params),
+    enabled: useEnabled(params) && (params.enabled ?? true),
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const res = await axios.get("/api/analytics/dashboard/traffic-sources", {
@@ -57,13 +59,15 @@ export function useTrafficSources(params: RangeParams & { limit?: number }) {
   });
 }
 
-export function useConversionFunnel(params: RangeParams) {
+export function useConversionFunnel(
+  params: RangeParams & { enabled?: boolean },
+) {
   const axios = useAxiosAuth();
   const normalized = cleanParams(params);
 
   return useQuery<ConversionFunnel>({
     queryKey: ["analytics-funnel", normalized],
-    enabled: useEnabled(params),
+    enabled: useEnabled(params) && (params.enabled ?? true),
     staleTime: 2 * 60 * 1000,
     queryFn: async () => {
       const res = await axios.get("/api/analytics/dashboard/funnel", {

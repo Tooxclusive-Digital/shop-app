@@ -9,6 +9,8 @@ import {
   Image,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -405,6 +407,10 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
         }
       />
 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -771,6 +777,7 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
           </View>
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <MediaPickerSheet
         open={imageBlockPickerOpen}
