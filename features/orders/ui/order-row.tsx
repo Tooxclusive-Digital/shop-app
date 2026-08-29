@@ -34,6 +34,9 @@ export function OrderRow({ order, onPress, showDivider }: Props) {
   const itemCount = order.itemCount ?? 0;
   const firstItemName = order.firstItemName ?? null;
   const firstItemImageUrl = order.firstItemImageUrl ?? null;
+  const appointmentAt = order.firstItemAppointmentAt
+    ? new Date(order.firstItemAppointmentAt)
+    : null;
 
   const itemSummary = firstItemName
     ? itemCount > 1
@@ -42,6 +45,18 @@ export function OrderRow({ order, onPress, showDivider }: Props) {
     : itemCount > 0
       ? `${itemCount} item${itemCount !== 1 ? "s" : ""}`
       : null;
+
+  // Two bookings for the same service otherwise render as visually
+  // identical rows ("Standard Glam +1 more" twice) — the appointment
+  // time is what actually tells them apart.
+  const appointmentLabel = appointmentAt
+    ? appointmentAt.toLocaleString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
 
   return (
     <Pressable
@@ -81,6 +96,13 @@ export function OrderRow({ order, onPress, showDivider }: Props) {
             : "—"}{" "}
           · {date}
         </Text>
+
+        {appointmentLabel && (
+          <View style={styles.appointmentRow}>
+            <Feather name="clock" size={11} color={Colors.primary} />
+            <Text style={styles.appointmentText}>{appointmentLabel}</Text>
+          </View>
+        )}
       </View>
 
       {/* Right: status + order number */}
@@ -132,6 +154,17 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 12,
     color: Colors.foregroundMuted,
+  },
+  appointmentRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 2,
+  },
+  appointmentText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.primary,
   },
   right: {
     alignItems: "flex-end",
