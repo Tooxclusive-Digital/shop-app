@@ -66,6 +66,19 @@ export function buildSections(
     // manage-sales-sheet.tsx) — same treatment as Products/Booking: a
     // feature-scoped hub reached in 2 taps from its tab, instead of being
     // buried as rows in this generic list.
+    // A section of its own rather than a row inside Manage sales: an
+    // expense is not a sale, and the reason to record one is closing the
+    // month rather than working through orders. It takes the merchant
+    // straight to the list — there is nothing else under it to choose
+    // between.
+    {
+      title: "Expenses",
+      slug: "expenses",
+      icon: "trending-down",
+      route: "/(screens)/expenses",
+      permissions: ["expenses.read"],
+      items: [],
+    },
     {
       title: "Inventory",
       slug: "inventory",
