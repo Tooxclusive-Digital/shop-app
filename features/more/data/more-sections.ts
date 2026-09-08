@@ -71,6 +71,17 @@ export function buildSections(
     // month rather than working through orders. It takes the merchant
     // straight to the list — there is nothing else under it to choose
     // between.
+    // Its own section rather than a row under something else: reports
+    // answer "how is the business doing", which is not a sub-task of
+    // sales, inventory or anything else in this list.
+    {
+      title: "Reports",
+      slug: "reports",
+      icon: "bar-chart-2",
+      route: "/(screens)/reports",
+      permissions: ["reports.read"],
+      items: [],
+    },
     {
       title: "Expenses",
       slug: "expenses",
