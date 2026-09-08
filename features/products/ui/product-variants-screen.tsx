@@ -550,6 +550,25 @@ export function ProductVariantsScreen({ productId }: Props) {
                         {v.inventory?.stockQuantity ?? 0}
                         {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
+                      {/* Cost is the number a merchant checks against the
+                          price, so it reads on the row rather than only
+                          inside the edit sheet. Absent, not zero, when it
+                          has never been set. */}
+                      {v.costPrice != null ? (
+                        <Text style={styles.variantCost}>
+                          Cost {money(v.costPrice)}
+                          {(() => {
+                            const price = Number(
+                              v.salePrice ?? v.regularPrice ?? 0,
+                            );
+                            const cost = Number(v.costPrice);
+                            if (!Number.isFinite(price) || price <= 0)
+                              return null;
+                            const pct = ((price - cost) / price) * 100;
+                            return ` · ${pct.toFixed(0)}% margin`;
+                          })()}
+                        </Text>
+                      ) : null}
                     </View>
                     <View style={styles.variantActions}>
                       <Pressable
@@ -705,6 +724,7 @@ const styles = StyleSheet.create({
   },
   variantInfo: { flex: 1, gap: 3 },
   variantLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  variantCost: { fontSize: 11, color: Colors.subtle, marginTop: 2 },
   variantMeta: { fontSize: 11, color: Colors.placeholder },
   variantActions: { flexDirection: "row", gap: 8 },
   editBtn: {
