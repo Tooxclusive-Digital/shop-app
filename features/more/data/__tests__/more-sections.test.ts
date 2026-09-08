@@ -44,9 +44,9 @@ describe("buildSections", () => {
   it("always includes every non-conditional top-level section", () => {
     const slugs = buildSections(0).map((s) => s.slug);
     expect(slugs).toEqual([
-      "reports",
-      "expenses",
       "inventory",
+      "expenses",
+      "reports",
       "marketing",
       "delivery-payments",
       "website",

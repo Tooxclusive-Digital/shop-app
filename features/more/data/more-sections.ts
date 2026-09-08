@@ -66,30 +66,6 @@ export function buildSections(
     // manage-sales-sheet.tsx) — same treatment as Products/Booking: a
     // feature-scoped hub reached in 2 taps from its tab, instead of being
     // buried as rows in this generic list.
-    // A section of its own rather than a row inside Manage sales: an
-    // expense is not a sale, and the reason to record one is closing the
-    // month rather than working through orders. It takes the merchant
-    // straight to the list — there is nothing else under it to choose
-    // between.
-    // Its own section rather than a row under something else: reports
-    // answer "how is the business doing", which is not a sub-task of
-    // sales, inventory or anything else in this list.
-    {
-      title: "Reports",
-      slug: "reports",
-      icon: "bar-chart-2",
-      route: "/(screens)/reports",
-      permissions: ["reports.read"],
-      items: [],
-    },
-    {
-      title: "Expenses",
-      slug: "expenses",
-      icon: "trending-down",
-      route: "/(screens)/expenses",
-      permissions: ["expenses.read"],
-      items: [],
-    },
     {
       title: "Inventory",
       slug: "inventory",
@@ -126,6 +102,27 @@ export function buildSections(
           permissions: ["inventory.dispatches.read"],
         },
       ],
+    },
+    // Below Inventory, not above it: stock is a daily job, while an
+    // expense or a report is what a merchant opens when closing the
+    // month. Sections of their own rather than rows under something
+    // else — an expense is not a sale, and a report is not a sub-task of
+    // anything in this list.
+    {
+      title: "Expenses",
+      slug: "expenses",
+      icon: "trending-down",
+      route: "/(screens)/expenses",
+      permissions: ["expenses.read"],
+      items: [],
+    },
+    {
+      title: "Reports",
+      slug: "reports",
+      icon: "bar-chart-2",
+      route: "/(screens)/reports",
+      permissions: ["reports.read"],
+      items: [],
     },
     {
       title: "Marketing",
