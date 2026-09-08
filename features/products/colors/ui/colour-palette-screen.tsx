@@ -151,9 +151,8 @@ export function ColourPaletteScreen() {
           title="Colours"
           right={
             canCreate ? (
-              <Pressable onPress={openCreate} hitSlop={8} style={styles.addBtn}>
-                <Feather name="plus" size={16} color={Colors.primary} />
-                <Text style={styles.addBtnText}>Add</Text>
+              <Pressable onPress={openCreate} style={styles.headerAddBtn}>
+                <Feather name="plus" size={20} color="#fff" />
               </Pressable>
             ) : undefined
           }
@@ -298,8 +297,14 @@ const styles = StyleSheet.create({
   listPad: { paddingHorizontal: 16, paddingTop: 8 },
   sep: { height: 1, backgroundColor: Colors.borderFaint },
 
-  addBtn: { flexDirection: "row", alignItems: "center", gap: 4 },
-  addBtnText: { fontSize: 14, fontWeight: "600", color: Colors.primary },
+  headerAddBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   rowInfo: { flex: 1, minWidth: 0 },
