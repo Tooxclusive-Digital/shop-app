@@ -71,13 +71,32 @@ export function TransferDetailScreen({ transfer }: Props) {
         title="Transfer"
         right={
           !isTerminal ? (
-            <Pressable
-              style={styles.updateBtn}
-              onPress={() => setStatusSheetOpen(true)}
-              hitSlop={8}
-            >
-              <Text style={styles.updateBtnText}>Update Status</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              {/* Only while pending: once stock has moved, changing the
+                  item list would describe a movement that did not
+                  happen. */}
+              {transfer.status === "pending" ? (
+                <Pressable
+                  style={styles.editBtn}
+                  onPress={() =>
+                    router.push(
+                      `/(screens)/inventory/transfers/${transfer.id}/edit`,
+                    )
+                  }
+                  hitSlop={8}
+                >
+                  <Text style={styles.editBtnText}>Edit</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                style={styles.updateBtn}
+                onPress={() => setStatusSheetOpen(true)}
+                hitSlop={8}
+              >
+                <Text style={styles.updateBtnText}>Update Status</Text>
+              </Pressable>
+            </View>
           ) : undefined
         }
       />
@@ -167,24 +186,9 @@ export function TransferDetailScreen({ transfer }: Props) {
 
         {/* Items card */}
         <View style={styles.card}>
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>
-              Items ({transfer.items?.length ?? 0})
-            </Text>
-
-            {/* Only while pending: once stock has moved, changing the list
-                would describe a movement that did not happen. */}
-            {transfer.status === "pending" ? (
-              <Pressable
-                onPress={() =>
-                  router.push(`/(screens)/inventory/transfers/${transfer.id}/edit`)
-                }
-                hitSlop={8}
-              >
-                <Text style={styles.editLink}>Edit</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <Text style={styles.cardTitle}>
+            Items ({transfer.items?.length ?? 0})
+          </Text>
 
           {(transfer.items ?? []).length === 0 ? (
             <Text style={styles.emptyText}>No items</Text>
@@ -239,12 +243,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 16,
   },
-  cardHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  editBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
-  editLink: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  editBtnText: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   cardTitle: {
     fontSize: 14,
     fontWeight: "600",
