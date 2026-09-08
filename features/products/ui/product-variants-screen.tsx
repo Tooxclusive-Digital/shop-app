@@ -11,7 +11,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -29,6 +29,7 @@ import {
 import {
   useGetProductVariants,
   useDeleteVariant,
+  useUpdateVariant,
 } from "../hooks/use-product-variants";
 import { VariantSheet } from "./variant-sheet";
 import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
@@ -38,6 +39,7 @@ import type { ProductVariant, ProductOption } from "../types/product.type";
 import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { QuickField } from "./variant-quick-edit";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
@@ -249,6 +251,15 @@ type Props = { productId: string };
 export function ProductVariantsScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
   const { money } = useFormatMoney();
+  const updateVariant = useUpdateVariant(productId);
+
+  // The store's currency symbol, taken off a formatted zero — the app's
+  // useFormatMoney has no symbol() of its own, and adding one to a shared
+  // hook for a single prefix is more surface than this needs.
+  const currencySymbol = useMemo(
+    () => money(0).replace(/[\d.,\s]/g, ""),
+    [money],
+  );
   const {
     data: options = [],
     isLoading: optionsLoading,
@@ -275,6 +286,10 @@ export function ProductVariantsScreen({ productId }: Props) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
   const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+  // Which variant has its quick-edit fields open. One at a time: several
+  // expanded rows turn the list back into the wall of inputs this is
+  // meant to avoid.
+  const [quickEditId, setQuickEditId] = useState<string | null>(null);
 
   // Bulk-assign works on whichever option is actually named Color/Colour
   // (independent of which position it's in) — that's the axis a shared
@@ -542,7 +557,8 @@ export function ProductVariantsScreen({ productId }: Props) {
 
               <View style={styles.variantsList}>
                 {variants.map((v, index) => (
-                  <View key={`${v.id}-${index}`} style={styles.variantRow}>
+                  <View key={`${v.id}-${index}`} style={styles.variantBlock}>
+                  <View style={styles.variantRow}>
                     <View style={styles.variantInfo}>
                       <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
                       <Text style={styles.variantMeta}>
@@ -571,12 +587,33 @@ export function ProductVariantsScreen({ productId }: Props) {
                       ) : null}
                     </View>
                     <View style={styles.variantActions}>
+                      {/* Opens the numbers in place. The full form is
+                          still a tap away for SKU, image and dimensions —
+                          this is for the five figures a merchant changes
+                          repeatedly. */}
+                      <Pressable
+                        onPress={() =>
+                          setQuickEditId((cur) => (cur === v.id ? null : v.id))
+                        }
+                        style={({ pressed }) => [
+                          styles.editBtn,
+                          pressed && { opacity: 0.7 },
+                        ]}
+                        accessibilityLabel={`Quick edit ${variantLabel(v)}`}
+                      >
+                        <Feather
+                          name={quickEditId === v.id ? "chevron-up" : "sliders"}
+                          size={16}
+                          color={Colors.primary}
+                        />
+                      </Pressable>
                       <Pressable
                         onPress={() => setEditingVariant(v)}
                         style={({ pressed }) => [
                           styles.editBtn,
                           pressed && { opacity: 0.7 },
                         ]}
+                        accessibilityLabel={`Edit ${variantLabel(v)}`}
                       >
                         <Feather
                           name="edit-2"
@@ -598,6 +635,75 @@ export function ProductVariantsScreen({ productId }: Props) {
                         />
                       </Pressable>
                     </View>
+                  </View>
+
+                  {quickEditId === v.id ? (
+                    <View style={styles.quickEdit}>
+                      <View style={styles.quickRow}>
+                        <QuickField
+                          label="Price"
+                          value={v.regularPrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { regularPrice: next ?? "0" },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Sale"
+                          value={v.salePrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: {
+                                salePrice: next,
+                                removeSalePrice: next === null,
+                              },
+                            })
+                          }
+                        />
+                      </View>
+
+                      <View style={styles.quickRow}>
+                        <QuickField
+                          label="Cost"
+                          value={v.costPrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { costPrice: next },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Stock"
+                          value={v.inventory?.stockQuantity}
+                          keyboardType="number-pad"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { stockQuantity: next ?? "0" },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Low stock"
+                          value={v.inventory?.lowStockThreshold}
+                          keyboardType="number-pad"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { lowStockThreshold: next },
+                            })
+                          }
+                        />
+                      </View>
+                    </View>
+                  ) : null}
                   </View>
                 ))}
               </View>
@@ -737,6 +843,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  variantBlock: { borderBottomWidth: 1, borderBottomColor: Colors.borderFaint },
+  quickEdit: {
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    paddingTop: 2,
+  },
+  quickRow: { flexDirection: "row", gap: 10 },
   deleteVarBtn: {
     width: 32,
     height: 32,
