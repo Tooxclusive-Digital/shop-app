@@ -40,6 +40,7 @@ import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { QuickField } from "./variant-quick-edit";
+import { useColors } from "@/features/products/colors/hooks/use-colors";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
@@ -76,6 +77,17 @@ function OptionCard({
   const [expanded, setExpanded] = useState(true);
   const [newValue, setNewValue] = useState("");
   const [adding, setAdding] = useState(false);
+
+  // Only a colour option gets swatches, and only when the palette knows
+  // the name — a typed "Sage" that matches shows its colour, one that
+  // does not stays plain text rather than guessing.
+  const isColourOption = norm(option.name).includes("colo");
+  const { data: palette = [] } = useColors();
+  const paletteByName = useMemo(
+    () =>
+      new Map(palette.map((c) => [c.name.trim().toLowerCase(), c.hex])),
+    [palette],
+  );
 
   // Comma-separated input ("L, M, XL") creates one value per entry,
   // matching admin web — this previously created a single value literally
@@ -139,6 +151,22 @@ function OptionCard({
               <View style={optStyles.chips}>
                 {option.values.map((v) => (
                   <View key={v.id} style={optStyles.chip}>
+                    {/* A swatch where the palette knows the name. Reading
+                        "Sage" tells a merchant far less than seeing it,
+                        and the match is by name because that is what the
+                        option value stores. */}
+                    {isColourOption ? (
+                      <View
+                        style={[
+                          optStyles.chipSwatch,
+                          {
+                            backgroundColor:
+                              paletteByName.get(v.value.trim().toLowerCase()) ??
+                              Colors.border,
+                          },
+                        ]}
+                      />
+                    ) : null}
                     <Text style={optStyles.chipText}>{v.value}</Text>
                     <Pressable onPress={() => onDeleteValue(v.id)} hitSlop={6}>
                       <Feather name="x" size={12} color={Colors.placeholder} />
@@ -213,6 +241,13 @@ const optStyles = StyleSheet.create({
     paddingVertical: 5,
     backgroundColor: Colors.primaryLight,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipSwatch: {
+    width: 12,
+    height: 12,
+    borderRadius: 3,
     borderWidth: 1,
     borderColor: Colors.border,
   },
