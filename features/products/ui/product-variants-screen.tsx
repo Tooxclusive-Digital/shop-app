@@ -562,17 +562,6 @@ export function ProductVariantsScreen({ productId }: Props) {
               />
             ) : (
               <>
-                {options.map((opt) => (
-                  <OptionCard
-                    key={opt.id}
-                    option={opt}
-                    onDeleteOption={() => handleDeleteOption(opt.id, opt.name)}
-                    onDeleteValue={(vId) => handleDeleteValue(vId)}
-                    onAddValue={handleAddValue}
-                    isLoading={createOptionValue.isPending}
-                  />
-                ))}
-
                 {/* Add option */}
                 <View style={styles.addOptionCard}>
                   <Text style={styles.addOptionTitle}>Add Option</Text>
@@ -648,6 +637,22 @@ export function ProductVariantsScreen({ productId }: Props) {
                     <Text style={styles.errorText}>{generateError}</Text>
                   </View>
                 )}
+
+                {options.length > 0 ? (
+                  <Text style={styles.existingHeading}>Your options</Text>
+                ) : null}
+
+                {options.map((opt) => (
+                  <OptionCard
+                    key={opt.id}
+                    option={opt}
+                    onDeleteOption={() => handleDeleteOption(opt.id, opt.name)}
+                    onDeleteValue={(vId) => handleDeleteValue(vId)}
+                    onAddValue={handleAddValue}
+                    isLoading={createOptionValue.isPending}
+                  />
+                ))}
+
               </>
             )}
           </>
@@ -914,6 +919,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
   },
   addOptionBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  existingHeading: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.foregroundMuted,
+    marginTop: 28,
+    marginBottom: 10,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
   generateBtn: {
     flexDirection: "row",
     alignItems: "center",
