@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -67,6 +69,10 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
   const [coversFrom, setCoversFrom] = useState(expense?.coversFrom ?? "");
   const [coversTo, setCoversTo] = useState(expense?.coversTo ?? "");
 
+  // Shown straight from the picked file: the S3 object is private, so
+  // there is no readable URL until the server signs one.
+  const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [picker, setPicker] = useState<PickerKind>(null);
   const [newName, setNewName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -104,6 +110,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
   const supplierName = suppliers.find((s) => s.id === supplierId)?.name ?? null;
 
   const attachReceipt = async (fromCamera: boolean) => {
+    setSourceOpen(false);
     const perm = fromCamera
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -134,6 +141,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
         type: asset.mimeType ?? "image/jpeg",
       });
       setReceiptKey(key);
+      setReceiptPreview(asset.uri);
     } catch (err) {
       setError(getApiErrorMessage(err) ?? "Could not upload that receipt");
     }
@@ -300,42 +308,92 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
           />
         </View>
 
+        {/* Follows the collection-image pattern: a dashed box that
+            becomes a preview with Change and Remove beneath it. */}
         <View style={styles.field}>
           <Text style={styles.label}>
             Receipt <Text style={styles.optional}>optional</Text>
           </Text>
 
-          {receiptKey ? (
-            <View style={styles.receiptAttached}>
-              <Feather name="paperclip" size={16} color={Colors.success} />
-              <Text style={styles.receiptText}>Receipt attached</Text>
-              <Pressable onPress={() => setReceiptKey(null)} hitSlop={8}>
-                <Feather name="x" size={16} color={Colors.placeholder} />
-              </Pressable>
+          {receiptPreview || receiptKey ? (
+            <View style={styles.receiptContainer}>
+              {receiptPreview ? (
+                <Image
+                  source={{ uri: receiptPreview }}
+                  style={styles.receiptImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                // An existing receipt on an edited expense: the file is
+                // private and needs a signed URL, which the list does not
+                // carry, so the attachment is stated rather than shown.
+                <View style={styles.receiptStored}>
+                  <Feather name="paperclip" size={20} color={Colors.primary} />
+                  <Text style={styles.receiptStoredText}>
+                    Receipt attached
+                  </Text>
+                </View>
+              )}
+
+              <View style={styles.receiptActions}>
+                <Pressable
+                  style={styles.receiptBtn}
+                  onPress={() => setSourceOpen(true)}
+                  disabled={uploadReceipt.isPending}
+                >
+                  {uploadReceipt.isPending ? (
+                    <ActivityIndicator size="small" color={Colors.primary} />
+                  ) : (
+                    <>
+                      <Feather name="camera" size={16} color={Colors.primary} />
+                      <Text style={styles.receiptBtnText}>Change</Text>
+                    </>
+                  )}
+                </Pressable>
+
+                <Pressable
+                  style={[styles.receiptBtn, styles.receiptBtnDestructive]}
+                  onPress={() => {
+                    setReceiptKey(null);
+                    setReceiptPreview(null);
+                  }}
+                  disabled={uploadReceipt.isPending}
+                >
+                  <Feather name="trash-2" size={16} color={Colors.error} />
+                  <Text
+                    style={[styles.receiptBtnText, { color: Colors.error }]}
+                  >
+                    Remove
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           ) : (
-            // Camera first: the receipt is usually in the merchant's hand
-            // at the moment they record the expense.
-            <View style={styles.receiptActions}>
-              <Button
-                variant="outline"
-                fullWidth={false}
-                onPress={() => attachReceipt(true)}
-                loading={uploadReceipt.isPending}
-              >
-                <Feather name="camera" size={16} color={Colors.foreground} />
-                <Text style={styles.receiptBtnText}>Photograph</Text>
-              </Button>
-              <Button
-                variant="outline"
-                fullWidth={false}
-                onPress={() => attachReceipt(false)}
-                disabled={uploadReceipt.isPending}
-              >
-                <Feather name="image" size={16} color={Colors.foreground} />
-                <Text style={styles.receiptBtnText}>Choose</Text>
-              </Button>
-            </View>
+            <Pressable
+              style={[
+                styles.uploadBox,
+                uploadReceipt.isPending && styles.uploadBoxDisabled,
+              ]}
+              onPress={() => setSourceOpen(true)}
+              disabled={uploadReceipt.isPending}
+            >
+              {uploadReceipt.isPending ? (
+                <View style={styles.uploadingBox}>
+                  <ActivityIndicator color={Colors.primary} />
+                  <Text style={styles.uploadingText}>Uploading…</Text>
+                </View>
+              ) : (
+                <>
+                  <View style={styles.uploadIcon}>
+                    <Feather name="camera" size={24} color={Colors.primary} />
+                  </View>
+                  <Text style={styles.uploadTitle}>Add receipt</Text>
+                  <Text style={styles.uploadHint}>
+                    Photograph it, or choose one from your phone
+                  </Text>
+                </>
+              )}
+            </Pressable>
           )}
         </View>
 
@@ -413,6 +471,26 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
             <Feather name="plus" size={18} color="#fff" />
           </Button>
         </View>
+      </SheetModal>
+
+      {/* Camera first: the receipt is usually in the merchant's hand at
+          the moment they record the expense. */}
+      <SheetModal visible={sourceOpen} onClose={() => setSourceOpen(false)}>
+        <Text style={styles.sheetTitle}>Add receipt</Text>
+        <Pressable
+          style={styles.sourceRow}
+          onPress={() => attachReceipt(true)}
+        >
+          <Feather name="camera" size={18} color={Colors.foreground} />
+          <Text style={styles.sourceText}>Take a photo</Text>
+        </Pressable>
+        <Pressable
+          style={styles.sourceRow}
+          onPress={() => attachReceipt(false)}
+        >
+          <Feather name="image" size={18} color={Colors.foreground} />
+          <Text style={styles.sourceText}>Choose from phone</Text>
+        </Pressable>
       </SheetModal>
     </SafeAreaView>
   );
@@ -497,20 +575,73 @@ const styles = StyleSheet.create({
   prepaid: { gap: 12, marginTop: 12 },
   perMonth: { fontSize: 12, color: Colors.foregroundMuted },
 
-  receiptActions: { flexDirection: "row", gap: 8 },
-  receiptBtnText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  receiptAttached: {
+  receiptContainer: { gap: 10 },
+  receiptImage: { width: "100%", height: 180, borderRadius: 12 },
+  receiptStored: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 8,
-    height: 46,
-    paddingHorizontal: 12,
+    height: 80,
+    borderRadius: 12,
+    backgroundColor: Colors.muted,
+  },
+  receiptStoredText: { fontSize: 14, color: Colors.foreground },
+  receiptActions: { flexDirection: "row", gap: 10 },
+  receiptBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.primaryLight,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 10,
-    backgroundColor: Colors.card,
   },
-  receiptText: { flex: 1, fontSize: 14, color: Colors.foreground },
+  receiptBtnDestructive: {
+    backgroundColor: Colors.errorLight,
+    borderColor: Colors.error,
+  },
+  receiptBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  uploadBox: {
+    borderWidth: 2,
+    borderColor: Colors.border,
+    borderStyle: "dashed",
+    borderRadius: 12,
+    paddingVertical: 32,
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: Colors.muted,
+  },
+  uploadBoxDisabled: { opacity: 0.6 },
+  uploadingBox: { alignItems: "center", gap: 8 },
+  uploadingText: { fontSize: 13, color: Colors.placeholder },
+  uploadIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  uploadTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  uploadHint: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    textAlign: "center",
+    paddingHorizontal: 16,
+  },
+  sourceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderFaint,
+  },
+  sourceText: { fontSize: 15, color: Colors.foreground },
 
   error: { fontSize: 13, color: Colors.error },
 
