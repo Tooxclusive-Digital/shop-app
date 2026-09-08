@@ -13,6 +13,9 @@ const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string
   { label: "Quotes", icon: "book-open", route: "/(screens)/quotes" },
   { label: "Invoices", icon: "file-text", route: "/(screens)/invoices" },
   { label: "Payments Received", icon: "credit-card", route: "/(screens)/payments" },
+  // Sits with the money screens rather than under Inventory: it is what
+  // sales are measured against, and the P&L reads both.
+  { label: "Expenses", icon: "trending-down", route: "/(screens)/expenses" },
   { label: "Abandoned Carts", icon: "shopping-cart", route: "/(screens)/abandoned-carts" },
   { label: "Settings", icon: "settings", route: "/(screens)/sales-settings" },
 ];
