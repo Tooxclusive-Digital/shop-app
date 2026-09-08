@@ -21,7 +21,7 @@ export type PaymentMethodConfigDef = {
   provider: PaymentProvider | null;
   /** Feather icon glyph, used as a fallback when iconUrl/brandIcon isn't set. */
   icon: string;
-  /** Remote brand-logo image URL (Paystack, Stripe, Fincra, POS terminal). */
+  /** Remote brand-logo image URL (Paystack, Stripe). */
   iconUrl?: string;
   /** FontAwesome brand glyph name + color, used for WhatsApp. */
   brandIcon?: { name: string; color: string };
@@ -95,18 +95,6 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
     fields: [],
   },
   {
-    key: "pos",
-    label: "POS",
-    description: "Accept card payments via a point-of-sale terminal.",
-    category: "manual",
-    method: PaymentMethodType.pos,
-    provider: null,
-    icon: "file-text",
-    iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/pos-terminal_8560971.png",
-    hasSettings: false,
-    fields: [],
-  },
-  {
     key: "whatsapp",
     label: "WhatsApp",
     description: "Let customers check out via WhatsApp — you confirm payment manually.",
@@ -163,7 +151,6 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
     icon: "dollar-sign",
     iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
     hasSettings: true,
-    comingSoon: true,
     fields: [
       {
         name: "publishableKey",
@@ -185,48 +172,6 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
         type: "secret",
         optional: true,
         placeholder: "whsec_...",
-      },
-    ],
-  },
-  {
-    key: "fincra",
-    label: "Fincra",
-    description: "Accept payments across Africa via Fincra.",
-    category: "online",
-    method: PaymentMethodType.gateway,
-    provider: PaymentProvider.fincra,
-    icon: "globe",
-    iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images (1).png",
-    hasSettings: true,
-    comingSoon: true,
-    fields: [
-      {
-        name: "publicKey",
-        label: "Public Key",
-        type: "text",
-        required: true,
-        placeholder: "Public key",
-      },
-      {
-        name: "secretKey",
-        label: "Secret Key",
-        type: "secret",
-        required: true,
-        placeholder: "Secret key",
-      },
-      {
-        name: "businessId",
-        label: "Business ID",
-        type: "text",
-        optional: true,
-        placeholder: "Business ID",
-      },
-      {
-        name: "webhookSecret",
-        label: "Webhook Secret",
-        type: "secret",
-        optional: true,
-        placeholder: "Webhook secret",
       },
     ],
   },

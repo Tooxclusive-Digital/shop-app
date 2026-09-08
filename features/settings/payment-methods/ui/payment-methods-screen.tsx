@@ -71,7 +71,13 @@ function MethodCard({
   const hasSettings = !comingSoon && def.hasSettings;
 
   return (
-    <View style={[styles.card, comingSoon && styles.cardComingSoon]}>
+    <View
+      style={[
+        styles.card,
+        isConnected && styles.cardConnected,
+        comingSoon && styles.cardComingSoon,
+      ]}
+    >
       <View style={styles.cardTop}>
         <View style={styles.cardIconWrap}>
           {def.iconUrl ? (
@@ -92,26 +98,35 @@ function MethodCard({
         </View>
 
         <View style={styles.cardInfo}>
-          <View style={styles.cardNameRow}>
-            <Text style={styles.cardName}>{def.label}</Text>
-            <View style={styles.statusBadge}>
-              <Text
-                style={[
-                  styles.statusBadgeText,
-                  comingSoon
-                    ? styles.statusBadgeTextMuted
-                    : isConnected
-                      ? styles.statusBadgeTextConnected
-                      : styles.statusBadgeTextMuted,
-                ]}
-              >
-                {comingSoon
-                  ? "Coming soon"
+          <Text style={styles.cardName} numberOfLines={1}>
+            {def.label}
+          </Text>
+
+          {/* A dot rather than a pill: three states read faster as a
+              colour than as three different words, and the label no
+              longer has to share its line with a badge that wrapped. */}
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.statusDot,
+                comingSoon
+                  ? styles.statusDotMuted
                   : isConnected
-                    ? "Connected"
-                    : "Not connected"}
-              </Text>
-            </View>
+                    ? styles.statusDotConnected
+                    : isEnabled
+                      ? styles.statusDotPending
+                      : styles.statusDotMuted,
+              ]}
+            />
+            <Text style={styles.statusText}>
+              {comingSoon
+                ? "Coming soon"
+                : isConnected
+                  ? "Connected"
+                  : isEnabled
+                    ? "Needs setup"
+                    : "Off"}
+            </Text>
           </View>
           {def.description && (
             <Text style={styles.cardDescription} numberOfLines={2}>
@@ -359,36 +374,54 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 14,
   },
+  // A connected method is the one a merchant is looking for in a list of
+  // eight, so it carries a border rather than sitting identical to the
+  // rest.
+  cardConnected: { borderColor: Colors.success },
   cardComingSoon: { opacity: 0.7 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  // A tile rather than a bare logo: the brand marks vary wildly in
+  // shape and weight, and a consistent container is what makes a column
+  // of them read as one list.
   cardIconWrap: {
     width: 44,
     height: 44,
+    borderRadius: 12,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  cardIconImage: { width: 40, height: 40 },
-  cardInfo: { flex: 1, gap: 3 },
-  cardNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
+  cardIconImage: { width: 30, height: 30 },
+  cardInfo: { flex: 1, minWidth: 0, gap: 4 },
+  cardName: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardDescription: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: 2,
   },
-  cardName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  cardDescription: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
   cardError: { fontSize: 11, color: Colors.error, lineHeight: 15 },
 
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 20,
-  },
-  statusBadgeText: { fontSize: 10, fontWeight: "600" },
-  statusBadgeTextConnected: { color: Colors.success },
-  statusBadgeTextMuted: { color: Colors.placeholder },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusDotConnected: { backgroundColor: Colors.success },
+  // Enabled but not connected: the merchant has switched it on and still
+  // owes it credentials, which is worth distinguishing from simply off.
+  statusDotPending: { backgroundColor: Colors.warning },
+  statusDotMuted: { backgroundColor: Colors.border },
+  statusText: { fontSize: 11, fontWeight: "600", color: Colors.foregroundMuted },
 
-  actionsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  actionsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
   settingsBtn: {
     flexDirection: "row",
     alignItems: "center",
