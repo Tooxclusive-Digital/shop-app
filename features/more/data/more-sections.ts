@@ -183,6 +183,14 @@ export function buildSections(
           route: "/(screens)/settings/tax",
           permissions: ["billing.taxes.read"],
         },
+        {
+          // Company-scoped rather than per store, so it sits with the
+          // other one-time configuration rather than under Products.
+          label: "Colours",
+          icon: "droplet",
+          route: "/(screens)/settings/colours",
+          permissions: ["products.read"],
+        },
       ],
     },
     {
