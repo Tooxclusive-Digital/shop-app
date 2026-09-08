@@ -15,7 +15,6 @@ import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { TransferRow } from "./transfer-row";
 import { CreateTransferSheet } from "./create-transfer-sheet";
-import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
@@ -35,8 +34,6 @@ export function TransfersScreen() {
   const { permissions } = useAuthPermissions();
   const { canCreateTransfer } = useInventoryPermissions(permissions);
   const [selectedTransfer, setSelectedTransfer] =
-    useState<TransferListItem | null>(null);
-  const [statusSheetTransfer, setStatusSheetTransfer] =
     useState<TransferListItem | null>(null);
 
   const { data: transfers = [], isLoading, refetch } = useListTransfers();
@@ -65,7 +62,6 @@ export function TransfersScreen() {
           onPress={() =>
             router.push(`/(screens)/inventory/transfers/${item.id}` as any)
           }
-          onUpdateStatus={() => setStatusSheetTransfer(item)}
         />
       </RowCard>
     ),
@@ -154,13 +150,6 @@ export function TransfersScreen() {
         />
       )}
 
-      {statusSheetTransfer && (
-        <UpdateTransferStatusSheet
-          open={!!statusSheetTransfer}
-          onClose={() => setStatusSheetTransfer(null)}
-          transfer={statusSheetTransfer}
-        />
-      )}
       </View>
     </SafeAreaView>
   );
