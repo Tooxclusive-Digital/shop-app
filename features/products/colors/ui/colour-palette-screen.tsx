@@ -50,10 +50,14 @@ function Swatch({ hex, size = 32 }: { hex: string; size?: number }) {
 /**
  * The company's colour palette.
  *
- * Company-scoped, not per store, so "Bordeaux" means one thing
- * everywhere. Editing a colour here changes the swatch on every product
+ * Company-scoped, not per store, so "Bordeaux" means one thing across
+ * every store. Editing a colour here changes the swatch on every product
  * option using it, which is the point — the alternative is each product
  * carrying its own guess at what the name means.
+ *
+ * Lives under Manage catalog with collections and bundles: a merchant
+ * reaches for it while working on products, not while configuring the
+ * business.
  */
 export function ColourPaletteScreen() {
   const contentWidth = useContentWidth();
