@@ -241,8 +241,23 @@ const optStyles = StyleSheet.create({
   },
 });
 
-function variantLabel(v: ProductVariant) {
-  const parts = [v.option1, v.option2, v.option3].filter(Boolean);
+/**
+ * The variant's name, with the grouping option first.
+ *
+ * The raw slots are in whatever order the merchant defined them, so a
+ * product with Colour in option1 and Size in option2 read "Sage · Grand
+ * King" while sitting under a "Grand King" heading — the group's own
+ * value trailing behind the thing that varies within it. Leading with it
+ * matches the heading and puts what actually differs where the eye scans.
+ */
+function variantLabel(v: ProductVariant, groupIndex = -1) {
+  const slots = [v.option1, v.option2, v.option3];
+  const lead = groupIndex >= 0 ? slots[groupIndex] : null;
+
+  const parts = lead
+    ? [lead, ...slots.filter((_, i) => i !== groupIndex)].filter(Boolean)
+    : slots.filter(Boolean);
+
   return parts.length ? parts.join(" · ") : (v.title ?? "Default");
 }
 
@@ -295,6 +310,86 @@ export function ProductVariantsScreen({ productId }: Props) {
   // (independent of which position it's in) — that's the axis a shared
   // photo makes sense for, unlike Size/Material/etc. Matches admin web.
   const sortedOptions = [...options].sort((a, b) => a.position - b.position);
+
+  // Grouped by Size where there is one — "Grand King" as a heading with
+  // every colour under it — falling back to whichever option sits in the
+  // last slot the variants vary by. Matches the admin, so a merchant
+  // sees the same order on both.
+  const sizeOption = useMemo(
+    () => sortedOptions.find((o) => norm(o.name).includes("size")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options],
+  );
+
+  const groupOptionIndex = sizeOption
+    ? sortedOptions.findIndex((o) => o.id === sizeOption.id)
+    : Math.min(sortedOptions.length, 3) - 1;
+
+  const getGroupValue = (v: ProductVariant) =>
+    [v.option1, v.option2, v.option3][groupOptionIndex] ?? "";
+
+  const getRowSortValue = (v: ProductVariant) => {
+    const parts = [v.option1, v.option2, v.option3];
+    parts.splice(groupOptionIndex, 1);
+    return parts.filter(Boolean).join(" - ");
+  };
+
+  /**
+   * The merchant's own ordering, taken from each option value's position.
+   *
+   * Sorting the strings instead put "10" before "6" — character by
+   * character, "1" < "6" — and alphabetised S/M/L/XL into L/M/S/XL,
+   * destroying an order the merchant set deliberately. Anything with no
+   * recorded position sorts last, then alphabetically with numeric
+   * collation so "6" still precedes "10".
+   */
+  const valueRank = useMemo(() => {
+    const rank = new Map<string, number>();
+    for (const opt of sortedOptions) {
+      for (const val of opt.values ?? []) {
+        rank.set(`${opt.name}::${norm(val.value)}`, val.position ?? 0);
+      }
+    }
+    return rank;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options]);
+
+  const rankOf = (optionName: string | undefined, value: string) =>
+    optionName
+      ? (valueRank.get(`${optionName}::${norm(value)}`) ??
+        Number.MAX_SAFE_INTEGER)
+      : Number.MAX_SAFE_INTEGER;
+
+  // One list, ordered by the grouping option then by what varies within
+  // it — every Grand King together, colours in the merchant's own order
+  // beneath. Unsorted, the variants arrived in whatever order the
+  // generator produced them, which reads as scattered.
+  const sortedVariants = useMemo(() => {
+    const slotName = (i: number) => sortedOptions[i]?.name;
+    const otherIndex = sortedOptions.findIndex(
+      (_, i) => i !== groupOptionIndex,
+    );
+    const compare = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { numeric: true });
+
+    return [...variants].sort((x, y) => {
+      const gx = getGroupValue(x) || "";
+      const gy = getGroupValue(y) || "";
+      const byRank =
+        rankOf(slotName(groupOptionIndex), gx) -
+        rankOf(slotName(groupOptionIndex), gy);
+      if (byRank !== 0) return byRank;
+      if (gx !== gy) return compare(gx, gy);
+
+      const rx = getRowSortValue(x);
+      const ry = getRowSortValue(y);
+      const byRowRank =
+        rankOf(slotName(otherIndex), rx) - rankOf(slotName(otherIndex), ry);
+      if (byRowRank !== 0) return byRowRank;
+      return compare(rx, ry);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variants, groupOptionIndex, options, valueRank]);
   const colorOption = sortedOptions.find((o) => norm(o.name).includes("colo"));
   const colorOptionIndex = colorOption
     ? sortedOptions.findIndex((o) => o.id === colorOption.id)
@@ -377,7 +472,7 @@ export function ProductVariantsScreen({ productId }: Props) {
   };
 
   const handleDeleteVariant = (v: ProductVariant) => {
-    Alert.alert("Delete variant", `Delete "${variantLabel(v)}"?`, [
+    Alert.alert("Delete variant", `Delete "${variantLabel(v, groupOptionIndex)}"?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -556,15 +651,19 @@ export function ProductVariantsScreen({ productId }: Props) {
                 )}
 
               <View style={styles.variantsList}>
-                {variants.map((v, index) => (
+                {sortedVariants.map((v, index) => (
                   <View key={`${v.id}-${index}`} style={styles.variantBlock}>
                   <View style={styles.variantRow}>
                     <View style={styles.variantInfo}>
-                      <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
+                      <Text style={styles.variantLabel}>
+                        {variantLabel(v, groupOptionIndex)}
+                      </Text>
                       <Text style={styles.variantMeta}>
+                        {/* No SKU: it is a generated code a merchant
+                            never reads on a list, and it crowded out the
+                            numbers they do. Still on the edit sheet. */}
                         {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
-                        {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
                       {/* Cost is the number a merchant checks against the
                           price, so it reads on the row rather than only
@@ -599,7 +698,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                           styles.editBtn,
                           pressed && { opacity: 0.7 },
                         ]}
-                        accessibilityLabel={`Quick edit ${variantLabel(v)}`}
+                        accessibilityLabel={`Quick edit ${variantLabel(v, groupOptionIndex)}`}
                       >
                         <Feather
                           name={quickEditId === v.id ? "chevron-up" : "sliders"}
@@ -613,7 +712,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                           styles.editBtn,
                           pressed && { opacity: 0.7 },
                         ]}
-                        accessibilityLabel={`Edit ${variantLabel(v)}`}
+                        accessibilityLabel={`Edit ${variantLabel(v, groupOptionIndex)}`}
                       >
                         <Feather
                           name="edit-2"
