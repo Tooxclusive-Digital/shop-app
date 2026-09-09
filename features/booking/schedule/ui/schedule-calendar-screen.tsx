@@ -26,6 +26,7 @@ import type {
   DateOverride,
 } from "@/features/booking/resources/types/resource.type";
 import { useScheduleEvents } from "../hooks/use-schedule-events";
+import type { ScheduleEvent } from "../types/schedule-event.type";
 import { MonthGrid, monthCellSize, monthGridHeight } from "./month-grid";
 import { DayDetailSheet } from "./day-detail-sheet";
 import { ManageBookingSheet } from "./manage-booking-sheet";
@@ -52,6 +53,11 @@ function buildMonthWindow() {
   return months;
 }
 const MONTH_WINDOW = buildMonthWindow();
+
+// Shared so a month with no events keeps the same array identity between
+// renders — a fresh [] would defeat MonthGrid's memo for exactly the
+// months that have the least reason to re-render.
+const EMPTY_EVENTS: ScheduleEvent[] = [];
 const MONTH_GAP_HEIGHT = 20;
 
 // Every month shows weekday labels (see renderItem below), so this is a
@@ -117,6 +123,34 @@ export function ScheduleCalendarScreen() {
 
   const { events, isLoading: eventsLoading } = useScheduleEvents(range);
 
+  /**
+   * Events split by month, once, rather than every month holding all of
+   * them.
+   *
+   * Scrolling changes `range`, which refetches, which gives `events` a new
+   * identity — so every mounted MonthGrid re-rendered and rebuilt a map of
+   * the whole event set. With twenty-seven months in the window that is
+   * twenty-seven passes over the same array per scroll, which is what the
+   * "slow to update" warning was measuring.
+   *
+   * A month whose own events did not change now keeps its array identity
+   * and React.memo stops it re-rendering at all.
+   */
+  const eventsByMonth = useMemo(() => {
+    const map = new Map<string, ScheduleEvent[]>();
+    for (const e of events) {
+      // Keyed off the local date, not the ISO string: MonthGrid groups
+      // its days locally, so slicing "yyyy-MM" from a UTC timestamp would
+      // put a late-evening appointment on the last of the month into the
+      // next one and drop it from the grid entirely.
+      const key = format(new Date(e.startAt), "yyyy-MM");
+      const existing = map.get(key);
+      if (existing) existing.push(e);
+      else map.set(key, [e]);
+    }
+    return map;
+  }, [events]);
+
   const { data: viewingAppointment = null } = useAppointment(
     viewingAppointmentId,
   );
@@ -159,14 +193,22 @@ export function ScheduleCalendarScreen() {
         cellSize={cellSize}
         rowWidth={rowWidth}
         showWeekdayLabels
-        events={events}
+        events={eventsByMonth.get(format(item, "yyyy-MM")) ?? EMPTY_EVENTS}
         weeklyHours={weeklyHours}
         overrides={overrides}
         onDayPress={openDay}
         onEventPress={onEventPress}
       />
     ),
-    [cellSize, rowWidth, events, weeklyHours, overrides, openDay, onEventPress],
+    [
+      cellSize,
+      rowWidth,
+      eventsByMonth,
+      weeklyHours,
+      overrides,
+      openDay,
+      onEventPress,
+    ],
   );
 
   const renderSeparator = useCallback(
