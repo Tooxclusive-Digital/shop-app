@@ -151,9 +151,11 @@ export function ScheduleCalendarScreen() {
     return map;
   }, [events]);
 
-  const { data: viewingAppointment = null } = useAppointment(
-    viewingAppointmentId,
-  );
+  const {
+    data: viewingAppointment = null,
+    isLoading: viewingLoading,
+    isError: viewingError,
+  } = useAppointment(viewingAppointmentId);
 
   const openDay = useCallback((date: Date) => {
     setSelectedDate(date);
@@ -350,6 +352,8 @@ export function ScheduleCalendarScreen() {
           if (selectedDate) setDayDetailOpen(true);
         }}
         appointment={viewingAppointment}
+        isLoading={viewingLoading}
+        isError={viewingError}
       />
 
       <ManageBookingSheet

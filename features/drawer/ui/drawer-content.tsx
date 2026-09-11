@@ -146,22 +146,38 @@ export function DrawerContent(props: DrawerContentComponentProps) {
           )}
         </Pressable>
 
-        <Pressable
-          onPress={() => router.push("/(screens)/notifications" as any)}
-          style={({ pressed }) => pressed && styles.pressed}
-          hitSlop={8}
-        >
-          <View>
-            <Feather name="bell" size={24} color={Colors.foreground} />
-            {unreadCount > 0 && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>
-                  {unreadCount > 99 ? "99+" : String(unreadCount)}
-                </Text>
-              </View>
-            )}
-          </View>
-        </Pressable>
+        <View style={styles.topActions}>
+          <Pressable
+            onPress={() => router.push("/(screens)/notifications" as any)}
+            style={({ pressed }) => pressed && styles.pressed}
+            hitSlop={8}
+          >
+            <View>
+              <Feather name="bell" size={24} color={Colors.foreground} />
+              {unreadCount > 0 && (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>
+                    {unreadCount > 99 ? "99+" : String(unreadCount)}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+
+          {/* A second way out. Tapping the strip beside the drawer is
+              meant to close it, but with drawerType "slide" the overlay
+              is translated along with the content, so part of that strip
+              falls outside its hit area and the tap does nothing — an X
+              is where people look anyway. */}
+          <Pressable
+            onPress={() => props.navigation.closeDrawer()}
+            style={({ pressed }) => pressed && styles.pressed}
+            hitSlop={8}
+            accessibilityLabel="Close menu"
+          >
+            <Feather name="x" size={24} color={Colors.foreground} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.shortcuts}>
@@ -274,6 +290,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingBottom: 12,
   },
+  topActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   pressed: { opacity: 0.7 },
   signOutStack: {
     marginTop: 8,

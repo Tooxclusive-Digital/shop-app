@@ -36,7 +36,19 @@ import {
   useUpsertWhatsAppConfig,
   getPaymentMethodErrorMessage,
 } from "../hooks/use-payment-methods";
+import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
+import { StripeConnectCard } from "./stripe-connect-card";
+import { PaystackCard } from "./paystack-card";
+
+type MethodTab = "manual" | "online";
+
+// Mirrors the config's own `category` split, so a method lands on the
+// right tab purely from its definition — no second list to keep in sync.
+const TABS: SegmentedTab<MethodTab>[] = [
+  { label: "Manual", value: "manual" },
+  { label: "Online", value: "online" },
+];
 
 // ── Card ──────────────────────────────────────────────────────────────────────
 
@@ -229,6 +241,7 @@ export function PaymentMethodsScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [sheetDef, setSheetDef] = useState<PaymentMethodConfigDef | null>(null);
+  const [tab, setTab] = useState<MethodTab>("manual");
 
   const findRow = (def: PaymentMethodConfigDef) =>
     rows.find(
@@ -275,8 +288,7 @@ export function PaymentMethodsScreen() {
     }
   };
 
-  const onlineMethods = PAYMENT_METHODS.filter((m) => m.category === "online");
-  const manualMethods = PAYMENT_METHODS.filter((m) => m.category === "manual");
+  const visibleMethods = PAYMENT_METHODS.filter((m) => m.category === tab);
 
   const sheetRow = sheetDef ? findRow(sheetDef) : null;
 
@@ -286,6 +298,10 @@ export function PaymentMethodsScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="Payment Methods" />
+
+        <View style={styles.tabsWrapper}>
+          <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
 
         {isLoading ? (
           <SkeletonList
@@ -304,34 +320,47 @@ export function PaymentMethodsScreen() {
               />
             }
           >
-            <Text style={styles.sectionTitle}>Manual</Text>
             <View style={styles.cardsGroup}>
-              {manualMethods.map((def) => (
-                <MethodCard
-                  key={def.key}
-                  def={def}
-                  row={findRow(def)}
-                  toggling={togglingKey === def.key}
-                  onToggle={(v) => handleToggle(def, v)}
-                  onOpenSettings={() => setSheetDef(def)}
-                  canWrite={canWrite}
-                />
-              ))}
-            </View>
+              {visibleMethods.map((def) => {
+                const methodCard = (
+                  <MethodCard
+                    key={def.key}
+                    def={def}
+                    row={findRow(def)}
+                    toggling={togglingKey === def.key}
+                    onToggle={(v) => handleToggle(def, v)}
+                    onOpenSettings={() => setSheetDef(def)}
+                    canWrite={canWrite}
+                  />
+                );
 
-            <Text style={styles.sectionTitle}>Online</Text>
-            <View style={styles.cardsGroup}>
-              {onlineMethods.map((def) => (
-                <MethodCard
-                  key={def.key}
-                  def={def}
-                  row={findRow(def)}
-                  toggling={togglingKey === def.key}
-                  onToggle={(v) => handleToggle(def, v)}
-                  onOpenSettings={() => setSheetDef(def)}
-                  canWrite={canWrite}
-                />
-              ))}
+                // Stripe onboards via Connect, so it gets a connect/manage
+                // card rather than the toggle-plus-credentials-form every
+                // other method uses.
+                if (def.connectFlow) {
+                  return <StripeConnectCard key={def.key} def={def} />;
+                }
+
+                // Paystack shows one of two cards depending on plan:
+                // Enterprise pastes its own keys, everyone else picks a
+                // payout account and settles through our integration.
+                if (def.planDependent) {
+                  return (
+                    <PaystackCard
+                      key={def.key}
+                      def={def}
+                      row={findRow(def)}
+                      toggling={togglingKey === def.key}
+                      onToggle={(v) => handleToggle(def, v)}
+                      onOpenSettings={() => setSheetDef(def)}
+                      canWrite={canWrite}
+                      renderKeysCard={() => methodCard}
+                    />
+                  );
+                }
+
+                return methodCard;
+              })}
             </View>
 
             <View style={{ height: 40 }} />
@@ -358,13 +387,7 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, gap: 8 },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
-    marginTop: 8,
-    marginBottom: 4,
-  },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   cardsGroup: { gap: 10, marginBottom: 12 },
 
   card: {

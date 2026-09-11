@@ -174,6 +174,9 @@ export default function RootLayout() {
                   <Stack.Screen name="(drawer)" />
                   <Stack.Screen name="(screens)" />
                   <Stack.Screen name="(auth)" />
+                  {/* Deep-link landing for hosted checkout / OAuth returns
+                      (Paystack, Stripe Connect, Google Calendar). */}
+                  <Stack.Screen name="payment-callback" />
                 </Stack>
               </NavBarInset>
             </ScreenErrorBoundary>

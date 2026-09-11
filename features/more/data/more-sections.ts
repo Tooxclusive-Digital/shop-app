@@ -199,6 +199,15 @@ export function buildSections(
           permissions: ["payments.read"],
         },
         {
+          // Not filed under invoices, where these used to live: the same
+          // accounts appear on invoices, at checkout, on quotes and in
+          // booking deposit emails.
+          label: "Bank Accounts",
+          icon: "credit-card",
+          route: "/(screens)/bank-accounts",
+          permissions: ["payments.read"],
+        },
+        {
           label: "Tax Settings",
           icon: "file-text",
           route: "/(screens)/settings/tax",

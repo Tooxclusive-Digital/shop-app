@@ -32,56 +32,33 @@ export type PaymentMethodConfigDef = {
    * can't be enabled or configured, so nobody saves real API keys against
    * a gateway that would fail silently at checkout. */
   comingSoon?: boolean;
+  /** Onboards via Stripe Connect rather than a credentials form: the
+   * merchant authorises us inside Stripe and never handles API keys. Such
+   * a method has no `fields` — its card renders a connect/disconnect flow
+   * instead of the config sheet. */
+  connectFlow?: boolean;
+  /** Renders one of two forms depending on the merchant's plan — Enterprise
+   * supplies their own gateway keys, everyone else settles through ours via
+   * a subaccount. The card resolves which at runtime from the server. */
+  planDependent?: boolean;
 };
 
 export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
   {
     key: "bank_transfer",
     label: "Bank Transfer",
-    description: "Let customers pay by transferring to your bank account.",
+    description:
+      "Let customers pay by transferring to your bank account. The account they see is managed under Bank Accounts.",
     category: "manual",
     method: PaymentMethodType.bank_transfer,
     provider: null,
     icon: "briefcase",
-    hasSettings: true,
-    fields: [
-      {
-        name: "bankName",
-        label: "Bank Name",
-        type: "text",
-        required: true,
-        placeholder: "e.g. GTBank",
-      },
-      {
-        name: "accountName",
-        label: "Account Name",
-        type: "text",
-        required: true,
-        placeholder: "Account holder name",
-      },
-      {
-        name: "accountNumber",
-        label: "Account Number",
-        type: "text",
-        required: true,
-        placeholder: "0123456789",
-      },
-      {
-        name: "sortCode",
-        label: "Sort Code",
-        type: "text",
-        optional: true,
-        placeholder: "e.g. 04-00-04 (UK/Ireland banks)",
-      },
-      {
-        name: "instructions",
-        label: "Instructions",
-        type: "text",
-        optional: true,
-        multiline: true,
-        placeholder: "Additional instructions for customers (optional)",
-      },
-    ],
+    // No settings form: the account shown at checkout comes from
+    // bank_accounts now, not from a copy stored here. Two places to edit the
+    // same numbers is exactly what let them drift — a merchant could update
+    // one and leave customers being told to pay into the other.
+    hasSettings: false,
+    fields: [],
   },
   {
     key: "cash",
@@ -117,12 +94,16 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
   {
     key: "paystack",
     label: "Paystack",
-    description: "Accept card, bank, and USSD payments via Paystack.",
+    description: "Accept card and bank payments via Paystack.",
     category: "online",
     method: PaymentMethodType.gateway,
     provider: PaymentProvider.paystack,
     icon: "credit-card",
     iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/images.png",
+    // Which form this shows is decided at runtime: Enterprise merchants keep
+    // their own Paystack keys, everyone else picks a payout account and
+    // transacts through our integration.
+    planDependent: true,
     hasSettings: true,
     fields: [
       {
@@ -144,35 +125,18 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
   {
     key: "stripe",
     label: "Stripe",
-    description: "Accept card payments worldwide via Stripe.",
+    description:
+      "Accept card payments worldwide. Connect your Stripe account in a few taps — no API keys to copy.",
     category: "online",
     method: PaymentMethodType.gateway,
     provider: PaymentProvider.stripe,
     icon: "dollar-sign",
     iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
-    hasSettings: true,
-    fields: [
-      {
-        name: "publishableKey",
-        label: "Publishable Key",
-        type: "text",
-        required: true,
-        placeholder: "pk_live_...",
-      },
-      {
-        name: "secretKey",
-        label: "Secret Key",
-        type: "secret",
-        required: true,
-        placeholder: "sk_live_...",
-      },
-      {
-        name: "webhookSecret",
-        label: "Webhook Secret",
-        type: "secret",
-        optional: true,
-        placeholder: "whsec_...",
-      },
-    ],
+    // Connect replaces the old publishable/secret/webhook key form: the
+    // merchant authorises us inside Stripe's own hosted onboarding, and we
+    // store an account id instead of their credentials.
+    connectFlow: true,
+    hasSettings: false,
+    fields: [],
   },
 ];
