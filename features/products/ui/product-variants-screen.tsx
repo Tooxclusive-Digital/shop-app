@@ -1,8 +1,8 @@
 import {
+  ScrollView,
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   TextInput,
   Alert,
@@ -40,6 +40,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { QuickField } from "./variant-quick-edit";
 import { useColors } from "@/features/products/colors/hooks/use-colors";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
@@ -540,7 +541,7 @@ export function ProductVariantsScreen({ productId }: Props) {
         />
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -851,7 +852,7 @@ export function ProductVariantsScreen({ productId }: Props) {
         )}
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* Keyed and mounted per variant, like BulkAssignImageSheet below:
           the sheet seeds fourteen fields from `variant`, and remounting

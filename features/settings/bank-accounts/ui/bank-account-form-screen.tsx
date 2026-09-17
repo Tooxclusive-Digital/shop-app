@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   Pressable,
-  ScrollView,
   StyleSheet,
   Alert,
   ActivityIndicator,
@@ -30,6 +29,7 @@ import {
   type BankAccount,
 } from "../hooks/use-bank-accounts";
 import { BankPickerSheet } from "./bank-picker-sheet";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const ACCOUNT_NUMBER_LENGTH = 10;
 
@@ -243,7 +243,7 @@ function BankAccountForm({
           onBack={() => router.back()}
         />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -431,7 +431,7 @@ function BankAccountForm({
           </Button>
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
 
       <BankPickerSheet

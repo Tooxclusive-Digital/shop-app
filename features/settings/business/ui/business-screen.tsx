@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   TextInput,
   Pressable,
@@ -19,7 +18,10 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { useGetCompany, useUpdateBillingEmail } from "../hooks/use-business";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type InfoRowProps = {
   icon: React.ComponentProps<typeof Feather>["name"];
@@ -109,13 +111,13 @@ function BusinessScreenInner() {
 
 
         {isLoading ? (
-          <ScrollView contentContainerStyle={styles.scrollContent}>
+          <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent}>
             <SkeletonDetailCard rows={4} />
             <SkeletonDetailCard rows={3} />
             <SkeletonDetailCard rows={2} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -306,7 +308,7 @@ function BusinessScreenInner() {
           </View>
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
         )}
         </View>
       </SafeAreaView>

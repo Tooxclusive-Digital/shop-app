@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   ActivityIndicator,
   Image,
   useWindowDimensions,
@@ -20,7 +19,10 @@ import { Colors } from "@/shared/constants/colors";
 import { useBarcodeLookup } from "@/features/products/hooks/use-barcode-lookup";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;
@@ -173,7 +175,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
             </Pressable>
           </View>
           {/* Scrollable content */}
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.body}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -337,7 +339,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
             )}
 
             <View style={{ height: 8 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
           {/* Fixed footer */}
           <View style={styles.footer}>
             {error && (

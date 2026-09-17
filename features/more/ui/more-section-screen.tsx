@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -10,6 +10,7 @@ import { buildSections, filterSections } from "../data/more-sections";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { MoreSectionCard } from "./more-section-card";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 export function MoreSectionScreen({ slug }: { slug: string }) {
   const contentWidth = useContentWidth();
@@ -35,7 +36,7 @@ export function MoreSectionScreen({ slug }: { slug: string }) {
         <WashHeader title={section?.title ?? "More"} />
 
         {section ? (
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.scroll}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
@@ -43,7 +44,7 @@ export function MoreSectionScreen({ slug }: { slug: string }) {
             {/* Title already sits in the header — don't repeat it above the card. */}
             <MoreSectionCard section={section} showTitle={false} />
             <View style={{ height: 24 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         ) : (
           <View style={styles.empty}>
             <Text style={styles.emptyText}>Section not found.</Text>

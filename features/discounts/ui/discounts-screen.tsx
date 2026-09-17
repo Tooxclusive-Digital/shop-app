@@ -5,7 +5,6 @@ import {
   FlatList,
   StyleSheet,
   TextInput,
-  ScrollView,
   Alert,
   RefreshControl,
 } from "react-native";
@@ -43,6 +42,7 @@ import type {
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 // ── Discount form sheet ──────────────────────────────────────────────────────
 
@@ -175,7 +175,7 @@ function DiscountSheet({
         </Pressable>
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.body}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -395,7 +395,7 @@ function DiscountSheet({
           {mode === "edit" ? "Save Changes" : "Create Discount"}
         </Button>
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SheetModal>
   );
 }

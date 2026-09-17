@@ -8,7 +8,6 @@ import {
   Modal,
   TouchableOpacity,
   TextInput,
-  ScrollView,
 } from "react-native";
 import { Toggle } from "@/shared/ui/toggle";
 import { useCallback, useState } from "react";
@@ -30,7 +29,10 @@ import {
   useUpsertLoyaltySettings,
 } from "../hooks/use-loyalty";
 import type { LoyaltySettings , TopCustomer } from "../types/loyalty.type";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 function initials(first: string | null, last: string | null) {
   return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";
@@ -132,7 +134,7 @@ function EditRatesModal({
           </TouchableOpacity>
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.modalBody}
           keyboardShouldPersistTaps="handled"
         >
@@ -202,7 +204,7 @@ function EditRatesModal({
               {isPending ? "Saving…" : "Save rates"}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );

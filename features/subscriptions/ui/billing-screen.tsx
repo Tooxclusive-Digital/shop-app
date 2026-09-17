@@ -1,5 +1,5 @@
 // features/subscriptions/ui/billing-screen.tsx
-import { View, Text, StyleSheet, ScrollView, Alert, Platform } from "react-native";
+import { View, Text, StyleSheet, Alert, Platform } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import {
   SafeAreaView,
@@ -20,6 +20,7 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function BillingScreenInner() {
   const contentWidth = useContentWidth();
@@ -120,7 +121,7 @@ function BillingScreenInner() {
           <Text style={styles.loadingText}>Loading billing...</Text>
         </View>
       ) : (
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.container}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         showsVerticalScrollIndicator={false}
@@ -150,7 +151,7 @@ function BillingScreenInner() {
             <BillingHistoryMobile invoices={invoices} />
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       )}
       </View>
     </SafeAreaView>

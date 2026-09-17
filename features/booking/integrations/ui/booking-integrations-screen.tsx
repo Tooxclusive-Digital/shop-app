@@ -4,10 +4,10 @@ import {
   Text,
   Pressable,
   StyleSheet,
-  ScrollView,
   Alert,
   Platform,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -99,7 +99,7 @@ export function BookingIntegrationsScreen() {
         {isLoading ? (
           <SkeletonList count={1} RowComponent={() => <SkeletonListRow lines={2} />} />
         ) : (
-          <ScrollView
+          <KeyboardAwareScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
@@ -221,7 +221,7 @@ export function BookingIntegrationsScreen() {
             </View>
 
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         )}
       </View>
     </SafeAreaView>

@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   FlatList,
 } from "react-native";
 import { useState } from "react";
@@ -18,7 +17,10 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;
@@ -181,7 +183,7 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
               </Pressable>
             </View>
 
-            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
               <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
@@ -268,7 +270,7 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
               </Button>
 
               <View style={{ height: 40 }} />
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
         )}
       </KeyboardAvoidingView>

@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   FlatList,
 } from "react-native";
 import { useState } from "react";
@@ -18,7 +17,10 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { BookingResourceWithServices } from "../types/resource.type";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;
@@ -168,7 +170,7 @@ export function ResourceFormSheet({ open, onClose, resource }: Props) {
               </Pressable>
             </View>
 
-            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
               <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
@@ -246,7 +248,7 @@ export function ResourceFormSheet({ open, onClose, resource }: Props) {
               </Button>
 
               <View style={{ height: 40 }} />
-            </ScrollView>
+            </KeyboardAwareScrollView>
           </View>
         )}
       </KeyboardAvoidingView>

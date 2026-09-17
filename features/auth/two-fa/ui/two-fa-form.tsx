@@ -3,7 +3,6 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  ScrollView,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { useLocalSearchParams } from "expo-router";
@@ -13,7 +12,10 @@ import { Button } from "@/shared/ui/button";
 import { FormError } from "@/shared/ui/form-error";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 export default function TwoFaForm() {
   const { token, email } = useLocalSearchParams<{
@@ -50,7 +52,7 @@ export default function TwoFaForm() {
         style={styles.keyboardView}
         behavior="padding"
       >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
@@ -154,7 +156,7 @@ export default function TwoFaForm() {
             </View>
           </View>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </View>
   );

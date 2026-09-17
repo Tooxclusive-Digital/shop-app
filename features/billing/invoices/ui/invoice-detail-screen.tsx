@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   Alert,
@@ -38,6 +37,7 @@ import {
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = INVOICE_STATUS_CONFIG[status] ?? {
@@ -176,7 +176,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         />
 
         {isLoading ? (
-          <ScrollView
+          <KeyboardAwareScrollView
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
@@ -211,13 +211,13 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
                 style={{ alignSelf: "flex-end", marginTop: 6 }}
               />
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         ) : !inv ? (
           <View style={styles.loadingBox}>
             <Text style={styles.errorText}>Invoice not found.</Text>
           </View>
         ) : (
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
@@ -304,7 +304,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
             />
 
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         )}
 
         {inv && (

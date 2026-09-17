@@ -5,7 +5,6 @@ import {
   FlatList,
   RefreshControl,
   Pressable,
-  ScrollView,
   Alert,
 } from "react-native";
 import { useCallback, useState } from "react";
@@ -34,6 +33,7 @@ import {
 import { AbandonedCartRow } from "./abandoned-cart-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -83,7 +83,7 @@ function CartDetailModal({
         </Pressable>
       </View>
 
-      <ScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView style={styles.sheetBody} showsVerticalScrollIndicator={false}>
         <View style={styles.grid}>
           <View style={styles.gridCell}>
             <Text style={styles.gridLabel}>Abandoned</Text>
@@ -131,7 +131,7 @@ function CartDetailModal({
             No customer email — cannot send recovery email.
           </Text>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SheetModal>
   );
 }

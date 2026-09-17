@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  ScrollView,
   Pressable,
   ActivityIndicator,
 } from "react-native";
@@ -24,7 +23,10 @@ import { useCreateBlogPost } from "../hooks/use-blog-posts";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 export function CreateBlogPostScreen() {
   const contentWidth = useContentWidth();
@@ -92,7 +94,7 @@ export function CreateBlogPostScreen() {
         />
 
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -203,7 +205,7 @@ export function CreateBlogPostScreen() {
           </Button>
 
           {/* <View style={{ height: 40 }} /> */}
-        </ScrollView>
+        </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     </KeyboardAvoidingView>

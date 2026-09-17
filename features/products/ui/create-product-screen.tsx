@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  ScrollView,
   Pressable,
   ActivityIndicator,
 } from "react-native";
@@ -20,7 +19,10 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 function slugify(v: string) {
   return v
@@ -111,7 +113,7 @@ function CreateProductScreenInner() {
         />
 
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -194,7 +196,7 @@ function CreateProductScreenInner() {
           )}
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     </KeyboardAvoidingView>

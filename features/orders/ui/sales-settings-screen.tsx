@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -11,6 +11,7 @@ import {
   useGetCompanySettingBoolean,
   useSetCompanySettingBoolean,
 } from "@/shared/hooks/use-company-setting";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 // Must match backend's INVOICING_ENABLED_SETTING_KEY
 // (src/domains/billing/invoice/invoicing-enabled.ts).
@@ -37,7 +38,7 @@ export function SalesSettingsScreen() {
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="Sales Settings" />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
@@ -77,7 +78,7 @@ export function SalesSettingsScreen() {
           )}
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

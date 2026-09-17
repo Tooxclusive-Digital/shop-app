@@ -1,6 +1,6 @@
 // features/products/barcodes/ui/barcodes-screen.tsx
 import { useState } from "react";
-import { View, Text, StyleSheet, Alert, ScrollView } from "react-native";
+import { View, Text, StyleSheet, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
@@ -16,6 +16,7 @@ import {
   useBulkGenerateForStore,
   useGenerateLabelsPdf,
 } from "../hooks/use-barcode-generation";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import type {
   BarcodeFormat,
   BulkGenerateBarcodesResult,
@@ -166,7 +167,7 @@ function BarcodesScreenContent() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader title="Barcodes" />
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
       >
@@ -209,7 +210,7 @@ function BarcodesScreenContent() {
             printing={printMutation.isPending}
           />
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );
