@@ -31,7 +31,6 @@ import type { ServiceCategory } from "../types/service-category.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 // Row wrapper that owns the delete mutation for its specific category id —
 // keeps hook usage at a stable per-row call site rather than calling a
@@ -235,7 +234,7 @@ export function ServiceCategoriesScreen() {
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
           ) : localItems.length === 0 ? (
             <EmptyState
-              illustration={PlantIllustration}
+              icon="folder"
               title="No categories yet"
               description="Create categories to organize your bookable services"
               primaryAction={

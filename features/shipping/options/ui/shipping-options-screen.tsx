@@ -22,7 +22,6 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import StrollingIllustration from "@/assets/illustrations/strolling.svg";
 import {
   useGetShippingOptions,
   useCreateShippingOption,
@@ -404,7 +403,7 @@ export function ShippingOptionsScreen() {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <EmptyState
-              illustration={StrollingIllustration}
+              icon="truck"
               title="No shipping options"
               description="Tap + to add your first shipping option."
             />

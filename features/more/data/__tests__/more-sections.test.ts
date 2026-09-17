@@ -57,7 +57,7 @@ describe("buildSections", () => {
     const withPending = buildSections(3);
     const inventory = withPending.find((s) => s.slug === "inventory")!;
     const dispatchesItem = inventory.items.find(
-      (i) => i.label === "Deliveries",
+      (i) => i.label === "Dispatches",
     );
     expect(dispatchesItem?.badge).toBe(3);
   });
@@ -66,7 +66,7 @@ describe("buildSections", () => {
     const withNone = buildSections(0);
     const inventory = withNone.find((s) => s.slug === "inventory")!;
     const dispatchesItem = inventory.items.find(
-      (i) => i.label === "Deliveries",
+      (i) => i.label === "Dispatches",
     );
     expect(dispatchesItem?.badge).toBeUndefined();
   });

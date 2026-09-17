@@ -16,7 +16,6 @@ import { Colors } from "@/shared/constants/colors";
 import type { BookingResource } from "../types/resource.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 export function ResourcesScreen() {
   const { permissions } = useAuthPermissions();
@@ -67,7 +66,7 @@ export function ResourcesScreen() {
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
           ) : resources.length === 0 ? (
             <EmptyState
-              illustration={PlantIllustration}
+              icon="user"
               title="No staff yet"
               description="Add staff or resources that customers can book"
               primaryAction={

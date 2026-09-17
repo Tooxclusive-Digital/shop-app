@@ -15,7 +15,6 @@ import type { Collection } from "../types/collection.type";
 import { router } from "expo-router";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 export function CollectionsScreen() {
   const { permissions } = useAuthPermissions();
@@ -69,7 +68,7 @@ export function CollectionsScreen() {
           <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
         ) : collections.length === 0 ? (
           <EmptyState
-            illustration={PlantIllustration}
+            icon="grid"
             title="No collections yet"
             description="Create collections to organize your products"
             primaryAction={

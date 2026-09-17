@@ -12,7 +12,6 @@ import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import SprintingIllustration from "@/assets/illustrations/sprinting.svg";
 import type { DispatchListItem, DispatchStatus } from "../types/dispatch.type";
 
 type StatusFilter = DispatchStatus | "all";
@@ -113,7 +112,7 @@ export function DispatchesScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              illustration={SprintingIllustration}
+              icon="send"
               title={
                 statusFilter === "pending"
                   ? "No pending dispatches"

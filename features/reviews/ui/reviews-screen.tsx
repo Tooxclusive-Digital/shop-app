@@ -25,7 +25,6 @@ import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import type { Review } from "../types/review.type";
 import { SkeletonList, SkeletonReviewRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import ChillingIllustration from "@/assets/illustrations/chilling.svg";
 
 type Tab = "pending" | "approved" | "all";
 
@@ -138,7 +137,7 @@ export function ReviewsScreen() {
                 <SkeletonList count={6} RowComponent={SkeletonReviewRow} />
               ) : (
                 <EmptyState
-                  illustration={ChillingIllustration}
+                  icon="message-square"
                   title="No reviews found"
                   description={
                     tab === "pending"

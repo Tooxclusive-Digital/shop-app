@@ -26,7 +26,6 @@ import {
   useDeleteBankAccount,
   type BankAccount,
 } from "../hooks/use-bank-accounts";
-import ClumsyIllustration from "@/assets/illustrations/clumsy.svg";
 
 function maskAccountNumber(value: string) {
   if (!value) return "";
@@ -158,7 +157,7 @@ export function BankAccountsScreen() {
           <EmptyState
             title="No bank accounts yet"
             description="Add the account customers should pay into. It'll be available on invoices, at checkout, and in booking deposit emails."
-            illustration={ClumsyIllustration}
+            icon="credit-card"
             primaryAction={
               canWrite
                 ? {

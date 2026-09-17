@@ -23,7 +23,6 @@ import { Colors } from "@/shared/constants/colors";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetCampaigns } from "../hooks/use-campaigns";
 import type { Campaign, CampaignStatus } from "../types/campaign.type";
-import ReadingIllustration from "@/assets/illustrations/reading.svg";
 
 type FilterValue = CampaignStatus | "all";
 
@@ -209,7 +208,7 @@ export function CampaignsScreen() {
                 <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
               ) : (
                 <EmptyState
-                  illustration={ReadingIllustration}
+                  icon="radio"
                   title="No campaigns yet"
                   description="Send your first email campaign to customers."
                   primaryAction={

@@ -29,7 +29,6 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
-import LovingIllustration from "@/assets/illustrations/loving.svg";
 
 type CustomerTab = "all" | "customer" | "subscriber";
 
@@ -201,7 +200,7 @@ export function CustomersScreen({ variant = "tab" }: Props) {
               />
             ) : (
               <EmptyState
-                illustration={LovingIllustration}
+                icon="users"
                 title="No customers found"
                 description={
                   search
