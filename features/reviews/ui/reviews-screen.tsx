@@ -150,11 +150,14 @@ export function ReviewsScreen() {
             }
           />
 
-          <ModerateReviewSheet
-            open={!!selectedReview}
-            onClose={() => setSelectedReview(null)}
-            review={selectedReview}
-          />
+          {!!selectedReview && (
+            <ModerateReviewSheet
+              key={selectedReview.id}
+              open
+              onClose={() => setSelectedReview(null)}
+              review={selectedReview}
+            />
+          )}
         </View>
       </View>
     </SafeAreaView>

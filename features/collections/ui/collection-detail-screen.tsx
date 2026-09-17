@@ -6,7 +6,6 @@ import {
   Pressable,
   Alert,
 } from "react-native";
-import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -19,7 +18,6 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useCollectionPermissions } from "../hooks/use-collection-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
-import { EditCollectionSheet } from "./edit-collection-sheet";
 import { CollectionProductsList } from "./collection-products-list";
 import { Colors } from "@/shared/constants/colors";
 import { CollectionImageUpload } from "./collection-image-upload";
@@ -41,7 +39,6 @@ export function CollectionDetailScreen({ collectionId }: Props) {
   const contentWidth = useContentWidth();
   const { data, isLoading } = useGetCollection(collectionId);
   const deleteCollection = useDeleteCollection();
-  const [editOpen, setEditOpen] = useState(false);
 
   const handleDelete = () => {
     Alert.alert(
@@ -147,7 +144,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
             {canUpdateCollection && (
               <Pressable
                 style={styles.headerBtn}
-                onPress={() => setEditOpen(true)}
+                onPress={() => router.push(`/(screens)/collections/${collectionId}/edit` as never)}
                 hitSlop={8}
               >
                 <Feather name="edit-2" size={20} color={Colors.foreground} />
@@ -243,13 +240,6 @@ export function CollectionDetailScreen({ collectionId }: Props) {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      {data && (
-        <EditCollectionSheet
-          open={editOpen}
-          onClose={() => setEditOpen(false)}
-          collection={data}
-        />
-      )}
     </SafeAreaView>
   );
 }

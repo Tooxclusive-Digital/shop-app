@@ -287,10 +287,15 @@ export function OrdersScreen() {
           />
         )}
 
-        <CreateManualOrderSheet
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-        />
+        {/* Mounted only while open, so closing discards its state and the
+            next open starts clean — the sheet used to reset every field
+            itself in an effect. */}
+        {createOpen && (
+          <CreateManualOrderSheet
+            open
+            onClose={() => setCreateOpen(false)}
+          />
+        )}
 
         <ManageSalesSheet open={manageOpen} onClose={() => setManageOpen(false)} />
       </View>

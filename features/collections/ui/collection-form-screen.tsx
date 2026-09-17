@@ -1,7 +1,7 @@
 import {
   View,
+  ActivityIndicator,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
@@ -10,50 +10,118 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { useContentWidth } from "@/shared/ui/content-container";
 import { Feather } from "@expo/vector-icons";
 import {
   useUpdateCollection,
+  useCreateCollection,
   useGetCollections,
 } from "../hooks/use-collections";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
-  collection: Collection;
+  /** Omit to create; pass an id to edit. */
+  collectionId?: string;
 };
 
-export function EditCollectionSheet({ open, onClose, collection }: Props) {
-  const updateCollection = useUpdateCollection(collection.id);
-  const { data: allCollections = [] } = useGetCollections();
+/**
+ * One form for creating and editing a collection.
+ *
+ * Was two sheets that differed only in which mutation they called and two
+ * SEO fields create omitted — 856 lines for the same form twice.
+ *
+ * The create *sheet* still exists for one caller: the product editor
+ * creates a collection inline and auto-selects it, and navigating away
+ * from a half-edited product to do that would lose the edit.
+ */
+export function CollectionFormScreen({ collectionId }: Props) {
+  const isEdit = !!collectionId;
+  const { data: allCollections = [], isLoading } = useGetCollections();
+  const collection = useMemo(
+    () =>
+      isEdit
+        ? allCollections.find((c: Collection) => c.id === collectionId)
+        : undefined,
+    [allCollections, collectionId, isEdit],
+  );
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [metaTitle, setMetaTitle] = useState("");
-  const [metaDescription, setMetaDescription] = useState("");
-  const [parentId, setParentId] = useState<string | null>(null);
-  const [isActive, setIsActive] = useState(true);
+  if (isEdit && !collection) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <WashHeader title="Collection" onBack={() => router.back()} />
+        <View style={styles.placeholder}>
+          {isLoading ? (
+            <ActivityIndicator color={Colors.primary} />
+          ) : (
+            <Text style={styles.placeholderText}>
+              That collection no longer exists.
+            </Text>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <CollectionForm
+      collectionId={collectionId}
+      collection={collection}
+      allCollections={allCollections}
+    />
+  );
+}
+
+function CollectionForm({
+  collectionId,
+  collection,
+  allCollections,
+}: {
+  collectionId?: string;
+  collection?: Collection;
+  allCollections: Collection[];
+}) {
+  const contentWidth = useContentWidth();
+  const onClose = () => router.back();
+  const isEdit = !!collectionId;
+  const updateCollection = useUpdateCollection(collectionId ?? "");
+  const createCollection = useCreateCollection();
+
+  // Seeded from the record rather than synced in by an effect.
+  const [name, setName] = useState(collection?.name ?? "");
+  const [description, setDescription] = useState(
+    (collection as any)?.description ?? "",
+  );
+  const [metaTitle, setMetaTitle] = useState(
+    (collection as any)?.metaTitle ?? "",
+  );
+  const [metaDescription, setMetaDescription] = useState(
+    (collection as any)?.metaDescription ?? "",
+  );
+  const [parentId, setParentId] = useState<string | null>(
+    collection?.parentId ?? null,
+  );
+  const [isActive, setIsActive] = useState(collection?.isActive ?? true);
   const [parentPickerOpen, setParentPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Parent options — exclude self
-  const parentOptions = allCollections.filter((c) => c.id !== collection.id);
+  // A collection can't be its own parent; on create there is nothing to
+  // exclude yet.
+  const parentOptions = allCollections.filter(
+    (c: Collection) => c.id !== collectionId,
+  );
 
-  useEffect(() => {
-    if (open) {
-      setName(collection.name ?? "");
-      setDescription((collection as any).description ?? "");
-      setMetaTitle((collection as any).metaTitle ?? "");
-      setMetaDescription((collection as any).metaDescription ?? "");
-      setParentId(collection.parentId ?? null);
-      setIsActive(collection.isActive ?? true);
-      setError(null);
-    }
-  }, [open, collection]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -62,144 +130,42 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
     }
     setError(null);
     try {
-      await updateCollection.mutateAsync({
+      const payload = {
         name: name.trim(),
         description: description.trim() || null,
         parentId,
         isActive,
         metaTitle: metaTitle.trim() || null,
         metaDescription: metaDescription.trim() || null,
-      } as any);
+      } as any;
+      if (isEdit) await updateCollection.mutateAsync(payload);
+      else await createCollection.mutateAsync(payload);
       onClose();
     } catch (e: any) {
-      setError(getApiErrorMessage(e) ?? "Could not update collection — please try again.");
+      setError(getApiErrorMessage(e) ??
+          `Could not ${isEdit ? "update" : "create"} collection — please try again.`);
     }
   };
 
   const selectedParent = parentOptions.find((c) => c.id === parentId);
 
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={() => {
-        if (parentPickerOpen) setParentPickerOpen(false);
-        else onClose();
-      }}
-    >
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        <Pressable
-          style={styles.backdrop}
-          onPress={() => {
-            if (parentPickerOpen) setParentPickerOpen(false);
-            else onClose();
-          }}
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={isEdit ? "Edit Collection" : "New Collection"}
+          onBack={onClose}
         />
-
-        {parentPickerOpen ? (
-          <View style={styles.pickerSheet}>
-            <View style={styles.handle} />
-            <View style={styles.header}>
-              <Pressable
-                onPress={() => setParentPickerOpen(false)}
-                hitSlop={8}
-                style={styles.backBtn}
-              >
-                <Feather
-                  name="arrow-left"
-                  size={20}
-                  color={Colors.foreground}
-                />
-              </Pressable>
-              <Text style={styles.title}>Parent Collection</Text>
-              <View style={{ width: 28 }} />
-            </View>
-            <FlatList
-              data={parentOptions}
-              keyExtractor={(c) => c.id}
-              getItemLayout={(_, i) => ({
-                length: 52,
-                offset: 52 * i,
-                index: i,
-              })}
-              ListHeaderComponent={
-                <Pressable
-                  style={[
-                    styles.pickerRow,
-                    !parentId && styles.pickerRowActive,
-                  ]}
-                  onPress={() => {
-                    setParentId(null);
-                    setParentPickerOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.pickerRowText,
-                      !parentId && styles.pickerRowTextActive,
-                    ]}
-                  >
-                    No parent
-                  </Text>
-                  {!parentId && (
-                    <Feather
-                      name="check"
-                      size={18}
-                      color={Colors.primary}
-                    />
-                  )}
-                </Pressable>
-              }
-              renderItem={({ item }) => (
-                <Pressable
-                  style={[
-                    styles.pickerRow,
-                    parentId === item.id && styles.pickerRowActive,
-                  ]}
-                  onPress={() => {
-                    setParentId(item.id);
-                    setParentPickerOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.pickerRowText,
-                      parentId === item.id && styles.pickerRowTextActive,
-                    ]}
-                  >
-                    {item.name}
-                  </Text>
-                  {parentId === item.id && (
-                    <Feather
-                      name="check"
-                      size={18}
-                      color={Colors.primary}
-                    />
-                  )}
-                </Pressable>
-              )}
-              ListFooterComponent={<View style={{ height: 40 }} />}
-            />
-          </View>
-        ) : (
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-            <View style={styles.header}>
-              <Text style={styles.title}>Edit Collection</Text>
-              <Pressable onPress={onClose} hitSlop={8}>
-                <Feather name="x" size={22} color={Colors.placeholder} />
-              </Pressable>
-            </View>
-
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.flex}
+        >
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
               {/* Basic info */}
               <Text style={styles.sectionLabel}>Basic Information</Text>
 
-              <Text style={styles.label}>Name *</Text>
+              <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
                 value={name}
@@ -311,14 +277,120 @@ export function EditCollectionSheet({ open, onClose, collection }: Props) {
 
               <View style={{ height: 40 }} />
             </ScrollView>
-          </View>
-        )}
-      </KeyboardAvoidingView>
-    </Modal>
+        </KeyboardAvoidingView>
+      </View>
+
+      {/* An ordinary sheet, rather than the form swapping its whole body
+          for a picker. */}
+      <SheetModal
+        visible={parentPickerOpen}
+        onClose={() => setParentPickerOpen(false)}
+        padded={false}
+        sheetStyle={{ maxHeight: "70%" }}
+      >
+            <View style={styles.handle} />
+            <View style={styles.header}>
+              <Pressable
+                onPress={() => setParentPickerOpen(false)}
+                hitSlop={8}
+                style={styles.backBtn}
+              >
+                <Feather
+                  name="arrow-left"
+                  size={20}
+                  color={Colors.foreground}
+                />
+              </Pressable>
+              <Text style={styles.title}>Parent Collection</Text>
+              <View style={{ width: 28 }} />
+            </View>
+            <FlatList
+              data={parentOptions}
+              keyExtractor={(c) => c.id}
+              getItemLayout={(_, i) => ({
+                length: 52,
+                offset: 52 * i,
+                index: i,
+              })}
+              ListHeaderComponent={
+                <Pressable
+                  style={[
+                    styles.pickerRow,
+                    !parentId && styles.pickerRowActive,
+                  ]}
+                  onPress={() => {
+                    setParentId(null);
+                    setParentPickerOpen(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pickerRowText,
+                      !parentId && styles.pickerRowTextActive,
+                    ]}
+                  >
+                    No parent
+                  </Text>
+                  {!parentId && (
+                    <Feather
+                      name="check"
+                      size={18}
+                      color={Colors.primary}
+                    />
+                  )}
+                </Pressable>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  style={[
+                    styles.pickerRow,
+                    parentId === item.id && styles.pickerRowActive,
+                  ]}
+                  onPress={() => {
+                    setParentId(item.id);
+                    setParentPickerOpen(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pickerRowText,
+                      parentId === item.id && styles.pickerRowTextActive,
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                  {parentId === item.id && (
+                    <Feather
+                      name="check"
+                      size={18}
+                      color={Colors.primary}
+                    />
+                  )}
+                </Pressable>
+              )}
+              ListFooterComponent={<View style={{ height: 40 }} />}
+            />
+      </SheetModal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  flex: { flex: 1 },
+  placeholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,

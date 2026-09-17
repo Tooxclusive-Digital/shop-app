@@ -854,12 +854,19 @@ export function ProductVariantsScreen({ productId }: Props) {
         <View style={{ height: 40 }} />
       </ScrollView>
 
-      <VariantSheet
-        open={Boolean(editingVariant)}
-        onClose={() => setEditingVariant(null)}
-        variant={editingVariant}
-        productId={productId}
-      />
+      {/* Keyed and mounted per variant, like BulkAssignImageSheet below:
+          the sheet seeds fourteen fields from `variant`, and remounting
+          is what makes that a fresh read rather than a sync that could
+          land on top of something already typed. */}
+      {editingVariant && (
+        <VariantSheet
+          key={editingVariant.id}
+          open
+          onClose={() => setEditingVariant(null)}
+          variant={editingVariant}
+          productId={productId}
+        />
+      )}
 
       <BulkAssignImageSheet
         key={bulkAssignFor ?? "none"}

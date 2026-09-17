@@ -120,6 +120,25 @@ export function useCreateCustomer() {
       phone?: string;
       marketingOptIn?: boolean;
       storeId?: string | null;
+      /** Saved with the customer in one request. line1, city and country
+       * are required by the backend once an address is present at all —
+       * omit the whole object to create the customer alone. */
+      address?: {
+        label?: string;
+        addressee?: string;
+        companyName?: string;
+        firstName?: string;
+        lastName?: string;
+        line1: string;
+        line2?: string;
+        city: string;
+        state?: string;
+        postalCode?: string;
+        country: string;
+        phone?: string;
+        isDefaultShipping?: boolean;
+        isDefaultBilling?: boolean;
+      };
     }) => {
       const res = await axios.post("/api/admin/customers/register", payload);
       return res.data?.data;
