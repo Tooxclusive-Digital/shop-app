@@ -61,11 +61,20 @@ export function WashHeader({ title, onBack, right, search }: Props) {
         style={styles.backBtn}
         onPress={onBack ?? (() => router.back())}
       >
-        <Feather name="chevron-left" size={22} color={Colors.foreground} />
+        <Feather name="arrow-left" size={22} color={Colors.foreground} />
       </Pressable>
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
+      {/* Absolutely positioned so the title centres on the screen rather
+          than in the gap between the back button and the right-hand
+          actions — a header with three icons on the right and one on the
+          left would otherwise push it visibly off-centre, and it would
+          then disagree with anything centred below it.
+          pointerEvents none so it never eats taps meant for the buttons
+          it overlaps. */}
+      <View style={styles.titleWrap} pointerEvents="none">
+        <Text style={styles.title} numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
       <View style={styles.rightGroup}>
         {search && (
           <Pressable
@@ -111,9 +120,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rightGroup: { flexDirection: "row", alignItems: "center", gap: 8 },
+  titleWrap: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    // Keeps a long title clear of the buttons it would otherwise run
+    // under, since it no longer shares the row's flex space.
+    paddingHorizontal: 72,
+  },
   title: {
-    flex: 1,
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: "600",
     color: Colors.foreground,
     textAlign: "center",

@@ -28,6 +28,7 @@ import { useGetBlogPost, useUpdateBlogPost } from "../hooks/use-blog-posts";
 import { BlogCoverImage } from "./blog-cover-image";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = { postId: string };
 
@@ -137,7 +138,7 @@ export function EditBlogPostScreen({ postId }: Props) {
           <BlogCoverImage postId={postId} imageUrl={post.coverImageUrl} />
 
           {/* Basic */}
-          <Text style={styles.label}>Title *</Text>
+          <Text style={styles.label}>Title<RequiredMark /></Text>
           <TextInput
             style={styles.input}
             value={title}

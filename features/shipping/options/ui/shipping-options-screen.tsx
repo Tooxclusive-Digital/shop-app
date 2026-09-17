@@ -34,6 +34,7 @@ import {
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 // ── States input (free text) ────────────────────────────────────────────────
 // No fixed states list — merchants can operate in any country/region, so
@@ -181,7 +182,7 @@ function OptionSheet({
           </View>
 
           <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={styles.fieldLabel}>Name *</Text>
+            <Text style={styles.fieldLabel}>Name<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={name}
@@ -191,7 +192,7 @@ function OptionSheet({
               autoCapitalize="words"
             />
 
-            <Text style={styles.fieldLabel}>Delivery fee *</Text>
+            <Text style={styles.fieldLabel}>Delivery fee<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={price}

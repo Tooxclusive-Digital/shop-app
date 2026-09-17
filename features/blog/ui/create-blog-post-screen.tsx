@@ -25,6 +25,7 @@ import { Button } from "@/shared/ui/button";
 import { useCreateBlogPost } from "../hooks/use-blog-posts";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 export function CreateBlogPostScreen() {
   const contentWidth = useContentWidth();
@@ -99,7 +100,7 @@ export function CreateBlogPostScreen() {
           showsVerticalScrollIndicator={false}
           nestedScrollEnabled
         >
-          <Text style={styles.label}>Title *</Text>
+          <Text style={styles.label}>Title<RequiredMark /></Text>
           <TextInput
             style={styles.input}
             value={title}

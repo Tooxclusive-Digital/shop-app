@@ -21,6 +21,7 @@ import { useCreateProduct } from "../hooks/use-products";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 function slugify(v: string) {
   return v
@@ -124,7 +125,7 @@ function CreateProductScreenInner() {
             </Text>
           </View>
 
-          <Text style={styles.label}>Product Name *</Text>
+          <Text style={styles.label}>Product Name<RequiredMark /></Text>
           <TextInput
             style={styles.input}
             value={name}
