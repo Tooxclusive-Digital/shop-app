@@ -7,6 +7,8 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useListDispatches } from "@/features/inventory/dispatches/hooks/use-dispatches";
 import { buildSections, filterSections } from "../data/more-sections";
+import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { MoreSectionCard } from "./more-section-card";
 
 export function MoreSectionScreen({ slug }: { slug: string }) {
@@ -14,8 +16,14 @@ export function MoreSectionScreen({ slug }: { slug: string }) {
   const { permissions } = useAuthPermissions();
   const { data: pendingDispatches = [] } = useListDispatches("pending");
 
+  // Same flag the drawer passes: this screen renders section.title in its
+  // header, so without it the drawer would say "Storefront" and the
+  // screen it opens would say "My Website".
+  const { data: subscription } = useMySubscription();
+  const isEnterprise = isEnterprisePlan(subscription?.plan?.name);
+
   const sections = filterSections(
-    buildSections(pendingDispatches.length),
+    buildSections(pendingDispatches.length, false, isEnterprise),
     permissions,
   );
   const section = sections.find((s) => s.slug === slug);
