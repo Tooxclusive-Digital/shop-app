@@ -24,4 +24,14 @@ export const onboardingTaskLabels: Record<
     label: "Review your tax settings",
     route: "/(screens)/settings/tax",
   },
+  services_added: {
+    label: "Add your first service",
+    route: "/(screens)/bookings/services",
+  },
+  // Availability is per-resource, so there is no single screen for it —
+  // the staff list is where you pick whose hours to set.
+  availability_set: {
+    label: "Set your availability",
+    route: "/(screens)/bookings/staff",
+  },
 };

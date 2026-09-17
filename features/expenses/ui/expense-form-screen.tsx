@@ -3,6 +3,8 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +20,9 @@ import * as ImagePicker from "expo-image-picker";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { DateField } from "@/shared/ui/date-field";
-import { ScreenHeader } from "@/shared/ui/screen-header";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useContentWidth } from "@/shared/ui/content-container";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
@@ -45,6 +49,7 @@ type PickerKind = "category" | "supplier" | null;
 
 export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
   const isEdit = !!expense;
+  const contentWidth = useContentWidth();
   const { money } = useFormatMoney();
   const { activeStoreId } = useStoreScope();
 
@@ -213,8 +218,16 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <ScreenHeader title={isEdit ? "Edit expense" : "Record an expense"} />
-
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={isEdit ? "Edit expense" : "Record an expense"}
+          onBack={() => router.back()}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.flex}
+        >
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -353,10 +366,26 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
 
                 <Pressable
                   style={[styles.receiptBtn, styles.receiptBtnDestructive]}
-                  onPress={() => {
-                    setReceiptKey(null);
-                    setReceiptPreview(null);
-                  }}
+                  // Confirmed, like every other image removal in the app
+                  // (see collection-image-upload): the receipt is often
+                  // the only record of the expense.
+                  onPress={() =>
+                    Alert.alert(
+                      "Remove receipt",
+                      "Are you sure you want to remove this receipt?",
+                      [
+                        { text: "Cancel", style: "cancel" },
+                        {
+                          text: "Remove",
+                          style: "destructive",
+                          onPress: () => {
+                            setReceiptKey(null);
+                            setReceiptPreview(null);
+                          },
+                        },
+                      ],
+                    )
+                  }
                   disabled={uploadReceipt.isPending}
                 >
                   <Feather name="trash-2" size={16} color={Colors.error} />
@@ -398,22 +427,19 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
-      </ScrollView>
 
-      <View style={styles.footer}>
-        <Button
-          variant="outline"
-          fullWidth={false}
-          onPress={() => router.back()}
-          disabled={isSaving}
-        >
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Button>
-        <Button fullWidth={false} onPress={save} loading={isSaving}>
-          <Text style={styles.saveText}>
-            {isEdit ? "Save changes" : "Record expense"}
-          </Text>
-        </Button>
+        {/* In the scroll, not pinned: no other form screen in the app
+            keeps a footer bar, and on a short screen it covered the
+            fields it was meant to submit. Back is the header's job. */}
+        <View style={styles.actions}>
+          <Button onPress={save} loading={isSaving}>
+            <Text style={styles.saveText}>
+              {isEdit ? "Save changes" : "Record expense"}
+            </Text>
+          </Button>
+        </View>
+      </ScrollView>
+        </KeyboardAvoidingView>
       </View>
 
       <SheetModal visible={picker !== null} onClose={() => setPicker(null)}>
@@ -526,10 +552,21 @@ function Picker({
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  flex: { flex: 1 },
   content: { padding: 16, gap: 16, paddingBottom: 32 },
 
   field: { gap: 6 },
-  label: { fontSize: 12, fontWeight: "600", color: Colors.foregroundMuted },
+  // Matches the other form screens (service-form, location-form): small
+  // uppercase placeholder-grey, not sentence-case muted.
+  label: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.placeholder,
+    textTransform: "uppercase",
+    letterSpacing: 0.3,
+    marginBottom: 6,
+  },
   optional: { fontWeight: "400", color: Colors.placeholder },
   input: {
     height: 46,
@@ -645,14 +682,10 @@ const styles = StyleSheet.create({
 
   error: { fontSize: 13, color: Colors.error },
 
-  footer: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 28,
-    borderTopWidth: 1,
+  actions: {
+    marginTop: 24,
+    paddingBottom: 8,
+    borderTopWidth: 0,
     borderTopColor: Colors.border,
     backgroundColor: Colors.card,
   },

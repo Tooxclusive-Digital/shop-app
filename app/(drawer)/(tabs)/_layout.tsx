@@ -7,6 +7,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
 import { ZuriFab } from "@/features/zuri/ui/zuri-fab";
 import { useIsTablet } from "@/shared/hooks/use-is-tablet";
+import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import {
   usePlanFeature,
   useBookingsEnabled,
@@ -29,18 +30,21 @@ const BASE_TAB_CONFIG = [
   { name: "analytics", icon: "bar-chart", iconOutline: "bar-chart" },
 ];
 
-// Andrea is the only theme with a booking flow — on stores using it (and
-// with the "bookings" plan feature unlocked), Calendar takes the Customers
-// slot in the tab bar rather than growing the bar to 6 icons (it's a fixed
-// floating dock sized for 5). Customers is still reachable via the drawer
-// instead of disappearing — see features/drawer/ui/drawer-content.tsx.
-function buildTabConfig(showCalendar: boolean) {
-  if (!showCalendar) return BASE_TAB_CONFIG;
-  return BASE_TAB_CONFIG.map((t) =>
-    t.name === "customers"
-      ? { name: "calendar", icon: "calendar", iconOutline: "calendar" }
-      : t,
-  );
+// A bookings merchant's day is the calendar and the services they offer,
+// so those lead — and Analytics gives up its slot, since the dock is a
+// fixed floating bar sized for exactly 5 icons. Customers and Analytics
+// stay reachable from the drawer rather than disappearing — see
+// features/drawer/ui/drawer-content.tsx.
+const BOOKINGS_TAB_CONFIG = [
+  { name: "index", icon: "grid", iconOutline: "grid" },
+  { name: "calendar", icon: "calendar", iconOutline: "calendar" },
+  { name: "services", icon: "scissors", iconOutline: "scissors" },
+  { name: "products", icon: "box", iconOutline: "box" },
+  { name: "orders", icon: "shopping-cart", iconOutline: "shopping-cart" },
+];
+
+function buildTabConfig(showBookings: boolean) {
+  return showBookings ? BOOKINGS_TAB_CONFIG : BASE_TAB_CONFIG;
 }
 
 function FloatingTabBar({
@@ -58,6 +62,15 @@ function FloatingTabBar({
 }) {
   const isTablet = useIsTablet();
   const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
+
+  // Home only. The FAB floats over whatever is beneath it, which is fine
+  // above Home's scrolling cards but covers real content on the list and
+  // grid tabs — the calendar worst of all, since it is sized to fill the
+  // viewport exactly. Read from navigation state rather than a pathname,
+  // which is exact about which tab is focused.
+  const focusedRoute = state.routes[state.index]?.name;
+  const showFab = focusedRoute === "index";
 
   return (
     <View
@@ -76,13 +89,19 @@ function FloatingTabBar({
         {/* White background */}
         <View style={StyleSheet.absoluteFill} />
         <View style={styles.tabBarInner}>
-          {state.routes
-            .filter((route: any) =>
-              tabConfig.some((t) => t.name === route.name),
-            )
-            .map((route: any) => {
+          {/* Driven by tabConfig, not state.routes: the dock's order is a
+              product decision (a bookings merchant leads with Calendar),
+              while state.routes is fixed by <Tabs.Screen> declaration
+              order. Mapping the config and looking the route up keeps the
+              two independent. */}
+          {tabConfig
+            .map((cfg) => ({
+              cfg,
+              route: state.routes.find((r: any) => r.name === cfg.name),
+            }))
+            .filter(({ route }) => !!route)
+            .map(({ cfg, route }: any) => {
               const index = state.routes.indexOf(route);
-              const cfg = tabConfig.find((t) => t.name === route.name);
               const isFocused = state.index === index;
 
               const onPress = () => {
@@ -125,6 +144,7 @@ function FloatingTabBar({
             })}
         </View>
       </View>
+      {showFab && <ZuriFab bottom={tabBarHeight + 16} />}
     </View>
   );
 }
@@ -132,13 +152,11 @@ function FloatingTabBar({
 export default function TabLayout() {
   const { activeStoreId } = useStoreScope();
   const orderCounts = useOrderCountsForTabs(activeStoreId);
-  const insets = useSafeAreaInsets();
-  const TAB_BAR_HEIGHT = 52 + 12 + (insets.bottom > 0 ? insets.bottom : 16) + 8;
 
   const { hasAccess: hasBookings } = usePlanFeature("bookings");
   const { bookingsEnabled } = useBookingsEnabled();
-  const showCalendar = hasBookings && bookingsEnabled;
-  const tabConfig = buildTabConfig(showCalendar);
+  const isBookingsMerchant = hasBookings && bookingsEnabled;
+  const tabConfig = buildTabConfig(isBookingsMerchant);
 
   return (
     <>
@@ -157,16 +175,36 @@ export default function TabLayout() {
         <Tabs.Screen name="products" options={{ title: "Products" }} />
         <Tabs.Screen
           name="customers"
-          options={{ title: "Customers", href: showCalendar ? null : undefined }}
+          options={{
+            title: "Customers",
+            href: isBookingsMerchant ? null : undefined,
+          }}
         />
         <Tabs.Screen
           name="calendar"
-          options={{ title: "Calendar", href: showCalendar ? undefined : null }}
+          options={{
+            title: "Calendar",
+            href: isBookingsMerchant ? undefined : null,
+          }}
         />
-        <Tabs.Screen name="analytics" options={{ title: "Analytics" }} />
+        <Tabs.Screen
+          name="services"
+          options={{
+            title: "Services",
+            href: isBookingsMerchant ? undefined : null,
+          }}
+        />
+        {/* Analytics gives up its slot to Services for a bookings merchant
+            — still reachable from the drawer. */}
+        <Tabs.Screen
+          name="analytics"
+          options={{
+            title: "Analytics",
+            href: isBookingsMerchant ? null : undefined,
+          }}
+        />
         <Tabs.Screen name="invoices" options={{ href: null }} />
       </Tabs>
-      <ZuriFab bottom={TAB_BAR_HEIGHT + 16} />
     </>
   );
 }

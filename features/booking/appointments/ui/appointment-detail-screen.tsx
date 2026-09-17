@@ -6,13 +6,17 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  ScrollView,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
-import { SheetModal } from "@/shared/ui/sheet-modal";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useContentWidth } from "@/shared/ui/content-container";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useUpdateAppointmentStatus } from "../hooks/use-appointments";
 import { useService } from "@/features/booking/services/hooks/use-services";
@@ -23,8 +27,6 @@ import { RescheduleAppointmentSheet } from "./reschedule-appointment-sheet";
 import { AppointmentActionsMenuSheet } from "./appointment-actions-menu-sheet";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   appointment: Appointment | null;
   /** True while the appointment is still being fetched — without this the
    * sheet can't tell "not loaded yet" from "genuinely nothing to show",
@@ -44,6 +46,29 @@ function formatDateTime(iso: string) {
   });
 }
 
+/**
+ * A titled group of rows, separated by a rule rather than boxed.
+ *
+ * Cards stacked four deep turned the screen into a column of containers
+ * competing with each other for edges. A hairline above each heading does
+ * the same grouping with nothing drawn around the content — the detail is
+ * read, not framed.
+ */
+function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <View style={styles.row}>
@@ -53,13 +78,22 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export function AppointmentDetailSheet({
-  open,
-  onClose,
+/**
+ * A booking's full detail, as a screen rather than a sheet.
+ *
+ * It was a sheet that opened three more sheets — the actions menu, the
+ * deposit form and the reschedule picker. Two stacked native Modals
+ * freeze touch input on iOS, which the calendar worked around by closing
+ * one before opening the other. A screen removes the stacking instead of
+ * managing it, and the actions it launches can be ordinary sheets again.
+ */
+export function AppointmentDetailScreen({
   appointment,
   isLoading,
   isError,
 }: Props) {
+  const contentWidth = useContentWidth();
+  const onClose = () => router.back();
   const { fromMinor } = useFormatMoney();
   const [cancelReason, setCancelReason] = useState("");
   const [depositSheetOpen, setDepositSheetOpen] = useState(false);
@@ -77,7 +111,9 @@ export function AppointmentDetailSheet({
   // request was slow or failed.
   if (!appointment) {
     return (
-      <SheetModal visible={open} onClose={onClose}>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <WashHeader title="Booking" onBack={onClose} />
         <View style={styles.placeholder}>
           {isError ? (
             <>
@@ -97,7 +133,7 @@ export function AppointmentDetailSheet({
             </>
           )}
         </View>
-      </SheetModal>
+      </SafeAreaView>
     );
   }
 
@@ -130,78 +166,93 @@ export function AppointmentDetailSheet({
   const isSubmitting = updateStatus.isPending;
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      keyboardAvoiding
-      padded={false}
-      sheetStyle={{ maxHeight: "88%" }}
-    >
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>{appointment.guestName}</Text>
-          <Text style={styles.subtitle}>
-            {formatDateTime(appointment.startAt)}
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title="Booking"
+          onBack={onClose}
+          right={
+            (canReschedule || canComplete || canNoShow) && (
+              <Pressable
+                onPress={() => setMoreMenuOpen(true)}
+                hitSlop={8}
+                style={styles.moreBtn}
+                accessibilityRole="button"
+                accessibilityLabel="More actions"
+              >
+                <Feather
+                  name="more-horizontal"
+                  size={20}
+                  color={Colors.foreground}
+                />
+              </Pressable>
+            )
+          }
+        />
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+      {/* Who, when, and what state it is in — the three things a merchant
+          opens this screen to check, before any detail. */}
+      <View style={styles.hero}>
+        <Text style={styles.title}>{appointment.guestName}</Text>
+        <Text style={styles.subtitle}>
+          {formatDateTime(appointment.startAt)}
+        </Text>
+        <View style={[styles.heroBadge, { backgroundColor: chip.bg }]}>
+          <Text style={[styles.badgeText, { color: chip.text }]}>
+            {isApprovalRequest
+              ? "Awaiting approval"
+              : statusLabel(appointment.status)}
           </Text>
-        </View>
-        <View style={styles.headerActions}>
-          {(canReschedule || canComplete || canNoShow) && (
-            <Pressable onPress={() => setMoreMenuOpen(true)} hitSlop={8}>
-              <Feather
-                name="more-horizontal"
-                size={22}
-                color={Colors.placeholder}
-              />
-            </Pressable>
-          )}
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
         </View>
       </View>
 
       <View style={styles.body}>
+        {/* Guarded, not just the row inside it: with party size gone this
+            section holds one thing, so an unresolved service would leave a
+            titled card with nothing in it. */}
         {!!service?.name && (
-          <Row
-            label="Service"
-            value={
-              service.durationMinutes
-                ? `${service.name} · ${service.durationMinutes} min`
-                : service.name
-            }
-          />
-        )}
-
-        <View style={styles.row}>
-          <Text style={styles.rowLabel}>Status</Text>
-          <View style={[styles.badge, { backgroundColor: chip.bg }]}>
-            <Text style={[styles.badgeText, { color: chip.text }]}>
-              {isApprovalRequest
-                ? "Awaiting approval"
-                : statusLabel(appointment.status)}
-            </Text>
-          </View>
-        </View>
-
-        <Row label="Email" value={appointment.guestEmail} />
-        {appointment.guestPhone && (
-          <Row label="Phone" value={appointment.guestPhone} />
-        )}
-        <Row label="Party size" value={String(appointment.partySize)} />
-
-        {appointment.priceMinor !== null && (
-          <Row
-            label="Price"
-            value={fromMinor(appointment.priceMinor, appointment.currency)}
-          />
-        )}
-
-        {appointment.depositMinor && (
-          <View style={styles.block}>
+          <Section title="Booking">
             <Row
-              label="Deposit"
-              value={`${fromMinor(appointment.depositMinor, appointment.currency)} (${appointment.depositPercent}%) — ${appointment.paymentStatus === "succeeded" ? "Received" : appointment.paymentStatus === "reversed" ? "Reversed" : "Pending"}`}
+              label="Service"
+              value={
+                service.durationMinutes
+                  ? `${service.name} · ${service.durationMinutes} min`
+                  : service.name
+              }
             />
+          </Section>
+        )}
+
+        <Section title="Customer">
+          <Row label="Email" value={appointment.guestEmail} />
+          {appointment.guestPhone && (
+            <Row label="Phone" value={appointment.guestPhone} />
+          )}
+        </Section>
+
+        {/* Money in one place — the price, what is owed on it, and the
+            order it produced. Split across the screen, a merchant had to
+            assemble "have they paid?" from three separate rows. */}
+        {(appointment.priceMinor !== null || !!appointment.depositMinor) && (
+          <Section title="Payment">
+            {appointment.priceMinor !== null && (
+              <Row
+                label="Price"
+                value={fromMinor(appointment.priceMinor, appointment.currency)}
+              />
+            )}
+            {!!appointment.depositMinor && (
+              <Row
+                label="Deposit"
+                value={`${fromMinor(appointment.depositMinor, appointment.currency)} (${appointment.depositPercent}%) — ${appointment.paymentStatus === "succeeded" ? "Received" : appointment.paymentStatus === "reversed" ? "Reversed" : "Pending"}`}
+              />
+            )}
             {canConfirmDeposit && (
               <View style={styles.depositBtnRow}>
                 <Button
@@ -217,21 +268,19 @@ export function AppointmentDetailSheet({
             {appointment.orderId && (
               <Pressable
                 style={styles.linkBtn}
-                onPress={() => {
-                  onClose();
-                  router.push(`/orders/${appointment.orderId}` as any);
-                }}
+                onPress={() =>
+                  router.push(`/orders/${appointment.orderId}` as any)
+                }
                 hitSlop={8}
               >
                 <Text style={styles.linkBtnText}>View order</Text>
               </Pressable>
             )}
-          </View>
+          </Section>
         )}
 
         {!!appointment.metadata?.addons?.length && (
-          <View style={styles.block}>
-            <Text style={styles.blockLabel}>Add-ons requested</Text>
+          <Section title="Add-ons requested">
             <View style={styles.addonBox}>
               {appointment.metadata.addons.map((addon) => (
                 <View key={addon.id} style={styles.addonRow}>
@@ -242,33 +291,32 @@ export function AppointmentDetailSheet({
                 </View>
               ))}
             </View>
-          </View>
+          </Section>
         )}
 
         {appointment.customerNote && (
-          <View style={styles.block}>
-            <Text style={styles.blockLabel}>Customer note</Text>
-            <Text style={styles.noteBox}>{appointment.customerNote}</Text>
-          </View>
+          <Section title="Customer note">
+            <Text style={styles.noteText}>{appointment.customerNote}</Text>
+          </Section>
         )}
 
         {appointment.status === "cancelled" &&
           appointment.cancellationReason && (
-            <View style={styles.block}>
-              <Text style={styles.blockLabel}>Cancellation reason</Text>
-              <Text style={styles.noteBox}>
+            <Section title="Cancellation reason">
+              <Text style={styles.noteText}>
                 {appointment.cancellationReason}
               </Text>
-            </View>
+            </Section>
           )}
 
         {canCancel && (
-          <View style={styles.block}>
-            <Text style={styles.blockLabel}>
-              {isApprovalRequest
+          <Section
+            title={
+              isApprovalRequest
                 ? "Decline reason (optional)"
-                : "Cancellation reason (optional, if cancelling)"}
-            </Text>
+                : "Cancellation reason (optional)"
+            }
+          >
             <TextInput
               style={styles.textArea}
               value={cancelReason}
@@ -279,11 +327,14 @@ export function AppointmentDetailSheet({
               placeholder="Optional"
               placeholderTextColor={Colors.placeholder}
             />
-          </View>
+          </Section>
         )}
-      </View>
 
-      <View style={styles.footer}>
+      {/* Actions live in the flow rather than pinned to the bottom: a
+          sticky bar covered content on a short screen and implied the
+          page ended above it. These read as the last thing on the page,
+          after the detail they act on. */}
+      <View style={styles.actions}>
         {canConfirm && (
           <Button
             onPress={() =>
@@ -336,6 +387,9 @@ export function AppointmentDetailSheet({
             {isApprovalRequest ? "Decline" : "Cancel"}
           </Button>
         )}
+      </View>
+      </View>
+      </ScrollView>
       </View>
 
       <DepositReceivedSheet
@@ -412,11 +466,54 @@ export function AppointmentDetailSheet({
             : []),
         ]}
       />
-    </SheetModal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  scroll: { flex: 1 },
+  scrollContent: { paddingBottom: 16 },
+  moreBtn: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hero: {
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 20,
+  },
+  heroBadge: {
+    marginTop: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  section: {
+    gap: 2,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
+  sectionTitle: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+    marginBottom: 4,
+  },
+  noteText: {
+    fontSize: 14,
+    color: Colors.foreground,
+    lineHeight: 20,
+    paddingVertical: 10,
+  },
   placeholder: {
     alignItems: "center",
     justifyContent: "center",
@@ -437,42 +534,47 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 16 },
-  title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
-  subtitle: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 2 },
-  body: { padding: 16, gap: 12 },
+  // Hero-sized, not sheet-header-sized: the name is the heading of a
+  // screen now rather than a line above a compressed list.
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: Colors.foreground,
+    textAlign: "center",
+  },
+  subtitle: {
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
+  body: { paddingHorizontal: 20, paddingBottom: 16 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 16,
+    paddingVertical: 11,
   },
   rowLabel: { fontSize: 13, color: Colors.foregroundMuted },
-  rowValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  rowValue: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foreground,
+    textAlign: "right",
+  },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   badgeText: { fontSize: 12, fontWeight: "600" },
-  block: { gap: 6 },
-  blockLabel: { fontSize: 12, color: Colors.foregroundMuted },
-  addonBox: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 10,
-    padding: 10,
-    gap: 6,
-  },
+  addonBox: { gap: 2 },
   addonRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 16,
+    paddingVertical: 11,
   },
   addonName: { fontSize: 14, color: Colors.foreground },
   addonPrice: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  noteBox: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 10,
-    padding: 10,
-    fontSize: 14,
-    color: Colors.foreground,
-  },
   textArea: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -484,11 +586,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
     textAlignVertical: "top",
   },
-  footer: {
+  // Inside the body, so it inherits that horizontal padding — the rule
+  // above it matches the section dividers it follows.
+  actions: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    padding: 16,
+    paddingTop: 20,
+    marginTop: 16,
     borderTopWidth: 1,
     borderTopColor: Colors.borderFaint,
   },

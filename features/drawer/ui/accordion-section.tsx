@@ -49,7 +49,10 @@ export function AccordionSection({
         <View style={styles.groupStack}>
           {groups.map((group) => (
             <View key={group.title}>
-              {showGroupTitles && (
+              {/* An empty title is deliberate — the first group in a
+                  multi-group section would otherwise just repeat the
+                  section heading directly above it. */}
+              {showGroupTitles && !!group.title && (
                 <Text style={styles.groupTitle}>{group.title}</Text>
               )}
               <View style={styles.itemList}>

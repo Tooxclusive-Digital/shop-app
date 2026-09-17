@@ -195,11 +195,17 @@ export function ServiceAddonsScreen() {
             />
           )}
 
-          <ServiceAddonFormSheet
-            open={formOpen}
-            onClose={() => setFormOpen(false)}
-            addon={editingAddon}
-          />
+          {/* Keyed per record and mounted only while open: remounting is
+              what makes the form a fresh read of `addon` rather than a
+              sync that could land on top of something already typed. */}
+          {formOpen && (
+            <ServiceAddonFormSheet
+              key={editingAddon?.id ?? "new"}
+              open
+              onClose={() => setFormOpen(false)}
+              addon={editingAddon}
+            />
+          )}
         </View>
       </View>
     </SafeAreaView>

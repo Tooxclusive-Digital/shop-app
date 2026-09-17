@@ -1,14 +1,6 @@
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  ScrollView,
-} from "react-native";
-import { useState, useEffect } from "react";
+import { View, Text, StyleSheet, TextInput, Pressable } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { SheetModal } from "@/shared/ui/sheet-modal";
+import { useState } from "react";
 import {
   useCreateCustomerAddress,
   useUpdateCustomerAddress,
@@ -17,54 +9,64 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { CustomerAddress } from "../types/admin-customer.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   customerId: string;
+  /** Pass to edit; omit to create. */
   address?: CustomerAddress | null;
+  /** Called after a successful save. */
+  onSaved?: () => void;
+  /** Hidden in the simple case, where the form IS the section and there
+   * is nothing to cancel back to. */
+  onCancel?: () => void;
 };
 
-export function AddressSheet({ open, onClose, customerId, address }: Props) {
+/**
+ * The address fields, inline rather than in a modal.
+ *
+ * Mirrors admin: with one address or none the form is the section itself,
+ * prefilled or blank. Only a customer with several needs a list to pick
+ * from first. A sheet for twelve fields meant a modal covering the screen
+ * to edit the one address most customers have.
+ *
+ * Keyed by the caller on the address id, so switching which address is
+ * being edited remounts the form and re-seeds it from that record —
+ * no effect syncing twelve fields into state.
+ */
+export function AddressForm({
+  customerId,
+  address,
+  onSaved,
+  onCancel,
+}: Props) {
   const isEdit = !!address;
   const createAddress = useCreateCustomerAddress(customerId);
   const updateAddress = useUpdateCustomerAddress(customerId, address?.id);
 
-  const [label, setLabel] = useState("");
-  const [addressee, setAddressee] = useState("");
-  const [companyName, setCompanyName] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [line1, setLine1] = useState("");
-  const [line2, setLine2] = useState("");
-  const [city, setCity] = useState("");
-  const [state, setState] = useState("");
-  const [postalCode, setPostalCode] = useState("");
-  const [country, setCountry] = useState("Nigeria");
-  const [phone, setPhone] = useState("");
-  const [isDefaultShipping, setIsDefaultShipping] = useState(false);
-  const [isDefaultBilling, setIsDefaultBilling] = useState(false);
+  const [label, setLabel] = useState(address?.label ?? "");
+  const [addressee, setAddressee] = useState(
+    (address as any)?.addressee ?? "",
+  );
+  const [companyName, setCompanyName] = useState(
+    (address as any)?.companyName ?? "",
+  );
+  const [firstName, setFirstName] = useState(address?.firstName ?? "");
+  const [lastName, setLastName] = useState(address?.lastName ?? "");
+  const [line1, setLine1] = useState(address?.line1 ?? "");
+  const [line2, setLine2] = useState(address?.line2 ?? "");
+  const [city, setCity] = useState(address?.city ?? "");
+  const [state, setState] = useState(address?.state ?? "");
+  const [postalCode, setPostalCode] = useState(address?.postalCode ?? "");
+  const [country, setCountry] = useState(address?.country ?? "Nigeria");
+  const [phone, setPhone] = useState(address?.phone ?? "");
+  const [isDefaultShipping, setIsDefaultShipping] = useState(
+    !!address?.isDefaultShipping,
+  );
+  const [isDefaultBilling, setIsDefaultBilling] = useState(
+    !!address?.isDefaultBilling,
+  );
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setLabel(address?.label ?? "");
-      setAddressee((address as any)?.addressee ?? "");
-      setCompanyName((address as any)?.companyName ?? "");
-      setFirstName(address?.firstName ?? "");
-      setLastName(address?.lastName ?? "");
-      setLine1(address?.line1 ?? "");
-      setLine2(address?.line2 ?? "");
-      setCity(address?.city ?? "");
-      setState(address?.state ?? "");
-      setPostalCode(address?.postalCode ?? "");
-      setCountry(address?.country ?? "Nigeria");
-      setPhone(address?.phone ?? "");
-      setIsDefaultShipping(!!address?.isDefaultShipping);
-      setIsDefaultBilling(!!address?.isDefaultBilling);
-      setError(null);
-    }
-  }, [open, address]);
 
   const handleSave = async () => {
     if (!line1.trim()) {
@@ -96,7 +98,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
       } else {
         await createAddress.mutateAsync(payload);
       }
-      onClose();
+      onSaved?.();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not save address — please try again.");
     }
@@ -105,24 +107,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
   const isPending = createAddress.isPending || updateAddress.isPending;
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      keyboardAvoiding
-      padded={false}
-      sheetStyle={{ maxHeight: "92%" }}
-    >
-      <View style={styles.formInner}>
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {isEdit ? "Edit Address" : "Add Address"}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
-        </View>
-
-        <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+    <View style={styles.form}>
             <Text style={styles.label}>Label</Text>
             <TextInput
               style={styles.input}
@@ -182,7 +167,7 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
               </View>
             </View>
 
-            <Text style={styles.label}>Address Line 1 *</Text>
+            <Text style={styles.label}>Address Line 1<RequiredMark /></Text>
             <TextInput
               style={[styles.input, !line1 && styles.inputRequired]}
               value={line1}
@@ -307,23 +292,35 @@ export function AddressSheet({ open, onClose, customerId, address }: Props) {
               </View>
             )}
 
-            <Button
-              onPress={handleSave}
-              loading={isPending}
-              style={styles.submitBtn}
-            >
-              {isEdit ? "Save Changes" : "Add Address"}
-            </Button>
-
-            <View style={{ height: 40 }} />
-          </ScrollView>
-        </View>
-    </SheetModal>
+            <View style={styles.actions}>
+              <Button onPress={handleSave} loading={isPending} fullWidth={false}>
+                {isEdit ? "Save changes" : "Add address"}
+              </Button>
+              {/* Nothing to cancel back to when the form is the whole
+                  section — closing it would leave an empty heading. */}
+              {!!onCancel && (
+                <Button
+                  variant="ghost"
+                  onPress={onCancel}
+                  fullWidth={false}
+                  disabled={isPending}
+                >
+                  Cancel
+                </Button>
+              )}
+            </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  formInner: { maxHeight: "100%" },
+  form: { gap: 0 },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 16,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",

@@ -20,6 +20,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { StoreLocationRow } from "../../core/types/inventory.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
   open: boolean;
@@ -256,7 +257,7 @@ export function CreateTransferSheet({
           {/* From — selectable, not fixed. Stock moves out of retail
               locations as well as warehouses, and this used to be a
               read-only box showing whichever location sorted first. */}
-          <Text style={styles.label}>From Location *</Text>
+          <Text style={styles.label}>From Location<RequiredMark /></Text>
           <LocationPicker
             locations={fromLocationOptions}
             value={fromId}
@@ -272,7 +273,7 @@ export function CreateTransferSheet({
           />
 
           {/* To */}
-          <Text style={styles.label}>To Location *</Text>
+          <Text style={styles.label}>To Location<RequiredMark /></Text>
           <LocationPicker
             locations={toLocationOptions}
             value={toLocationId}

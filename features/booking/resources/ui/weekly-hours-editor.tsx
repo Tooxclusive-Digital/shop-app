@@ -1,7 +1,8 @@
-import { View, Text, Pressable, StyleSheet, TextInput, Alert } from "react-native";
+import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { useState, useEffect } from "react";
 import { useWeeklyHours, useSetWeeklyHours } from "../hooks/use-availability";
 import { Button } from "@/shared/ui/button";
+import { TimeField } from "@/shared/ui/time-field";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -61,6 +62,20 @@ export function WeeklyHoursEditor({ resourceId }: Props) {
 
   const handleSave = async () => {
     setError(null);
+
+    // Caught here rather than by the backend: "HH:mm" strings compare
+    // correctly as text, and an active day whose end is not after its
+    // start is the one mistake the picker can't prevent.
+    const invalid = days.find(
+      (d) => d.isActive && d.startTime >= d.endTime,
+    );
+    if (invalid) {
+      const message = `${DAY_LABELS[invalid.dayOfWeek]} ends before it starts.`;
+      setError(message);
+      Alert.alert("Check your hours", message);
+      return;
+    }
+
     // Inactive days still send their (placeholder) start/end times rather
     // than being omitted — the endpoint is a full-replace, and the type's
     // `isActive` is optional/advisory, so we keep every day's row present
@@ -106,25 +121,25 @@ export function WeeklyHoursEditor({ resourceId }: Props) {
           </Pressable>
 
           <View style={styles.timeRow}>
-            <TextInput
-              style={[styles.timeInput, !day.isActive && styles.timeInputDisabled]}
-              value={day.startTime}
-              onChangeText={(v) => updateDay(day.dayOfWeek, { startTime: v })}
-              placeholder="09:00"
-              placeholderTextColor={Colors.placeholder}
-              editable={day.isActive}
-              keyboardType="numeric"
-            />
+            <View style={styles.timeFieldWrap}>
+              <TimeField
+                value={day.startTime}
+                onChange={(v) => updateDay(day.dayOfWeek, { startTime: v })}
+                placeholder="Start time"
+                disabled={!day.isActive}
+                accessibilityLabel={`${DAY_LABELS[day.dayOfWeek]} start time`}
+              />
+            </View>
             <Text style={styles.timeSep}>–</Text>
-            <TextInput
-              style={[styles.timeInput, !day.isActive && styles.timeInputDisabled]}
-              value={day.endTime}
-              onChangeText={(v) => updateDay(day.dayOfWeek, { endTime: v })}
-              placeholder="18:00"
-              placeholderTextColor={Colors.placeholder}
-              editable={day.isActive}
-              keyboardType="numeric"
-            />
+            <View style={styles.timeFieldWrap}>
+              <TimeField
+                value={day.endTime}
+                onChange={(v) => updateDay(day.dayOfWeek, { endTime: v })}
+                placeholder="End time"
+                disabled={!day.isActive}
+                accessibilityLabel={`${DAY_LABELS[day.dayOfWeek]} end time`}
+              />
+            </View>
           </View>
         </View>
       ))}
@@ -182,19 +197,7 @@ const styles = StyleSheet.create({
   },
   toggleThumbOn: { alignSelf: "flex-end" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 8, flex: 1 },
-  timeInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 40,
-    fontSize: 14,
-    color: Colors.foreground,
-    backgroundColor: Colors.muted,
-    textAlign: "center",
-  },
-  timeInputDisabled: { opacity: 0.5 },
+  timeFieldWrap: { flex: 1 },
   timeSep: { fontSize: 13, color: Colors.placeholder },
   errorBox: {
     marginTop: 12,

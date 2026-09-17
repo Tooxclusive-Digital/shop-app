@@ -57,7 +57,12 @@ export function useCreateService() {
       const res = await axios.post("/api/booking/services", payload);
       return res.data?.data ?? res.data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["booking-services"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-services"] });
+      // Creating a service completes the services_added onboarding step on
+      // the backend, so the cached checklist is stale until it refetches.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 

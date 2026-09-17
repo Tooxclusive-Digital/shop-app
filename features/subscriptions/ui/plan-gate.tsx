@@ -106,7 +106,7 @@ export function PlanScreenGate({
         activeOpacity={0.7}
       >
         <Feather
-          name="chevron-left"
+          name="arrow-left"
           size={20}
           color={Colors.foregroundMuted}
         />

@@ -60,13 +60,6 @@ const INDUSTRY_OPTIONS = [
   { value: "other", label: "Other" },
 ] as const;
 
-const USE_CASE_OPTIONS = [
-  { value: "online-store", label: "Online store" },
-  { value: "catalog", label: "Catalog / showcase" },
-  { value: "booking", label: "Bookings" },
-  { value: "subscriptions", label: "Subscriptions" },
-] as const;
-
 const STEP_TITLES = [
   { title: "Set up your store", sub: "Choose a name and your store URL." },
   {
@@ -140,7 +133,6 @@ export default function SetupClient() {
         supportedCurrencies: [],
         companySize: undefined,
         industry: "",
-        useCase: undefined,
       },
       mode: "onSubmit",
     });
@@ -202,7 +194,6 @@ export default function SetupClient() {
         domains: [{ domain, isPrimary: true }],
         companySize: values.companySize,
         industry: values.industry?.trim() || undefined,
-        useCase: values.useCase,
         supportedCurrencies: values.supportedCurrencies,
       });
 
@@ -513,28 +504,6 @@ export default function SetupClient() {
                 )}
               />
             )}
-
-            <Controller
-              control={control}
-              name="useCase"
-              render={({ field: { onChange, value } }) => (
-                <View>
-                  <Text style={styles.label}>Primary use case</Text>
-                  <View style={styles.pillRow}>
-                    {USE_CASE_OPTIONS.map((opt) => (
-                      <Pill
-                        key={opt.value}
-                        label={opt.label}
-                        selected={value === opt.value}
-                        onPress={() =>
-                          onChange(value === opt.value ? undefined : opt.value)
-                        }
-                      />
-                    ))}
-                  </View>
-                </View>
-              )}
-            />
 
             {submitError && <FormError message={submitError} />}
 

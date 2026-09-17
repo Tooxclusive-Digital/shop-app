@@ -5,10 +5,21 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
+  ActivityIndicator,
   FlatList,
 } from "react-native";
 import { Toggle } from "@/shared/ui/toggle";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useContentWidth } from "@/shared/ui/content-container";
+import {
+  useGetPickupLocations,
+  useCreatePickupLocation,
+  useUpdatePickupLocation,
+} from "../hooks/use-pickup-locations";
 import { Feather } from "@expo/vector-icons";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
@@ -16,37 +27,99 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import type { PickupLocation } from "../types/pickup-location.type";
-import { useIsTablet } from "@/shared/hooks/use-is-tablet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
-  mode: "create" | "edit";
-  initialValues?: PickupLocation | null;
-  onSubmit: (values: any) => Promise<void>;
-  isSubmitting?: boolean;
+  /** Omit to create; pass an id to edit. */
+  pickupLocationId?: string;
 };
 
-export function PickupLocationSheet({
-  open,
-  onClose,
-  mode,
+/**
+ * Resolves the record before the form mounts.
+ *
+ * Also takes ownership of its own mutations: as a sheet it received an
+ * onSubmit from the list screen, which had to hold `mode` and `selected`
+ * state purely to decide what that callback did.
+ */
+export function PickupLocationFormScreen({ pickupLocationId }: Props) {
+  const isEdit = !!pickupLocationId;
+  const { data: pickupLocations = [], isLoading } = useGetPickupLocations();
+  const initialValues = useMemo(
+    () =>
+      isEdit
+        ? pickupLocations.find(
+            (l: PickupLocation) => l.id === pickupLocationId,
+          )
+        : undefined,
+    [pickupLocations, pickupLocationId, isEdit],
+  );
+
+  if (isEdit && !initialValues) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <WashHeader title="Pickup location" onBack={() => router.back()} />
+        <View style={styles.placeholder}>
+          {isLoading ? (
+            <ActivityIndicator color={Colors.primary} />
+          ) : (
+            <Text style={styles.placeholderText}>
+              That pickup location no longer exists.
+            </Text>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <PickupLocationForm
+      pickupLocationId={pickupLocationId}
+      initialValues={initialValues}
+    />
+  );
+}
+
+function PickupLocationForm({
+  pickupLocationId,
   initialValues,
-  onSubmit,
-  isSubmitting,
-}: Props) {
-  const isTablet = useIsTablet();
+}: {
+  pickupLocationId?: string;
+  initialValues?: PickupLocation;
+}) {
+  const contentWidth = useContentWidth();
+  const onClose = () => router.back();
+  const mode: "create" | "edit" = pickupLocationId ? "edit" : "create";
+  const createMut = useCreatePickupLocation();
+  const updateMut = useUpdatePickupLocation();
+  const isSubmitting = createMut.isPending || updateMut.isPending;
+
+  const onSubmit = async (values: any) => {
+    if (pickupLocationId) {
+      await updateMut.mutateAsync({ id: pickupLocationId, input: values });
+    } else {
+      await createMut.mutateAsync(values);
+    }
+  };
+
   const { activeStoreId } = useStoreScope();
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
-  const [name, setName] = useState("");
-  const [inventoryLocationId, setInventoryLocationId] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [instructions, setInstructions] = useState("");
-  const [address1, setAddress1] = useState("");
-  const [address2, setAddress2] = useState("");
-  const [state, setState] = useState("");
+  // Seeded from the record rather than synced in by an effect.
+  const [name, setName] = useState(initialValues?.name ?? "");
+  const [inventoryLocationId, setInventoryLocationId] = useState(
+    initialValues?.inventoryLocationId ?? "",
+  );
+  const [isActive, setIsActive] = useState(
+    initialValues ? Boolean(initialValues.isActive) : true,
+  );
+  const [instructions, setInstructions] = useState(
+    initialValues?.instructions ?? "",
+  );
+  const [address1, setAddress1] = useState(initialValues?.address1 ?? "");
+  const [address2, setAddress2] = useState(initialValues?.address2 ?? "");
+  const [state, setState] = useState(initialValues?.state ?? "");
   const [error, setError] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
 
@@ -62,27 +135,20 @@ export function PickupLocationSheet({
       });
   }, [locations]);
 
-  useEffect(() => {
-    if (!open) return;
-    if (mode === "edit" && initialValues) {
-      setName(initialValues.name ?? "");
-      setInventoryLocationId(initialValues.inventoryLocationId ?? "");
-      setIsActive(Boolean(initialValues.isActive));
-      setInstructions(initialValues.instructions ?? "");
-      setAddress1(initialValues.address1 ?? "");
-      setAddress2(initialValues.address2 ?? "");
-      setState(initialValues.state ?? "");
-    } else {
-      setName("");
-      setInventoryLocationId(locationOptions[0]?.locationId ?? "");
-      setIsActive(true);
-      setInstructions("");
-      setAddress1("");
-      setAddress2("");
-      setState("");
-    }
-    setError(null);
-  }, [open, mode, initialValues]);
+  // Default the picker to the first option once the list arrives. Unlike
+  // the effect this replaced, it seeds a single empty field from data
+  // that is still loading rather than syncing a whole record, and it
+  // never overwrites a choice the merchant has already made.
+  const [pickedDefault, setPickedDefault] = useState(false);
+  if (
+    !pickedDefault &&
+    !inventoryLocationId &&
+    locationOptions.length > 0 &&
+    mode === "create"
+  ) {
+    setPickedDefault(true);
+    setInventoryLocationId(locationOptions[0].locationId);
+  }
 
   const selectedLocation = locationOptions.find(
     (l: any) => l.locationId === inventoryLocationId,
@@ -123,81 +189,19 @@ export function PickupLocationSheet({
   };
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={() => {
-        if (locationPickerOpen) setLocationPickerOpen(false);
-        else onClose();
-      }}
-      keyboardAvoiding
-      padded={false}
-      sheetStyle={{ maxHeight: "92%" }}
-    >
-      {/* Location picker */}
-      {locationPickerOpen && (
-        <View style={styles.branchInner}>
-          <View style={styles.header}>
-            <Pressable
-              onPress={() => setLocationPickerOpen(false)}
-              hitSlop={8}
-              style={styles.backBtn}
-            >
-              <Feather name="arrow-left" size={20} color={Colors.foreground} />
-            </Pressable>
-            <Text style={styles.title}>Select Origin</Text>
-            <View style={{ width: 28 }} />
-          </View>
-          <FlatList
-            data={locationOptions}
-            keyExtractor={(l: any) => l.locationId}
-            renderItem={({ item: l }: any) => (
-              <Pressable
-                style={[
-                  styles.pickerRow,
-                  inventoryLocationId === l.locationId &&
-                    styles.pickerRowActive,
-                ]}
-                onPress={() => {
-                  setInventoryLocationId(l.locationId);
-                  setLocationPickerOpen(false);
-                }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.pickerRowText,
-                      inventoryLocationId === l.locationId &&
-                        styles.pickerRowTextActive,
-                    ]}
-                  >
-                    {l.name}
-                  </Text>
-                  <Text style={styles.pickerRowSub}>{l.type}</Text>
-                </View>
-                {inventoryLocationId === l.locationId && (
-                  <Feather name="check" size={18} color={Colors.primary} />
-                )}
-              </Pressable>
-            )}
-            ListFooterComponent={<View style={{ height: 40 }} />}
-          />
-        </View>
-      )}
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={
+            mode === "edit" ? "Edit Pickup Location" : "Add Pickup Location"
+          }
+          onBack={onClose}
+        />
 
-      {/* Main form */}
-      {!locationPickerOpen && (
-        <View style={styles.branchInner}>
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              {mode === "edit" ? "Edit Pickup Location" : "Add Pickup Location"}
-            </Text>
-            <Pressable onPress={onClose} hitSlop={8}>
-              <Feather name="x" size={22} color={Colors.placeholder} />
-            </Pressable>
-          </View>
 
           <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={styles.label}>Name *</Text>
+            <Text style={styles.label}>Name<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={name}
@@ -229,7 +233,7 @@ export function PickupLocationSheet({
 
             <Text style={styles.sectionTitle}>Pickup Address</Text>
 
-            <Text style={styles.label}>Address Line 1 *</Text>
+            <Text style={styles.label}>Address Line 1<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={address1}
@@ -249,7 +253,7 @@ export function PickupLocationSheet({
               autoCapitalize="sentences"
             />
 
-            <Text style={styles.label}>State *</Text>
+            <Text style={styles.label}>State<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={state}
@@ -302,13 +306,76 @@ export function PickupLocationSheet({
 
             <View style={{ height: 40 }} />
           </ScrollView>
-        </View>
-      )}
-    </SheetModal>
+      </View>
+
+      {/* An ordinary sheet now, rather than the form swapping its whole
+          body for a picker — a screen can put one modal over itself. */}
+      <SheetModal
+        visible={locationPickerOpen}
+        onClose={() => setLocationPickerOpen(false)}
+        padded={false}
+        sheetStyle={{ maxHeight: "70%" }}
+      >
+          <View style={styles.header}>
+            <Text style={styles.title}>Select Origin</Text>
+            <Pressable onPress={() => setLocationPickerOpen(false)} hitSlop={8}>
+              <Feather name="x" size={22} color={Colors.placeholder} />
+            </Pressable>
+          </View>
+          <FlatList
+            data={locationOptions}
+            keyExtractor={(l: any) => l.locationId}
+            renderItem={({ item: l }: any) => (
+              <Pressable
+                style={[
+                  styles.pickerRow,
+                  inventoryLocationId === l.locationId &&
+                    styles.pickerRowActive,
+                ]}
+                onPress={() => {
+                  setInventoryLocationId(l.locationId);
+                  setLocationPickerOpen(false);
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.pickerRowText,
+                      inventoryLocationId === l.locationId &&
+                        styles.pickerRowTextActive,
+                    ]}
+                  >
+                    {l.name}
+                  </Text>
+                  <Text style={styles.pickerRowSub}>{l.type}</Text>
+                </View>
+                {inventoryLocationId === l.locationId && (
+                  <Feather name="check" size={18} color={Colors.primary} />
+                )}
+              </Pressable>
+            )}
+            ListFooterComponent={<View style={{ height: 40 }} />}
+          />
+      </SheetModal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  placeholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
   branchInner: { maxHeight: "100%" },
   header: {
     flexDirection: "row",

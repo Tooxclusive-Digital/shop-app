@@ -1,9 +1,11 @@
-import { View, Text, Pressable, StyleSheet, TextInput } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import { SheetModal } from "@/shared/ui/sheet-modal";
+import { TimeField } from "@/shared/ui/time-field";
+import { useServices } from "@/features/booking/services/hooks/use-services";
 import {
   useDateOverrides,
   useCreateDateOverride,
@@ -45,6 +47,8 @@ export function DayDetailSheet({
   onViewEvent,
 }: Props) {
   const { data: overrides = [] } = useDateOverrides(resourceId);
+  const { data: services = [] } = useServices();
+  const serviceNames = new Map(services.map((svc) => [svc.id, svc.name]));
   const createOverride = useCreateDateOverride(resourceId ?? "");
   const deleteOverride = useDeleteDateOverride(resourceId ?? "");
   const [customHoursOpen, setCustomHoursOpen] = useState(false);
@@ -136,6 +140,11 @@ export function DayDetailSheet({
                 >
                   <View style={{ flex: 1 }}>
                     <Text style={styles.eventTitle}>{e.title}</Text>
+                    {!!e.serviceId && !!serviceNames.get(e.serviceId) && (
+                      <Text style={styles.eventService}>
+                        {serviceNames.get(e.serviceId)}
+                      </Text>
+                    )}
                     <Text style={styles.eventTime}>
                       {new Date(e.startAt).toLocaleTimeString(undefined, {
                         hour: "2-digit",
@@ -215,26 +224,22 @@ export function DayDetailSheet({
                 <View style={styles.hoursRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.hoursLabel}>From</Text>
-                    <TextInput
-                      style={styles.timeInput}
+                    <TimeField
                       value={startTime}
-                      onChangeText={setStartTime}
-                      placeholder="09:00"
-                      placeholderTextColor={Colors.placeholder}
-                      editable={!isSubmitting}
-                      keyboardType="numeric"
+                      onChange={setStartTime}
+                      placeholder="Start time"
+                      disabled={isSubmitting}
+                      accessibilityLabel="Custom hours start time"
                     />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.hoursLabel}>Until</Text>
-                    <TextInput
-                      style={styles.timeInput}
+                    <TimeField
                       value={endTime}
-                      onChangeText={setEndTime}
-                      placeholder="18:00"
-                      placeholderTextColor={Colors.placeholder}
-                      editable={!isSubmitting}
-                      keyboardType="numeric"
+                      onChange={setEndTime}
+                      placeholder="End time"
+                      disabled={isSubmitting}
+                      accessibilityLabel="Custom hours end time"
                     />
                   </View>
                   <Button
@@ -285,6 +290,7 @@ const styles = StyleSheet.create({
   },
   eventTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   eventTime: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 2 },
+  eventService: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 1 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   badgeText: { fontSize: 11, fontWeight: "600" },
   availabilityBox: {
@@ -301,14 +307,4 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   hoursLabel: { fontSize: 11, color: Colors.foregroundMuted, marginBottom: 4 },
-  timeInput: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 40,
-    fontSize: 14,
-    color: Colors.foreground,
-    backgroundColor: Colors.muted,
-  },
 });
