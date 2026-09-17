@@ -6,7 +6,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUpdateOrderCustomerShipping } from "../hooks/use-update-order-customer-shipping";
 import { Button } from "@/shared/ui/button";
@@ -30,6 +30,8 @@ export function EditCustomerSheet({
   initialCustomerId,
 }: Props) {
   const updateCustomerShipping = useUpdateOrderCustomerShipping();
+  // No reset effect: order-detail-screen mounts this only while open, so
+  // both this and the search box below are discarded on close.
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(
     initialCustomerId ?? "",
   );
@@ -40,12 +42,6 @@ export function EditCustomerSheet({
     setSearch,
   } = useCustomerSearch(open ? storeId : null);
 
-  useEffect(() => {
-    if (!open) {
-      setSearch("");
-      setSelectedCustomerId(initialCustomerId ?? "");
-    }
-  }, [open]);
 
   const handleSave = async () => {
     if (!selectedCustomerId) return;

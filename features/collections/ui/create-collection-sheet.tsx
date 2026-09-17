@@ -10,7 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
   useCreateCollection,
@@ -19,6 +19,7 @@ import {
 import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
   open: boolean;
@@ -33,6 +34,8 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
   const createCollection = useCreateCollection();
   const { data: collections = [] } = useGetCollections();
 
+  // No reset effect: edit-product-screen mounts this only while open, so
+  // closing discards the state and the next open starts blank.
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
@@ -40,15 +43,6 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
   const [parentPickerOpen, setParentPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setDescription("");
-      setParentId(null);
-      setIsActive(true);
-      setError(null);
-    }
-  }, [open]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -189,7 +183,7 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
             </View>
 
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Name *</Text>
+              <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
                 value={name}

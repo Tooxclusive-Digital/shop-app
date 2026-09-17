@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Modal,
   Pressable,
   StyleSheet,
   TextInput,
@@ -9,12 +8,23 @@ import {
   FlatList,
   Image,
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { SheetModal } from "@/shared/ui/sheet-modal";
+import { useContentWidth } from "@/shared/ui/content-container";
 import { Feather } from "@expo/vector-icons";
-import { useCreateService, useUpdateService } from "../hooks/use-services";
+import {
+  useCreateService,
+  useUpdateService,
+  useServices,
+} from "../hooks/use-services";
 import { useServiceCategories } from "@/features/booking/service-categories/hooks/use-service-categories";
 import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { useServiceImageUpload } from "../hooks/use-service-image-upload";
@@ -24,12 +34,11 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { Service, ServicePricingType } from "../types/service.type";
 import type { MediaFile } from "@/features/media/types/media.type";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
-  /** Pass to edit an existing service; omit to create a new one. */
-  service?: Service;
+  /** Omit to create; pass an id to edit. */
+  serviceId?: string;
 };
 
 const PRICING_TYPES: { value: ServicePricingType; label: string }[] = [
@@ -39,69 +48,109 @@ const PRICING_TYPES: { value: ServicePricingType; label: string }[] = [
   { value: "custom", label: "Custom" },
 ];
 
-export function ServiceFormSheet({ open, onClose, service }: Props) {
-  const isEdit = !!service;
+/**
+ * Resolves the record before the form mounts.
+ *
+ * The form used to sync twenty-one pieces of state from `service` inside
+ * an effect, which is the repo's set-state-in-effect rule and also how a
+ * late-arriving fetch could overwrite something already typed. Splitting
+ * it this way lets the form initialise straight from the record.
+ */
+export function ServiceFormScreen({ serviceId }: Props) {
+  const isEdit = !!serviceId;
+  const { data: services = [], isLoading } = useServices();
+  const service = useMemo(
+    () => (isEdit ? services.find((s) => s.id === serviceId) : undefined),
+    [services, serviceId, isEdit],
+  );
+
+  if (isEdit && !service) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <WashHeader title="Service" onBack={() => router.back()} />
+        <View style={styles.placeholder}>
+          {isLoading ? (
+            <ActivityIndicator color={Colors.primary} />
+          ) : (
+            <Text style={styles.placeholderText}>
+              That service no longer exists.
+            </Text>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return <ServiceForm serviceId={serviceId} service={service} />;
+}
+
+function ServiceForm({
+  serviceId,
+  service,
+}: {
+  serviceId?: string;
+  service?: Service;
+}) {
+  const isEdit = !!serviceId;
+  const contentWidth = useContentWidth();
+  const onClose = () => router.back();
   const { activeStoreId } = useStoreScope();
   const createService = useCreateService();
-  const updateService = useUpdateService(service?.id ?? "");
+  const updateService = useUpdateService(serviceId ?? "");
   const { data: categories = [] } = useServiceCategories();
   const { resolveFromPicker, resolving: imageResolving } =
     useServiceImageUpload();
 
-  const [imageId, setImageId] = useState<string | null>(null);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  // Straight from the record rather than synced into state by an effect —
+  // the screen only mounts once it is loaded, so there is nothing to sync
+  // later and nothing that can overwrite what a merchant has typed.
+  const [imageId, setImageId] = useState<string | null>(
+    service?.imageId ?? null,
+  );
+  const [imageUrl, setImageUrl] = useState<string | null>(
+    service?.imageUrl ?? null,
+  );
   const [imagePickerOpen, setImagePickerOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [name, setName] = useState(service?.name ?? "");
+  const [description, setDescription] = useState(service?.description ?? "");
+  const [categoryId, setCategoryId] = useState<string | null>(
+    service?.categoryId ?? null,
+  );
   const [categoryPickerOpen, setCategoryPickerOpen] = useState(false);
-  const [pricingType, setPricingType] = useState<ServicePricingType>("flat");
-  const [price, setPrice] = useState("");
-  const [priceSuffix, setPriceSuffix] = useState("");
-  const [depositPercent, setDepositPercent] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState("60");
-  const [bufferBeforeMinutes, setBufferBeforeMinutes] = useState("0");
-  const [bufferAfterMinutes, setBufferAfterMinutes] = useState("0");
-  const [minLeadTimeHours, setMinLeadTimeHours] = useState("");
-  const [maxAdvanceDays, setMaxAdvanceDays] = useState("");
-  const [maxPartySize, setMaxPartySize] = useState("1");
-  const [isActive, setIsActive] = useState(true);
-  const [isBookableOnline, setIsBookableOnline] = useState(true);
+  const [pricingType, setPricingType] = useState<ServicePricingType>(
+    service?.pricingType ?? "flat",
+  );
+  const [price, setPrice] = useState(
+    service?.priceMinor != null ? (service.priceMinor / 100).toFixed(2) : "",
+  );
+  const [priceSuffix, setPriceSuffix] = useState(service?.priceSuffix ?? "");
+  const [depositPercent, setDepositPercent] = useState(
+    service?.depositPercent != null ? String(service.depositPercent) : "",
+  );
+  const [durationMinutes, setDurationMinutes] = useState(
+    service?.durationMinutes != null ? String(service.durationMinutes) : "60",
+  );
+  const [bufferBeforeMinutes, setBufferBeforeMinutes] = useState(
+    String(service?.bufferBeforeMinutes ?? 0),
+  );
+  const [bufferAfterMinutes, setBufferAfterMinutes] = useState(
+    String(service?.bufferAfterMinutes ?? 0),
+  );
+  const [minLeadTimeHours, setMinLeadTimeHours] = useState(
+    service?.minLeadTimeHours != null ? String(service.minLeadTimeHours) : "",
+  );
+  const [maxAdvanceDays, setMaxAdvanceDays] = useState(
+    service?.maxAdvanceDays != null ? String(service.maxAdvanceDays) : "",
+  );
+  const [maxPartySize, setMaxPartySize] = useState(
+    service?.maxPartySize != null ? String(service.maxPartySize) : "1",
+  );
+  const [isActive, setIsActive] = useState(service?.isActive ?? true);
+  const [isBookableOnline, setIsBookableOnline] = useState(
+    service?.isBookableOnline ?? true,
+  );
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setImageId(service?.imageId ?? null);
-    setImageUrl(service?.imageUrl ?? null);
-    setName(service?.name ?? "");
-    setDescription(service?.description ?? "");
-    setCategoryId(service?.categoryId ?? null);
-    setPricingType(service?.pricingType ?? "flat");
-    setPrice(
-      service?.priceMinor != null ? (service.priceMinor / 100).toFixed(2) : "",
-    );
-    setPriceSuffix(service?.priceSuffix ?? "");
-    setDepositPercent(
-      service?.depositPercent != null ? String(service.depositPercent) : "",
-    );
-    setDurationMinutes(
-      service?.durationMinutes != null ? String(service.durationMinutes) : "60",
-    );
-    setBufferBeforeMinutes(String(service?.bufferBeforeMinutes ?? 0));
-    setBufferAfterMinutes(String(service?.bufferAfterMinutes ?? 0));
-    setMinLeadTimeHours(
-      service?.minLeadTimeHours != null ? String(service.minLeadTimeHours) : "",
-    );
-    setMaxAdvanceDays(
-      service?.maxAdvanceDays != null ? String(service.maxAdvanceDays) : "",
-    );
-    setMaxPartySize(
-      service?.maxPartySize != null ? String(service.maxPartySize) : "1",
-    );
-    setIsActive(service?.isActive ?? true);
-    setIsBookableOnline(service?.isBookableOnline ?? true);
-    setError(null);
-  }, [open, service]);
 
   const selectedCategory = categories.find((c) => c.id === categoryId);
 
@@ -185,152 +234,103 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
   const isPending = isEdit ? updateService.isPending : createService.isPending;
 
   return (
-    <Modal
-      visible={open}
-      transparent
-      animationType="slide"
-      onRequestClose={() => {
-        if (categoryPickerOpen) setCategoryPickerOpen(false);
-        else onClose();
-      }}
-    >
-      <Pressable
-        style={styles.backdrop}
-        onPress={() => {
-          if (categoryPickerOpen) setCategoryPickerOpen(false);
-          else onClose();
-        }}
-      />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        style={styles.sheet}
-      >
-        {categoryPickerOpen ? (
-          <View style={styles.pickerSheet}>
-            <View style={styles.handle} />
-            <View style={styles.header}>
-              <Pressable
-                onPress={() => setCategoryPickerOpen(false)}
-                hitSlop={8}
-                style={styles.backBtn}
-              >
-                <Feather name="arrow-left" size={20} color={Colors.foreground} />
-              </Pressable>
-              <Text style={styles.title}>Category</Text>
-              <View style={{ width: 28 }} />
-            </View>
-            <FlatList
-              data={categories}
-              keyExtractor={(c) => c.id}
-              ListHeaderComponent={
-                <Pressable
-                  style={[
-                    styles.pickerRow,
-                    !categoryId && styles.pickerRowActive,
-                  ]}
-                  onPress={() => {
-                    setCategoryId(null);
-                    setCategoryPickerOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.pickerRowText,
-                      !categoryId && styles.pickerRowTextActive,
-                    ]}
-                  >
-                    No category
-                  </Text>
-                  {!categoryId && (
-                    <Feather name="check" size={18} color={Colors.primary} />
-                  )}
-                </Pressable>
-              }
-              renderItem={({ item }) => (
-                <Pressable
-                  style={[
-                    styles.pickerRow,
-                    categoryId === item.id && styles.pickerRowActive,
-                  ]}
-                  onPress={() => {
-                    setCategoryId(item.id);
-                    setCategoryPickerOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.pickerRowText,
-                      categoryId === item.id && styles.pickerRowTextActive,
-                    ]}
-                  >
-                    {item.name}
-                  </Text>
-                  {categoryId === item.id && (
-                    <Feather name="check" size={18} color={Colors.primary} />
-                  )}
-                </Pressable>
-              )}
-              ListFooterComponent={<View style={{ height: 40 }} />}
-            />
-          </View>
-        ) : (
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-            <View style={styles.header}>
-              <Text style={styles.title}>
-                {isEdit ? "Edit Service" : "New Service"}
-              </Text>
-              <Pressable onPress={onClose} hitSlop={8}>
-                <Feather name="x" size={22} color={Colors.placeholder} />
-              </Pressable>
-            </View>
-
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={isEdit ? "Edit Service" : "New Service"}
+          onBack={onClose}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.flex}
+        >
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+              {/* Dashed upload box with Change/Remove, matching blog
+                  covers and collections — this used to be a small grey
+                  button with an unconfirmed ✕ overlay, the only image
+                  field in the app presented that way. */}
               <Text style={styles.label}>Featured Image</Text>
               {imageUrl ? (
-                <View style={styles.imagePreviewWrap}>
-                  <Image source={{ uri: imageUrl }} style={styles.imagePreview} />
-                  {imageResolving && (
-                    <View style={styles.imageOverlay}>
-                      <ActivityIndicator size="small" color="#fff" />
-                    </View>
-                  )}
-                  <Pressable
-                    style={styles.imageRemoveBtn}
-                    onPress={() => {
-                      setImageId(null);
-                      setImageUrl(null);
-                    }}
-                    hitSlop={8}
-                  >
-                    <Feather name="x" size={14} color="#fff" />
-                  </Pressable>
+                <View style={styles.imageFilled}>
+                  <View style={styles.imagePreviewWrap}>
+                    <Image
+                      source={{ uri: imageUrl }}
+                      style={styles.imagePreview}
+                    />
+                    {imageResolving && (
+                      <View style={styles.imageOverlay}>
+                        <ActivityIndicator size="small" color="#fff" />
+                      </View>
+                    )}
+                  </View>
+                  <View style={styles.imageActions}>
+                    <Pressable
+                      style={styles.imageActionBtn}
+                      onPress={() => setImagePickerOpen(true)}
+                      disabled={imageResolving}
+                    >
+                      <Feather name="camera" size={16} color={Colors.primary} />
+                      <Text style={styles.imageActionText}>Change</Text>
+                    </Pressable>
+                    <Pressable
+                      style={[
+                        styles.imageActionBtn,
+                        styles.imageActionBtnDestructive,
+                      ]}
+                      onPress={() =>
+                        Alert.alert(
+                          "Remove image",
+                          "Are you sure you want to remove this image?",
+                          [
+                            { text: "Cancel", style: "cancel" },
+                            {
+                              text: "Remove",
+                              style: "destructive",
+                              onPress: () => {
+                                setImageId(null);
+                                setImageUrl(null);
+                              },
+                            },
+                          ],
+                        )
+                      }
+                      disabled={imageResolving}
+                    >
+                      <Feather name="trash-2" size={16} color={Colors.error} />
+                      <Text
+                        style={[styles.imageActionText, { color: Colors.error }]}
+                      >
+                        Remove
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
               ) : (
                 <Pressable
-                  style={styles.imagePickBtn}
+                  style={[
+                    styles.uploadBox,
+                    imageResolving && styles.uploadBoxDisabled,
+                  ]}
                   onPress={() => setImagePickerOpen(true)}
                   disabled={imageResolving}
                 >
                   {imageResolving ? (
-                    <ActivityIndicator size="small" color={Colors.placeholder} />
+                    <>
+                      <ActivityIndicator color={Colors.primary} />
+                      <Text style={styles.uploadHint}>Loading…</Text>
+                    </>
                   ) : (
                     <>
-                      <Feather name="image" size={20} color={Colors.placeholder} />
-                      <Text style={styles.imagePickText}>Choose image</Text>
+                      <View style={styles.uploadIcon}>
+                        <Feather name="image" size={24} color={Colors.primary} />
+                      </View>
+                      <Text style={styles.uploadTitle}>Add service image</Text>
+                      <Text style={styles.uploadHint}>
+                        Tap to choose from your photo library
+                      </Text>
                     </>
                   )}
-                </Pressable>
-              )}
-              {imageUrl && (
-                <Pressable
-                  onPress={() => setImagePickerOpen(true)}
-                  disabled={imageResolving}
-                  style={styles.imageReplaceBtn}
-                >
-                  <Text style={styles.imageReplaceText}>
-                    {imageResolving ? "Loading…" : "Replace image"}
-                  </Text>
                 </Pressable>
               )}
 
@@ -341,7 +341,7 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
                 title="Service image"
               />
 
-              <Text style={styles.label}>Name *</Text>
+              <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
                 value={name}
@@ -438,7 +438,7 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
                 keyboardType="number-pad"
               />
 
-              <Text style={styles.label}>Duration (minutes) *</Text>
+              <Text style={styles.label}>Duration (minutes)<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
                 value={durationMinutes}
@@ -585,14 +585,107 @@ export function ServiceFormSheet({ open, onClose, service }: Props) {
 
               <View style={{ height: 40 }} />
             </ScrollView>
-          </View>
-        )}
-      </KeyboardAvoidingView>
-    </Modal>
+        </KeyboardAvoidingView>
+      </View>
+
+      {/* An ordinary sheet now, rather than the form swapping its whole
+          body for a picker — a screen can put one modal over itself
+          without the stacking that pattern was avoiding. */}
+      <SheetModal
+        visible={categoryPickerOpen}
+        onClose={() => setCategoryPickerOpen(false)}
+        padded={false}
+        sheetStyle={{ maxHeight: "70%" }}
+      >
+        <View style={styles.pickerHeader}>
+          <Text style={styles.pickerTitle}>Category</Text>
+          <Pressable onPress={() => setCategoryPickerOpen(false)} hitSlop={8}>
+            <Feather name="x" size={22} color={Colors.placeholder} />
+          </Pressable>
+        </View>
+<FlatList
+              data={categories}
+              keyExtractor={(c) => c.id}
+              ListHeaderComponent={
+                <Pressable
+                  style={[
+                    styles.pickerRow,
+                    !categoryId && styles.pickerRowActive,
+                  ]}
+                  onPress={() => {
+                    setCategoryId(null);
+                    setCategoryPickerOpen(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pickerRowText,
+                      !categoryId && styles.pickerRowTextActive,
+                    ]}
+                  >
+                    No category
+                  </Text>
+                  {!categoryId && (
+                    <Feather name="check" size={18} color={Colors.primary} />
+                  )}
+                </Pressable>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  style={[
+                    styles.pickerRow,
+                    categoryId === item.id && styles.pickerRowActive,
+                  ]}
+                  onPress={() => {
+                    setCategoryId(item.id);
+                    setCategoryPickerOpen(false);
+                  }}
+                >
+                  <Text
+                    style={[
+                      styles.pickerRowText,
+                      categoryId === item.id && styles.pickerRowTextActive,
+                    ]}
+                  >
+                    {item.name}
+                  </Text>
+                  {categoryId === item.id && (
+                    <Feather name="check" size={18} color={Colors.primary} />
+                  )}
+                </Pressable>
+              )}
+              ListFooterComponent={<View style={{ height: 40 }} />}
+            />
+      </SheetModal>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  flex: { flex: 1 },
+  placeholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
+  pickerHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 12,
+  },
+  pickerTitle: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,
@@ -644,18 +737,48 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   inputMultiline: { height: 80, paddingTop: 12, textAlignVertical: "top" },
-  imagePickBtn: {
-    height: 140,
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderColor: Colors.border,
-    borderRadius: 12,
+  // Mirrors blog-cover-image / collection-image-upload so every image
+  // field in the app reads the same.
+  imageFilled: { gap: 10 },
+  imageActions: { flexDirection: "row", gap: 10 },
+  imageActionBtn: {
+    flex: 1,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.primaryLight,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  imageActionBtnDestructive: {
+    backgroundColor: Colors.errorLight,
+    borderColor: Colors.error,
+  },
+  imageActionText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  uploadBox: {
+    borderWidth: 2,
+    borderColor: Colors.border,
+    borderStyle: "dashed",
+    borderRadius: 12,
+    paddingVertical: 32,
+    alignItems: "center",
+    gap: 8,
     backgroundColor: Colors.muted,
   },
-  imagePickText: { fontSize: 12, color: Colors.placeholder },
+  uploadBoxDisabled: { opacity: 0.6 },
+  uploadIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  uploadTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  uploadHint: { fontSize: 12, color: Colors.placeholder, textAlign: "center" },
   imagePreviewWrap: {
     height: 140,
     borderRadius: 12,
@@ -670,19 +793,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  imageRemoveBtn: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  imageReplaceBtn: { alignSelf: "flex-start", marginTop: 8 },
-  imageReplaceText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   selectBtn: {
     flexDirection: "row",
     alignItems: "center",

@@ -2,12 +2,11 @@ import {
   View,
   Text,
   Pressable,
-  Modal,
   ScrollView,
   StyleSheet,
   Image,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { router } from "expo-router";
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
@@ -200,23 +199,18 @@ export function CreateManualOrderSheet({
     },
   });
 
-  useEffect(() => {
-    if (locations.length > 0 && !locationSet) {
-      setLocationId(locations[0].locationId);
-      setLocationSet(true);
-    }
-  }, [locations, locationSet]);
-
-  useEffect(() => {
-    if (!open) {
-      setLocationId(null);
-      setLocationSet(false);
-      setChannel("manual");
-      setFulfillmentModel("stock_first");
-      setSkipDraft(false);
-      setError(null);
-    }
-  }, [open]);
+  // Default to the first location once the list arrives. A render-time
+  // set rather than an effect: it seeds one empty field from data that is
+  // still loading, and the guard means it can never overwrite a choice
+  // the merchant has already made.
+  //
+  // The reset-on-close effect this replaces is gone too — orders-screen
+  // only mounts this while it is open, so React discards the state and
+  // the next open starts clean.
+  if (!locationSet && !locationId && locations.length > 0) {
+    setLocationSet(true);
+    setLocationId(locations[0].locationId);
+  }
 
   const handleCreate = async () => {
     if (!locationId) {

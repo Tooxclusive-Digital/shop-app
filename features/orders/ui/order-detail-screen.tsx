@@ -484,12 +484,14 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currentLocationId={order.originInventoryLocationId}
                 currentLocationName={order.originLocationName}
               />
-              <EditCustomerSheet
-                open={editCustomerOpen}
-                onClose={() => setEditCustomerOpen(false)}
-                orderId={order.id}
-                storeId={order.storeId ?? null}
-              />
+              {editCustomerOpen && (
+                <EditCustomerSheet
+                  open
+                  onClose={() => setEditCustomerOpen(false)}
+                  orderId={order.id}
+                  storeId={order.storeId ?? null}
+                />
+              )}
               <RecordPaymentSheet
                 open={recordPaymentOpen}
                 onClose={() => setRecordPaymentOpen(false)}

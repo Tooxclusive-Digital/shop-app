@@ -275,11 +275,14 @@ export function ServiceCategoriesScreen() {
             />
           )}
 
-          <CreateCategorySheet
-            open={sheetOpen}
-            onClose={() => setSheetOpen(false)}
-            category={editingCategory}
-          />
+          {sheetOpen && (
+            <CreateCategorySheet
+              key={editingCategory?.id ?? "new"}
+              open
+              onClose={() => setSheetOpen(false)}
+              category={editingCategory}
+            />
+          )}
         </View>
       </View>
     </SafeAreaView>

@@ -33,10 +33,29 @@ export type CustomerAddress = {
   companyName: string | null;
 };
 
+/** The customer's email, whichever field carried it back. */
+export function customerEmail(c: {
+  billingEmail?: string | null;
+  loginEmail?: string | null;
+  email?: string | null;
+}) {
+  return c.loginEmail ?? c.billingEmail ?? c.email ?? "";
+}
+
 export type CustomerDetail = {
   id: string;
   entityType?: "customer" | "subscriber";
-  email: string;
+  /**
+   * The detail endpoint returns no plain `email` — it selects
+   * `billingEmail` (a copy of what was typed at creation) and
+   * `loginEmail` (the credentials row). Both start identical, since
+   * adminCreateCustomer writes the same address to each.
+   *
+   * Use `customerEmail()` rather than reading these directly: a merchant
+   * entered one address and expects to see one.
+   */
+  billingEmail?: string | null;
+  loginEmail?: string | null;
   firstName: string | null;
   lastName: string | null;
   phone: string | null;

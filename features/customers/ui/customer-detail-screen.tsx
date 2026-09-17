@@ -15,14 +15,16 @@ import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
-import { EditCustomerDetailsSheet } from "./edit-customer-details-sheet";
+import { CustomerDetailsForm } from "./customer-details-form";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
-import { CustomerAddress } from "../types/admin-customer.type";
-import { AddressSheet } from "./address-sheet";
+import {
+  customerEmail,
+  type CustomerAddress,
+} from "../types/admin-customer.type";
+import { AddressForm } from "./address-form";
 import { format } from "date-fns";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
-import { CustomerActionsMenuSheet } from "./customer-actions-menu-sheet";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -40,11 +42,15 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
     isLoading,
     refetch,
   } = useGetCustomerDetail(customerId);
-  const [editOpen, setEditOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
-  const [addressSheetOpen, setAddressSheetOpen] = useState(false);
-  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  // The simple case is one address or none — and there the form IS the
+  // section: prefilled when there is something to change, blank when
+  // there is not. Only a customer with several needs a read view to pick
+  // from first. Mirrors admin's CustomerAddressesCard.
+  const addressCount = customer?.addresses?.length ?? 0;
+  const simpleAddresses = addressCount <= 1;
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
   const [editingAddress, setEditingAddress] = useState<CustomerAddress | null>(
     null,
   );
@@ -56,21 +62,15 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
   const fullName = customer
     ? [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "—"
     : "—";
+  // The detail endpoint returns billingEmail/loginEmail, never a plain
+  // `email` — reading customer.email gave undefined everywhere.
+  const email = customer ? customerEmail(customer) : "";
   const headerTitle = customer
     ? fullName !== "—"
       ? fullName
-      : customer.email
+      : email
     : "";
   const isSubscriber = customer?.entityType === "subscriber";
-
-  const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
-  if (canUpdate) {
-    moreMenuItems.push({
-      label: "Edit Details",
-      icon: "edit-2",
-      onPress: () => setEditOpen(true),
-    });
-  }
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -80,21 +80,6 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
         <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
           title={headerTitle}
-          right={
-            customer && !isSubscriber ? (
-              <Pressable
-                hitSlop={8}
-                style={styles.roundBackBtn}
-                onPress={() => setMoreMenuOpen(true)}
-              >
-                <Feather
-                  name="more-horizontal"
-                  size={20}
-                  color={Colors.foreground}
-                />
-              </Pressable>
-            ) : undefined
-          }
         />
 
         {isLoading ? (
@@ -133,55 +118,26 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                 <Text style={styles.avatarText}>
                   {(
                     customer.firstName?.[0] ??
-                    customer.email?.[0] ??
+                    email?.[0] ??
                     "?"
                   ).toUpperCase()}
                 </Text>
               </View>
               <Text style={styles.profileName}>{fullName}</Text>
-              <Text style={styles.profileEmail}>{customer.email}</Text>
-              <View
-                style={[
-                  styles.statusBadge,
-                  {
-                    backgroundColor:
-                      customer.isActive !== false
-                        ? Colors.paidBg
-                        : Colors.cancelledBg,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusText,
-                    {
-                      color:
-                        customer.isActive !== false
-                          ? Colors.paidText
-                          : Colors.cancelledText,
-                    },
-                  ]}
-                >
-                  {customer.isActive !== false ? "Active" : "Inactive"}
-                </Text>
-              </View>
+              <Text style={styles.profileEmail}>{email}</Text>
             </View>
 
             {/* Details card */}
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Details</Text>
-              <InfoRow label="Email" value={customer.email} />
-              <View style={styles.divider} />
-              <InfoRow label="Phone" value={customer.phone ?? "—"} />
+              {/* Email and Created stay read-only — neither is editable
+                  here. Everything that is, is a field rather than a row
+                  with an Edit button hidden in a menu above it. */}
+              <InfoRow label="Email" value={email} />
               <View style={styles.divider} />
               <InfoRow
                 label="Company"
                 value={customer.addresses?.[0]?.companyName ?? "—"}
-              />
-              <View style={styles.divider} />
-              <InfoRow
-                label="Marketing"
-                value={customer.marketingOptIn ? "Opted in" : "No"}
               />
               <View style={styles.divider} />
               <InfoRow
@@ -192,6 +148,15 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                     : "—"
                 }
               />
+
+              {!isSubscriber && canUpdate && (
+                <View style={styles.detailsFormWrap}>
+                  <CustomerDetailsForm
+                    key={customer.id}
+                    customer={customer}
+                  />
+                </View>
+              )}
             </View>
 
             {/* Addresses */}
@@ -200,12 +165,12 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                 <Text style={styles.cardTitle}>
                   Addresses ({customer.addresses?.length ?? 0})
                 </Text>
-                {!isSubscriber && canUpdate && (
+                {!isSubscriber && canUpdate && !simpleAddresses && (
                   <Pressable
                     style={styles.addBtn}
                     onPress={() => {
                       setEditingAddress(null);
-                      setAddressSheetOpen(true);
+                      setAddressFormOpen(true);
                     }}
                   >
                     <Feather name="plus" size={16} color={Colors.primary} />
@@ -214,13 +179,18 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                 )}
               </View>
 
-              {(customer.addresses?.length ?? 0) === 0 ? (
+              {/* The read view is only for choosing between several. With
+                  one address the form below already shows every field, so
+                  listing it above would print the same thing twice. */}
+              {addressCount === 0 ? (
                 <Text style={styles.emptyText}>
                   {isSubscriber
                     ? "Subscribers don't have addresses on file."
-                    : "No addresses yet."}
+                    : !canUpdate
+                      ? "No addresses yet."
+                      : ""}
                 </Text>
-              ) : (
+              ) : simpleAddresses && !isSubscriber && canUpdate ? null : (
                 customer.addresses?.map((addr, i) => (
                   <Pressable
                     key={addr.id}
@@ -232,7 +202,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                     disabled={isSubscriber || !canUpdate}
                     onPress={() => {
                       setEditingAddress(addr);
-                      setAddressSheetOpen(true);
+                      setAddressFormOpen(true);
                     }}
                   >
                     <View style={styles.addressHeader}>
@@ -293,6 +263,40 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                   </Pressable>
                 ))
               )}
+
+              {/* The form itself, inline. Open by default when there is
+                  nothing to pick from, so the common one-address case is
+                  a single screen rather than a list you must tap into.
+                  Keyed on the address so switching which one is being
+                  edited remounts it and re-seeds every field. */}
+              {!isSubscriber &&
+                canUpdate &&
+                (simpleAddresses || addressFormOpen) && (
+                  <View style={styles.addressFormWrap}>
+                    <AddressForm
+                      key={editingAddress?.id ?? "new"}
+                      customerId={customerId}
+                      address={
+                        editingAddress ??
+                        (simpleAddresses
+                          ? (customer.addresses?.[0] ?? null)
+                          : null)
+                      }
+                      onSaved={() => {
+                        setAddressFormOpen(false);
+                        setEditingAddress(null);
+                      }}
+                      onCancel={
+                        simpleAddresses
+                          ? undefined
+                          : () => {
+                              setAddressFormOpen(false);
+                              setEditingAddress(null);
+                            }
+                      }
+                    />
+                  </View>
+                )}
             </View>
 
             <View style={{ height: 40 }} />
@@ -301,28 +305,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
 
         {customer && (
           <>
-            <CustomerActionsMenuSheet
-              open={moreMenuOpen}
-              onClose={() => setMoreMenuOpen(false)}
-              title={fullName !== "—" ? fullName : customer.email}
-              items={moreMenuItems}
-            />
 
-            <EditCustomerDetailsSheet
-              open={editOpen}
-              onClose={() => setEditOpen(false)}
-              customer={customer}
-            />
-
-            <AddressSheet
-              open={addressSheetOpen}
-              onClose={() => {
-                setAddressSheetOpen(false);
-                setEditingAddress(null);
-              }}
-              customerId={customerId}
-              address={editingAddress}
-            />
           </>
         )}
       </View>
@@ -382,8 +365,6 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 24, fontWeight: "600", color: Colors.primary },
   profileName: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
   profileEmail: { fontSize: 13, color: Colors.placeholder },
-  statusBadge: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: 20 },
-  statusText: { fontSize: 12, fontWeight: "600" },
   card: {
     backgroundColor: Colors.card,
     borderRadius: 8,
@@ -413,6 +394,18 @@ const styles = StyleSheet.create({
   },
   divider: { height: 1, backgroundColor: Colors.borderFaint },
   addressBlock: { paddingVertical: 10, gap: 3 },
+  detailsFormWrap: {
+    marginTop: 12,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
+  addressFormWrap: {
+    marginTop: 12,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
   addressBorder: {
     borderBottomWidth: 1,
     borderBottomColor: Colors.borderFaint,

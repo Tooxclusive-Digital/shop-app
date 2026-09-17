@@ -8,7 +8,8 @@ import {
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useCallback } from "react";
+import { router } from "expo-router";
+import { useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -19,7 +20,6 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useGetLocations, useDeleteLocation } from "../hooks/use-locations";
-import { LocationSheet } from "./location-sheet";
 import { InventoryLocation } from "../types/location.type";
 import { EmptyState } from "@/shared/ui/empty-state";
 import DogJumpIllustration from "@/assets/illustrations/dog-jump.svg";
@@ -116,21 +116,15 @@ export function LocationsScreen() {
   } = useGetLocations();
   const deleteMutation = useDeleteLocation();
 
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [selected, setSelected] = useState<InventoryLocation | null>(null);
 
   const { permissions } = useAuthPermissions();
   const { canCreateLocation, canUpdateLocation, canDeleteLocation } =
     useInventoryPermissions(permissions);
 
-  const openCreate = () => {
-    setSelected(null);
-    setSheetOpen(true);
-  };
-  const openEdit = (loc: InventoryLocation) => {
-    setSelected(loc);
-    setSheetOpen(true);
-  };
+  const openCreate = () =>
+    router.push("/(screens)/settings/locations/new" as never);
+  const openEdit = (loc: InventoryLocation) =>
+    router.push(`/(screens)/settings/locations/${loc.id}` as never);
 
   const handleDelete = (loc: InventoryLocation) => {
     Alert.alert(
@@ -216,11 +210,6 @@ export function LocationsScreen() {
         />
       )}
 
-      <LocationSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        location={selected}
-      />
       </View>
     </SafeAreaView>
   );

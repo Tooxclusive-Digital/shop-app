@@ -9,7 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
   useCreateServiceAddon,
@@ -20,6 +20,7 @@ import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { ServiceAddon } from "../types/service-addon.type";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
   open: boolean;
@@ -34,25 +35,20 @@ export function ServiceAddonFormSheet({ open, onClose, addon }: Props) {
   const updateAddon = useUpdateServiceAddon(addon?.id ?? "");
   const isEdit = Boolean(addon);
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [sortOrder, setSortOrder] = useState("");
-  const [isActive, setIsActive] = useState(true);
+  // Seeded from the record rather than synced in by an effect — the
+  // caller mounts this per record, so there is nothing to sync later and
+  // nothing that can land on top of what a merchant has typed.
+  const [name, setName] = useState(addon?.name ?? "");
+  const [description, setDescription] = useState(addon?.description ?? "");
+  const [price, setPrice] = useState(
+    addon ? (addon.priceMinor / 100).toString() : "",
+  );
+  const [sortOrder, setSortOrder] = useState(
+    addon?.sortOrder != null ? String(addon.sortOrder) : "",
+  );
+  const [isActive, setIsActive] = useState(addon?.isActive ?? true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setName(addon?.name ?? "");
-      setDescription(addon?.description ?? "");
-      setPrice(
-        addon ? (addon.priceMinor / 100).toString() : "",
-      );
-      setSortOrder(addon?.sortOrder != null ? String(addon.sortOrder) : "");
-      setIsActive(addon?.isActive ?? true);
-      setError(null);
-    }
-  }, [open, addon]);
 
   const handleSave = async () => {
     if (!name.trim()) {
@@ -116,7 +112,7 @@ export function ServiceAddonFormSheet({ open, onClose, addon }: Props) {
           </View>
 
           <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            <Text style={styles.label}>Name *</Text>
+            <Text style={styles.label}>Name<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={name}

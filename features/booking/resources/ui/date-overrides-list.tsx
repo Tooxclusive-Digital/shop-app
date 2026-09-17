@@ -1,4 +1,6 @@
 import { View, Text, Pressable, StyleSheet, TextInput, Alert } from "react-native";
+import { DateField } from "@/shared/ui/date-field";
+import { TimeField } from "@/shared/ui/time-field";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import {
@@ -11,6 +13,7 @@ import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import type { DateOverride } from "../types/resource.type";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
   resourceId: string;
@@ -105,16 +108,10 @@ export function DateOverridesList({ resourceId }: Props) {
 
       {addOpen && (
         <View style={styles.form}>
-          <Text style={styles.label}>Date *</Text>
-          <TextInput
-            style={styles.input}
-            value={date}
-            onChangeText={setDate}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="none"
-            keyboardType="numeric"
-          />
+          <Text style={styles.label}>Date<RequiredMark /></Text>
+          {/* Picked, not typed: the numeric pad has no hyphen, so
+              "YYYY-MM-DD" was unenterable on a phone. */}
+          <DateField value={date} onChange={setDate} placeholder="Select date" />
 
           <Pressable
             style={[styles.toggleRow, isClosed && styles.toggleRowActive]}
@@ -135,23 +132,23 @@ export function DateOverridesList({ resourceId }: Props) {
 
           {!isClosed && (
             <View style={styles.timeRow}>
-              <TextInput
-                style={styles.timeInput}
-                value={startTime}
-                onChangeText={setStartTime}
-                placeholder="09:00"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="numeric"
-              />
+              <View style={styles.timeFieldWrap}>
+                <TimeField
+                  value={startTime}
+                  onChange={setStartTime}
+                  placeholder="Start time"
+                  accessibilityLabel="Override start time"
+                />
+              </View>
               <Text style={styles.timeSep}>–</Text>
-              <TextInput
-                style={styles.timeInput}
-                value={endTime}
-                onChangeText={setEndTime}
-                placeholder="18:00"
-                placeholderTextColor={Colors.placeholder}
-                keyboardType="numeric"
-              />
+              <View style={styles.timeFieldWrap}>
+                <TimeField
+                  value={endTime}
+                  onChange={setEndTime}
+                  placeholder="End time"
+                  accessibilityLabel="Override end time"
+                />
+              </View>
             </View>
           )}
 
@@ -294,18 +291,7 @@ const styles = StyleSheet.create({
   toggleThumb: { width: 20, height: 20, borderRadius: 10, backgroundColor: Colors.card },
   toggleThumbOn: { alignSelf: "flex-end" },
   timeRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 10 },
-  timeInput: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 40,
-    fontSize: 14,
-    color: Colors.foreground,
-    backgroundColor: Colors.card,
-    textAlign: "center",
-  },
+  timeFieldWrap: { flex: 1 },
   timeSep: { fontSize: 13, color: Colors.placeholder },
   errorBox: {
     marginTop: 12,

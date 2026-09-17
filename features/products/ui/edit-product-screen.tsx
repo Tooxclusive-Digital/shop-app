@@ -42,6 +42,7 @@ import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { Toggle } from "@/shared/ui/toggle";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -61,16 +62,20 @@ type FieldProps = {
 
 function Field({
   label,
+  required,
   value,
   onChangeText,
   placeholder,
   keyboardType,
   multiline,
   hint,
-}: FieldProps) {
+}: FieldProps & { required?: boolean }) {
   return (
     <View style={fieldStyles.wrap}>
-      <Text style={fieldStyles.label}>{label}</Text>
+      <Text style={fieldStyles.label}>
+        {label}
+        {required && <RequiredMark />}
+      </Text>
       <TextInput
         style={[fieldStyles.input, multiline && fieldStyles.multiline]}
         value={value}
@@ -562,7 +567,8 @@ export function EditProductScreen({ productId }: Props) {
               <View style={styles.card}>
                 <Section title="Basic Information">
                   <Field
-                    label="Name *"
+                    label="Name"
+                    required
                     value={name}
                     onChangeText={setName}
                     placeholder="Product name"
@@ -952,11 +958,13 @@ export function EditProductScreen({ productId }: Props) {
           title="Product images"
         />
 
-        <CreateCollectionSheet
-          open={createCollectionOpen}
-          onClose={() => setCreateCollectionOpen(false)}
-          onCreated={(id) => setAutoSelectCategoryId(id)}
-        />
+        {createCollectionOpen && (
+          <CreateCollectionSheet
+            open
+            onClose={() => setCreateCollectionOpen(false)}
+            onCreated={(id) => setAutoSelectCategoryId(id)}
+          />
+        )}
       </SafeAreaView>
     </KeyboardAvoidingView>
   );

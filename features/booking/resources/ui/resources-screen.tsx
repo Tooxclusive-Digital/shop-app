@@ -101,7 +101,12 @@ export function ResourcesScreen() {
             />
           )}
 
-          <ResourceFormSheet open={createOpen} onClose={() => setCreateOpen(false)} />
+          {/* Mounted only while open, so closing discards its state and
+              the next open starts clean — the sheet seeded its fields in
+              an effect otherwise. */}
+          {createOpen && (
+            <ResourceFormSheet open onClose={() => setCreateOpen(false)} />
+          )}
         </View>
       </View>
     </SafeAreaView>

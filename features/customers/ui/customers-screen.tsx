@@ -1,6 +1,5 @@
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   RefreshControl,
@@ -17,7 +16,6 @@ import {
   useCustomerCounts,
 } from "../hooks/use-customers";
 import { CustomerRow } from "./customer-row";
-import { CreateCustomerSheet } from "./create-customer-sheet";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -52,7 +50,6 @@ export function CustomersScreen({ variant = "tab" }: Props) {
   const { activeStoreId } = useStoreScope();
   const [tab, setTab] = useState<CustomerTab>("all");
   const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
   const [refreshing, setRefreshing] = useState(false);
@@ -136,7 +133,7 @@ export function CustomersScreen({ variant = "tab" }: Props) {
               canUpdate ? (
                 <Pressable
                   style={styles.washAddBtn}
-                  onPress={() => setCreateOpen(true)}
+                  onPress={() => router.push("/(screens)/customers/new" as never)}
                 >
                   <Feather name="plus" size={20} color="#fff" />
                 </Pressable>
@@ -149,7 +146,7 @@ export function CustomersScreen({ variant = "tab" }: Props) {
             search={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search by name, email, phone..."
-            onAdd={canUpdate ? () => setCreateOpen(true) : undefined}
+            onAdd={canUpdate ? () => router.push("/(screens)/customers/new" as never) : undefined}
           />
         )}
 
@@ -215,18 +212,13 @@ export function CustomersScreen({ variant = "tab" }: Props) {
                   !search && canUpdate
                     ? {
                         label: "Add Customer",
-                        onPress: () => setCreateOpen(true),
+                        onPress: () => router.push("/(screens)/customers/new" as never),
                       }
                     : undefined
                 }
               />
             )
           }
-        />
-
-        <CreateCustomerSheet
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
         />
       </View>
     </SafeAreaView>
