@@ -1,4 +1,12 @@
-import { View, Text, Pressable, StyleSheet, TextInput, Alert } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  Alert,
+  ActivityIndicator,
+} from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -7,6 +15,7 @@ import { Button } from "@/shared/ui/button";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useUpdateAppointmentStatus } from "../hooks/use-appointments";
+import { useService } from "@/features/booking/services/hooks/use-services";
 import type { Appointment } from "../types/appointment.type";
 import { chipColorFor, statusLabel } from "../config/status-colors";
 import { DepositReceivedSheet } from "./deposit-received-sheet";
@@ -17,6 +26,11 @@ type Props = {
   open: boolean;
   onClose: () => void;
   appointment: Appointment | null;
+  /** True while the appointment is still being fetched — without this the
+   * sheet can't tell "not loaded yet" from "genuinely nothing to show",
+   * and renders an empty sheet either way. */
+  isLoading?: boolean;
+  isError?: boolean;
 };
 
 function formatDateTime(iso: string) {
@@ -39,18 +53,50 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
+export function AppointmentDetailSheet({
+  open,
+  onClose,
+  appointment,
+  isLoading,
+  isError,
+}: Props) {
   const { fromMinor } = useFormatMoney();
   const [cancelReason, setCancelReason] = useState("");
   const [depositSheetOpen, setDepositSheetOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const updateStatus = useUpdateAppointmentStatus(appointment?.id ?? "");
+  // Appointments store only serviceId — the name is fetched separately.
+  // Declared above the early return so hook order stays stable while
+  // the appointment itself is still loading.
+  const { data: service } = useService(appointment?.serviceId ?? null);
 
+  // The sheet opens the instant an appointment id is set, but the detail
+  // fetch hasn't resolved yet — previously this rendered an empty <View />,
+  // so the sheet slid up completely blank and stayed that way if the
+  // request was slow or failed.
   if (!appointment) {
     return (
       <SheetModal visible={open} onClose={onClose}>
-        <View />
+        <View style={styles.placeholder}>
+          {isError ? (
+            <>
+              <Feather
+                name="alert-circle"
+                size={22}
+                color={Colors.error}
+              />
+              <Text style={styles.placeholderText}>
+                Couldn&apos;t load this booking. Close and try again.
+              </Text>
+            </>
+          ) : (
+            <>
+              <ActivityIndicator color={Colors.primary} />
+              <Text style={styles.placeholderText}>Loading booking…</Text>
+            </>
+          )}
+        </View>
       </SheetModal>
     );
   }
@@ -115,6 +161,17 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
       </View>
 
       <View style={styles.body}>
+        {!!service?.name && (
+          <Row
+            label="Service"
+            value={
+              service.durationMinutes
+                ? `${service.name} · ${service.durationMinutes} min`
+                : service.name
+            }
+          />
+        )}
+
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Status</Text>
           <View style={[styles.badge, { backgroundColor: chip.bg }]}>
@@ -360,6 +417,17 @@ export function AppointmentDetailSheet({ open, onClose, appointment }: Props) {
 }
 
 const styles = StyleSheet.create({
+  placeholder: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingVertical: 40,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",

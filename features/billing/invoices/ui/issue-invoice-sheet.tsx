@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView, ActivityIndicator } from
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
-import { useListBankAccounts, type BankAccount } from "../hooks/use-bank-accounts";
+import { useListBankAccounts, type BankAccount } from "@/features/settings/bank-accounts/hooks/use-bank-accounts";
 
 type Props = {
   open: boolean;

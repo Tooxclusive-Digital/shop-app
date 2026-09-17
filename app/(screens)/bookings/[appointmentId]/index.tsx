@@ -13,13 +13,19 @@ import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appoi
  */
 export default function BookingDetailPage() {
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
-  const { data: appointment = null } = useAppointment(appointmentId ?? null);
+  const {
+    data: appointment = null,
+    isLoading,
+    isError,
+  } = useAppointment(appointmentId ?? null);
 
   return (
     <AppointmentDetailSheet
       open
       onClose={() => router.back()}
       appointment={appointment}
+      isLoading={isLoading}
+      isError={isError}
     />
   );
 }

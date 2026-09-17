@@ -10,9 +10,10 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import {
   RichEditor,
   RichToolbar,
@@ -294,6 +295,29 @@ export function EditProductScreen({ productId }: Props) {
   const [barcode, setBarcode] = useState("");
   const [regularPrice, setRegularPrice] = useState("0");
   const [salePrice, setSalePrice] = useState("");
+  const [costPrice, setCostPrice] = useState("");
+  const { money } = useFormatMoney();
+
+  /**
+   * Margin against what the customer actually pays — a sale price wins
+   * over the regular one, since a discounted item's real margin is what
+   * matters before discounting further. Mirrors the admin's
+   * PricingFields so the two agree.
+   */
+  const margin = useMemo(() => {
+    const toNum = (v: string) => {
+      const t = v.trim();
+      if (!t) return null;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : null;
+    };
+    const c = toNum(costPrice);
+    const sale = toNum(salePrice);
+    const effective = sale ?? toNum(regularPrice);
+    if (c === null || effective === null || effective <= 0) return null;
+    const profit = effective - c;
+    return { profit, percent: (profit / effective) * 100, onSale: sale !== null };
+  }, [costPrice, salePrice, regularPrice]);
   const [stockQuantity, setStockQuantity] = useState("");
   const [lowStockThreshold, setLowStockThreshold] = useState("");
   const [weight, setWeight] = useState("");
@@ -323,6 +347,7 @@ export function EditProductScreen({ productId }: Props) {
       product.regularPrice != null ? String(product.regularPrice) : "0",
     );
     setSalePrice(product.salePrice != null ? String(product.salePrice) : "");
+    setCostPrice(product.costPrice != null ? String(product.costPrice) : "");
     setStockQuantity(
       product.stockQuantity != null ? String(product.stockQuantity) : "",
     );
@@ -450,6 +475,10 @@ export function EditProductScreen({ productId }: Props) {
               barcode: barcode.trim() || null,
               regularPrice: regularPrice || "0",
               salePrice: salePrice.trim() || null,
+              // Null, not zero: a product whose cost is unknown must stay
+              // unknown — the profit reports exclude null and would read
+              // zero as free.
+              costPrice: costPrice.trim() || null,
               stockQuantity: stockQuantity.trim() || null,
               lowStockThreshold: lowStockThreshold.trim() || null,
               weight: weight.trim() || null,
@@ -696,6 +725,49 @@ export function EditProductScreen({ productId }: Props) {
                     <View style={styles.row}>
                       <View style={styles.rowField}>
                         <Field
+                          label="Cost Price"
+                          value={costPrice}
+                          onChangeText={setCostPrice}
+                          placeholder="Optional"
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                      <View style={styles.rowField} />
+                    </View>
+
+                    {/* What the cost price is for, shown as soon as both
+                        numbers exist rather than waiting for a report. */}
+                    {margin ? (
+                      <View
+                        style={[
+                          styles.marginBox,
+                          margin.profit < 0 && styles.marginBoxLoss,
+                        ]}
+                      >
+                        <Feather
+                          name={
+                            margin.profit >= 0 ? "trending-up" : "trending-down"
+                          }
+                          size={14}
+                          color={
+                            margin.profit >= 0 ? Colors.success : Colors.error
+                          }
+                        />
+                        <Text
+                          style={[
+                            styles.marginText,
+                            margin.profit < 0 && styles.marginTextLoss,
+                          ]}
+                        >
+                          {money(margin.profit)} profit ·{" "}
+                          {margin.percent.toFixed(1)}% margin
+                          {margin.onSale ? " at the sale price" : ""}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View style={styles.row}>
+                      <View style={styles.rowField}>
+                        <Field
                           label="Stock Qty"
                           value={stockQuantity}
                           onChangeText={setStockQuantity}
@@ -896,6 +968,18 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 16 },
+  marginBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.successLight,
+  },
+  marginBoxLoss: { backgroundColor: Colors.errorLight },
+  marginText: { flex: 1, fontSize: 12, color: Colors.success },
+  marginTextLoss: { color: Colors.error },
   saveBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,

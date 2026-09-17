@@ -92,7 +92,18 @@ function BillingScreenInner() {
           }
         },
       );
-      if (outcome.type !== "success") return;
+      if (outcome.type !== "success") {
+        // See plans-screen.tsx: an unconfirmed outcome isn't proof the
+        // merchant didn't pay, so tell them where to look instead of
+        // returning silently.
+        Alert.alert(
+          "Payment not confirmed",
+          "If you completed the payment, it can take a moment to arrive. Pull to refresh to check again.",
+        );
+        return;
+      }
+
+      Alert.alert("Success", "Your subscription is now active.");
     } catch (e: any) {
       Alert.alert("Error", getApiErrorMessage(e) ?? "Could not initiate upgrade — please try again.");
     }

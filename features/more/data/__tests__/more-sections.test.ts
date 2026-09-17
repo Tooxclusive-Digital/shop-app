@@ -45,6 +45,8 @@ describe("buildSections", () => {
     const slugs = buildSections(0).map((s) => s.slug);
     expect(slugs).toEqual([
       "inventory",
+      "expenses",
+      "reports",
       "marketing",
       "delivery-payments",
       "website",

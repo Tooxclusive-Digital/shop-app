@@ -11,6 +11,7 @@ type Props = {
 
 const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string }[] = [
   { label: "Collections", icon: "folder", route: "/(screens)/collections" },
+  { label: "Colours", icon: "droplet", route: "/(screens)/products/colours" },
   { label: "Bundles", icon: "box", route: "/(screens)/products/bundles" },
   { label: "Barcodes", icon: "grid", route: "/(screens)/products/barcodes" },
   { label: "Reviews", icon: "star", route: "/(screens)/reviews" },
