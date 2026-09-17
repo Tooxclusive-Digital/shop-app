@@ -7,8 +7,6 @@ import {
   TextInput,
   ScrollView,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +26,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   /** Omit to create; pass an id to edit. */
@@ -158,7 +157,7 @@ function CollectionForm({
           onBack={onClose}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.flex}
         >
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">

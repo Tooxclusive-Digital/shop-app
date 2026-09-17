@@ -3,8 +3,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,6 +15,7 @@ import { Input } from "@/shared/ui/input";
 import { FormError } from "@/shared/ui/form-error";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
@@ -58,7 +57,7 @@ export default function ForgotPasswordForm() {
   return (
     <KeyboardAvoidingView
       style={styles.scroll}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ScrollView
         style={styles.scroll}

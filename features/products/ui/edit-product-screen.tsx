@@ -6,8 +6,6 @@ import {
   ScrollView,
   Pressable,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -43,6 +41,7 @@ import { Toggle } from "@/shared/ui/toggle";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -524,7 +523,7 @@ export function EditProductScreen({ productId }: Props) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -554,7 +553,7 @@ export function EditProductScreen({ productId }: Props) {
 
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior="padding"
           >
             <ScrollView
               style={styles.scroll}

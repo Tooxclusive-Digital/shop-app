@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "../store/auth-store";
 import useAxiosAuth from "./use-axios-auth";
 
-type RefetchKey = string | string[] | Array<{ key: string; params?: unknown }>;
+type RefetchKey = string | string[] | { key: string; params?: unknown }[];
 
 type UpdateMutationParams<T> = {
   endpoint: string;

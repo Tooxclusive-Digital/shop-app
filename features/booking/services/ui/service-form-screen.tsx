@@ -9,8 +9,6 @@ import {
   Image,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
@@ -35,6 +33,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { Service, ServicePricingType } from "../types/service.type";
 import type { MediaFile } from "@/features/media/types/media.type";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   /** Omit to create; pass an id to edit. */
@@ -242,7 +241,7 @@ function ServiceForm({
           onBack={onClose}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.flex}
         >
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">

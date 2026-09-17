@@ -4,8 +4,6 @@ import {
   ScrollView,
   StyleSheet,
   Pressable,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
@@ -20,6 +18,7 @@ import { Input } from "@/shared/ui/input";
 import { FormError } from "@/shared/ui/form-error";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 
@@ -44,7 +43,7 @@ export default function LoginForm() {
   return (
     <KeyboardAvoidingView
       style={styles.scroll}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
       <ScrollView
         style={styles.scroll}

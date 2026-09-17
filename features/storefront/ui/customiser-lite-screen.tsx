@@ -10,9 +10,7 @@ import {
   Image,
   Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
   Linking,
-  Platform,
 } from "react-native";
 import { Toggle } from "@/shared/ui/toggle";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,6 +35,7 @@ import {
   usePublishedStorefrontOverride,
   useStoreThemeStatus,
 } from "../hooks/use-storefront";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type FormState = {
   logoUrl: string;
@@ -846,7 +845,7 @@ function CustomiserLiteInner() {
         ) : (
           <KeyboardAvoidingView
             style={styles.flex}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            behavior="padding"
           >
             <ScrollView
               style={styles.flex}

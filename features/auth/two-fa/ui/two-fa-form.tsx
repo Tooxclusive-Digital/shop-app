@@ -3,8 +3,6 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
@@ -15,6 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { FormError } from "@/shared/ui/form-error";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 export default function TwoFaForm() {
   const { token, email } = useLocalSearchParams<{
@@ -49,7 +48,7 @@ export default function TwoFaForm() {
       <HeaderWash />
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior="padding"
       >
       <ScrollView
         contentContainerStyle={styles.scrollContent}

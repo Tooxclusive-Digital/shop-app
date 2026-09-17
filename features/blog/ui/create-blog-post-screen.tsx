@@ -6,8 +6,6 @@ import {
   ScrollView,
   Pressable,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useRef } from "react";
@@ -26,6 +24,7 @@ import { useCreateBlogPost } from "../hooks/use-blog-posts";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 export function CreateBlogPostScreen() {
   const contentWidth = useContentWidth();
@@ -65,7 +64,7 @@ export function CreateBlogPostScreen() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>

@@ -8,8 +8,6 @@ import {
   Modal,
   TouchableOpacity,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
 } from "react-native";
 import { Toggle } from "@/shared/ui/toggle";
@@ -31,8 +29,8 @@ import {
   useGetTopCustomers,
   useUpsertLoyaltySettings,
 } from "../hooks/use-loyalty";
-import type { LoyaltySettings } from "../types/loyalty.type";
-import type { TopCustomer } from "../types/loyalty.type";
+import type { LoyaltySettings , TopCustomer } from "../types/loyalty.type";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 function initials(first: string | null, last: string | null) {
   return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";
@@ -123,7 +121,7 @@ function EditRatesModal({
         onPress={onClose}
       />
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior="padding"
         style={styles.modalSheet}
       >
         <View style={styles.modalHandle} />

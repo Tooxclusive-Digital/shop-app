@@ -5,8 +5,6 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -21,6 +19,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCreateCustomer } from "../hooks/use-customers";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 /**
  * Customer and address in one screen, saved in one request.
@@ -134,7 +133,7 @@ export function CreateCustomerScreen() {
         <WashHeader title="New Customer" onBack={() => router.back()} />
 
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.flex}
         >
           <ScrollView

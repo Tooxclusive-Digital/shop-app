@@ -8,8 +8,6 @@ import {
   Image,
   StyleSheet,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -32,6 +30,7 @@ import {
 } from "../hooks/use-bundles";
 import { ProductPickerSheet } from "./product-picker-sheet";
 import type { BundleComponentProduct, PlanLimitErrorBody } from "../types/bundle.type";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   mode: "create" | "edit";
@@ -260,7 +259,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
         ) : (
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior="padding"
           >
           <ScrollView
             style={styles.scroll}

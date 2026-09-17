@@ -9,8 +9,6 @@ import {
   ActivityIndicator,
   Image,
   useWindowDimensions,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { Feather, Ionicons } from "@expo/vector-icons";
@@ -22,6 +20,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useBarcodeLookup } from "@/features/products/hooks/use-barcode-lookup";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;
@@ -118,7 +117,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior="padding"
         style={styles.flex}
       >
         <Pressable style={styles.backdrop} onPress={onClose} />

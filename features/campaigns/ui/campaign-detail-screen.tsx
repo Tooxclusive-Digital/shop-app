@@ -10,7 +10,6 @@ import {
   ActionSheetIOS,
   Platform,
   ActivityIndicator,
-  KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -36,6 +35,7 @@ import {
 } from "../hooks/use-campaigns";
 import type { CampaignContent, CampaignStatus } from "../types/campaign.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 const STATUS_CONFIG: Record<
   CampaignStatus,
@@ -263,7 +263,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
       ) : (
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
       <ScrollView
         contentContainerStyle={styles.scrollContent}

@@ -7,8 +7,6 @@ import {
   TextInput,
   ScrollView,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -20,6 +18,7 @@ import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;
@@ -84,7 +83,7 @@ export function CreateCollectionSheet({ open, onClose, onCreated }: Props) {
         }}
       />
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior="padding"
         style={styles.sheet}
       >
         {parentPickerOpen ? (

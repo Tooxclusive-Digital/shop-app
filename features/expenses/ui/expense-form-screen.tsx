@@ -3,8 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -34,6 +32,7 @@ import {
   useUploadReceipt,
 } from "../hooks/use-expenses";
 import type { Expense, ExpenseInput } from "../types/expense.type";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 /** Today as YYYY-MM-DD in the device's own timezone — a merchant
  *  recording today's spending should not be shown yesterday because UTC
@@ -225,7 +224,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
           onBack={() => router.back()}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.flex}
         >
       <ScrollView

@@ -6,8 +6,6 @@ import {
   TextInput,
   ScrollView,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -29,6 +27,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { InventoryLocation, LocationPayload } from "../types/location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 const TYPES = [
   { value: "warehouse" as const, label: "Warehouse", icon: "box" },
@@ -171,7 +170,7 @@ function LocationForm({
           onBack={onClose}
         />
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.flex}
         >
 

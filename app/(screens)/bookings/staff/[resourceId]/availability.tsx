@@ -2,8 +2,6 @@ import {
   View,
   ScrollView,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams } from "expo-router";
@@ -16,6 +14,7 @@ import { useResource } from "@/features/booking/resources/hooks/use-resources";
 import { WeeklyHoursEditor } from "@/features/booking/resources/ui/weekly-hours-editor";
 import { DateOverridesList } from "@/features/booking/resources/ui/date-overrides-list";
 import { Colors } from "@/shared/constants/colors";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 function AvailabilityContent({ resourceId }: { resourceId: string }) {
   const { data: resource } = useResource(resourceId);
@@ -29,7 +28,7 @@ function AvailabilityContent({ resourceId }: { resourceId: string }) {
           <WashHeader title={resource?.name ?? "Availability"} />
           <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            behavior="padding"
           >
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
               <WeeklyHoursEditor resourceId={resourceId} />

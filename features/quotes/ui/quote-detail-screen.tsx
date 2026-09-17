@@ -8,8 +8,6 @@ import {
   Image,
   RefreshControl,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState, useCallback } from "react";
 import { router } from "expo-router";
@@ -50,6 +48,7 @@ import {
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { QuoteActionsMenuSheet } from "./quote-actions-menu-sheet";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
@@ -268,7 +267,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             <>
               <KeyboardAvoidingView
                 style={{ flex: 1 }}
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                behavior="padding"
               >
               <ScrollView
                 style={styles.scroll}

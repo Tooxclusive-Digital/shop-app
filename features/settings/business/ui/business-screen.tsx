@@ -7,8 +7,6 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
@@ -21,6 +19,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { useGetCompany, useUpdateBillingEmail } from "../hooks/use-business";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type InfoRowProps = {
   icon: React.ComponentProps<typeof Feather>["name"];
@@ -99,7 +98,7 @@ function BusinessScreenInner() {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>

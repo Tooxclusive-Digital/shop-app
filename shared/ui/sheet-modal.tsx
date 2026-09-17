@@ -3,13 +3,12 @@ import {
   Pressable,
   View,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import { useIsTablet } from "@/shared/hooks/use-is-tablet";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   visible: boolean;
@@ -78,7 +77,7 @@ export function SheetModal({
       <Pressable style={styles.backdrop} onPress={onClose} />
       {keyboardAvoiding ? (
         <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
           style={styles.kavFill}
           pointerEvents="box-none"
         >
