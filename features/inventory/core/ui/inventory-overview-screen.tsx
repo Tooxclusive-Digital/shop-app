@@ -10,6 +10,7 @@ import {
 import { useState, useMemo, useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
   useGetInventoryOverview,
@@ -32,8 +33,6 @@ import type {
   InventoryGroupRow,
   InventoryOverviewRow,
 } from "../types/inventory.type";
-import StrollingIllustration from "@/assets/illustrations/strolling.svg";
-import GroovyIllustration from "@/assets/illustrations/groovy.svg";
 
 function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
   const map = new Map<string, InventoryGroupRow>();
@@ -74,6 +73,7 @@ export function InventoryOverviewScreen() {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [adjustRow, setAdjustRow] = useState<InventoryOverviewRow | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [pendingScan, setPendingScan] = useState<string | null>(null);
   const { permissions } = useAuthPermissions();
   const { canAdjust } = useInventoryPermissions(permissions);
 
@@ -124,30 +124,69 @@ export function InventoryOverviewScreen() {
     label: l.name,
   }));
 
-  // Matched against rows already loaded for the current location — the
-  // barcode lookup endpoint returns store-wide `available`, not this
-  // location's on-hand/committed breakdown that AdjustInventorySheet
-  // needs, so scanning resolves against what's already on screen instead
-  // of a second network round trip.
+  /**
+   * Resolves a scan against this location's stock.
+   *
+   * Matched against loaded rows rather than the barcode lookup endpoint,
+   * which returns store-wide `available` instead of the per-location
+   * on-hand/committed breakdown AdjustInventorySheet needs.
+   *
+   * The search box is cleared first: rows only ever holds what the
+   * current search returned, so scanning while a search was active
+   * looked up the code among a filtered subset and reported "not found"
+   * for stock that was plainly there. Clearing refetches the location in
+   * full, and the pending scan is resolved once those rows arrive.
+   */
   const handleScanned = useCallback(
     (value: string) => {
       setScannerOpen(false);
       const trimmed = value.trim();
+      if (!trimmed) return;
+
       const match = rows.find(
         (r) => r.sku === trimmed || r.barcode === trimmed,
       );
-      if (!match) {
-        Alert.alert(
-          "Not found",
-          "No variant with that barcode/SKU in this location.",
-        );
+      if (match) {
+        setExpandedIds((prev) => new Set(prev).add(match.productId));
+        setAdjustRow(match);
         return;
       }
+
+      if (search.trim()) {
+        // Not in the filtered set — clear and let the effect below
+        // resolve it against the whole location.
+        setPendingScan(trimmed);
+        setSearch("");
+        return;
+      }
+
+      Alert.alert(
+        "Not found",
+        "No variant with that barcode or SKU in this location.",
+      );
+    },
+    [rows, search],
+  );
+
+  // Resolves a scan that arrived while a search was narrowing the list,
+  // once the unfiltered rows have loaded. A render-time check rather than
+  // an effect: it reacts to data arriving, and the pendingScan guard
+  // means it runs exactly once per scan.
+  if (pendingScan && !isLoading) {
+    const match = rows.find(
+      (r) => r.sku === pendingScan || r.barcode === pendingScan,
+    );
+    setPendingScan(null);
+    if (match) {
       setExpandedIds((prev) => new Set(prev).add(match.productId));
       setAdjustRow(match);
-    },
-    [rows],
-  );
+    } else {
+      Alert.alert(
+        "Not found",
+        "No variant with that barcode or SKU in this location.",
+      );
+    }
+  }
 
   const toggleExpand = useCallback((productId: string) => {
     setExpandedIds((prev) => {
@@ -291,7 +330,7 @@ export function InventoryOverviewScreen() {
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title="Stock Overview" />
           <EmptyState
-            illustration={StrollingIllustration}
+            icon="archive"
             title="No active locations"
             description="Create a warehouse or store location to track inventory"
           />
@@ -309,13 +348,34 @@ export function InventoryOverviewScreen() {
           title="Stock Overview"
           right={
             canAdjust ? (
-              <Pressable
-                style={styles.scanBtn}
-                onPress={() => setScannerOpen(true)}
-                hitSlop={8}
-              >
-                <Feather name="camera" size={18} color={Colors.foreground} />
-              </Pressable>
+              <>
+                {/* Counting a delivery or a shelf, as opposed to the
+                    camera beside it, which scans one item to adjust. */}
+                <Pressable
+                  style={styles.scanBtn}
+                  onPress={() =>
+                    router.push("/(screens)/inventory/count" as never)
+                  }
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Count stock"
+                >
+                  <Feather
+                    name="check-square"
+                    size={18}
+                    color={Colors.foreground}
+                  />
+                </Pressable>
+                <Pressable
+                  style={styles.scanBtn}
+                  onPress={() => setScannerOpen(true)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Scan to adjust one item"
+                >
+                  <Feather name="camera" size={18} color={Colors.foreground} />
+                </Pressable>
+              </>
             ) : undefined
           }
         />
@@ -355,7 +415,7 @@ export function InventoryOverviewScreen() {
           <SkeletonList count={8} RowComponent={SkeletonInventoryRow} />
         ) : groupedRows.length === 0 ? (
           <EmptyState
-            illustration={GroovyIllustration}
+            icon="archive"
             title="No inventory found"
             description={
               search

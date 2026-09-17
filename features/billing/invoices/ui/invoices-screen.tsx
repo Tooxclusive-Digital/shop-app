@@ -23,7 +23,6 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonInvoiceRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import SleekIllustration from "@/assets/illustrations/sleek.svg";
 
 type Tab = "all" | "draft" | "issued" | "paid";
 
@@ -131,7 +130,7 @@ export function InvoicesScreen() {
                 <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
               ) : (
                 <EmptyState
-                  illustration={SleekIllustration}
+                  icon="file-text"
                   title="No invoices found"
                   description={
                     search

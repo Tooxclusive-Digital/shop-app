@@ -121,14 +121,18 @@ export function buildSections(
       // this generic list.
       items: [
         {
+          // Distinct from the section's own "layers": this is the
+          // count-on-hand view, not the whole area.
           label: "Stock Overview",
-          icon: "layers",
+          icon: "package",
           route: "/(screens)/inventory",
           permissions: ["inventory.read"],
         },
         {
+          // "activity" reads as a log of what happened; Transfers below
+          // keeps "repeat" for stock moving between locations.
           label: "Stock History",
-          icon: "repeat",
+          icon: "activity",
           route: "/(screens)/inventory/movements",
           permissions: ["inventory.transfers.read"],
         },
@@ -139,7 +143,7 @@ export function buildSections(
           permissions: ["inventory.transfers.read"],
         },
         {
-          label: "Deliveries",
+          label: "Dispatches",
           icon: "truck",
           route: "/(screens)/inventory/dispatches",
           badge: pendingDispatchCount > 0 ? pendingDispatchCount : undefined,

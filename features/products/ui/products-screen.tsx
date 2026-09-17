@@ -35,7 +35,6 @@ import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductListRow } from "../types/product.type";
-import UnboxingIllustration from "@/assets/illustrations/unboxing.svg";
 
 type StatusFilter = "all" | "active" | "draft" | "archived";
 type ProductSort =
@@ -285,7 +284,7 @@ export function ProductsScreen() {
           <SkeletonList count={6} RowComponent={SkeletonOrderRow} />
         ) : products.length === 0 ? (
           <EmptyState
-            illustration={UnboxingIllustration}
+            icon="box"
             title="No products found"
             description={
               search ? "Try a different search" : "Add your first product"

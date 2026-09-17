@@ -25,7 +25,6 @@ import { Colors } from "@/shared/constants/colors";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { PickupLocation } from "../types/pickup-location.type";
-import SelfieIllustration from "@/assets/illustrations/selfie.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function PickupRow({
@@ -192,7 +191,7 @@ export function PickupLocationsScreen() {
           }
           ListEmptyComponent={
             <EmptyState
-              illustration={SelfieIllustration}
+              icon="map-pin"
               title="No pickup locations"
               description="Add a pickup location to enable pickup checkout"
               primaryAction={

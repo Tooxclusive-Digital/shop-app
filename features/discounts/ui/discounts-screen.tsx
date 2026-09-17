@@ -28,7 +28,6 @@ import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import FloatIllustration from "@/assets/illustrations/float.svg";
 import {
   useGetDiscountCodes,
   useCreateDiscountCode,
@@ -639,7 +638,7 @@ function DiscountsScreenInner() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
-                illustration={FloatIllustration}
+                icon="tag"
                 title="No discount codes yet"
                 description="Create a percentage, fixed-amount, or free-shipping code and share it with customers."
                 primaryAction={

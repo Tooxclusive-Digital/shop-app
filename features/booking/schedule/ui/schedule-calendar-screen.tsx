@@ -41,7 +41,6 @@ import { WeekGrid } from "./week-grid";
 import { DayDetailSheet } from "./day-detail-sheet";
 import { ManageBookingSheet } from "./manage-booking-sheet";
 import { EmptyState } from "@/shared/ui/empty-state";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 // One month per screen, paged — a month is a unit a merchant thinks in,
 // and a continuous scroll of part-months meant the grid never lined up
@@ -413,7 +412,7 @@ export function ScheduleCalendarScreen() {
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title="Calendar" />
           <EmptyState
-            illustration={PlantIllustration}
+            icon="calendar"
             title="No staff yet"
             description="Add a staff member before managing their schedule."
           />

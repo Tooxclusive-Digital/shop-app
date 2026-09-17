@@ -19,7 +19,6 @@ import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import DancingIllustration from "@/assets/illustrations/dancing.svg";
 
 type Section = { title: string; data: Payment[] };
 
@@ -123,7 +122,7 @@ export function PaymentsScreen() {
           />
         ) : payments.length === 0 ? (
           <EmptyState
-            illustration={DancingIllustration}
+            icon="dollar-sign"
             title="No payments found"
             description="Payments will appear here once recorded"
           />

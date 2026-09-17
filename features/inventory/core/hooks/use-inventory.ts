@@ -61,6 +61,37 @@ export function useGetInventoryOverview(query: InventoryOverviewQuery | null) {
   });
 }
 
+/**
+ * Hard-sets a variant's quantity at a location.
+ *
+ * Used by a stock tally, which counts what is physically on a shelf and
+ * commits that figure rather than a delta. locationId is optional on the
+ * endpoint — omitted it falls back to the default warehouse — but a
+ * tally always names the location it counted.
+ */
+export function useSetInventoryLevel() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      productVariantId: string;
+      locationId: string;
+      quantity: number;
+      safetyStock?: number;
+    }) => {
+      const res = await axios.patch("/api/inventory/items/level", {
+        ...payload,
+        safetyStock: payload.safetyStock ?? 0,
+      });
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory", "overview"] });
+    },
+  });
+}
+
 export function useAdjustInventory() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();

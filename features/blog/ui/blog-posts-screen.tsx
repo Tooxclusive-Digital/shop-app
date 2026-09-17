@@ -25,7 +25,6 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { EmptyState } from "@/shared/ui/empty-state";
-import ReadingIllustration from "@/assets/illustrations/reading.svg";
 
 type StatusFilter = "all" | "published" | "draft";
 
@@ -179,7 +178,7 @@ export function BlogPostsScreen() {
             />
           ) : posts.length === 0 ? (
             <EmptyState
-              illustration={ReadingIllustration}
+              icon="book-open"
               title="No posts found"
               description={
                 search

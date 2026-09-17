@@ -1,6 +1,4 @@
 import { View, Text, StyleSheet } from "react-native";
-import type { FC } from "react";
-import type { SvgProps } from "react-native-svg";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Button } from "./button";
@@ -14,9 +12,9 @@ type Action =
 type EmptyStateProps = {
   title: string;
   description?: string;
-  /** An Open Doodles SVG component (see assets/illustrations) shown instead of an icon. */
-  illustration?: FC<SvgProps>;
-  /** Fallback icon when no illustration is set. */
+  /** Names what is missing. Illustrations used to sit here instead — the
+   * Open Doodles set was decorative rather than informative, and at
+   * thirty-three screens it said less about each one than an icon does. */
   icon?: keyof typeof Feather.glyphMap;
   primaryAction?: Action;
   secondaryAction?: Action;
@@ -25,23 +23,16 @@ type EmptyStateProps = {
 export function EmptyState({
   title,
   description,
-  illustration: Illustration,
   icon,
   primaryAction,
   secondaryAction,
 }: EmptyStateProps) {
   return (
     <View style={styles.wrapper}>
-      {Illustration ? (
-        <View style={styles.illustrationWrap}>
-          <Illustration width="100%" height="100%" />
+      {icon && (
+        <View style={styles.iconCircle}>
+          <Feather name={icon} size={40} color={Colors.foregroundMuted} />
         </View>
-      ) : (
-        icon && (
-          <View style={styles.iconCircle}>
-            <Feather name={icon} size={40} color={Colors.foregroundMuted} />
-          </View>
-        )
       )}
 
       <Text style={styles.title}>{title}</Text>
@@ -90,11 +81,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 32,
     paddingVertical: 48,
-  },
-  illustrationWrap: {
-    width: "80%",
-    aspectRatio: 4 / 3,
-    marginBottom: 20,
   },
   iconCircle: {
     width: 88,

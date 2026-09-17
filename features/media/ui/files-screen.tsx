@@ -27,7 +27,6 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { Feather } from "@expo/vector-icons";
 import { SkeletonFileGrid } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import DoggieIllustration from "@/assets/illustrations/doggie.svg";
 
 const NUM_COLUMNS = 3;
 
@@ -142,7 +141,7 @@ export function FilesScreen() {
             <SkeletonFileGrid columns={3} rows={5} />
           ) : filtered.length === 0 ? (
             <EmptyState
-              illustration={DoggieIllustration}
+              icon="image"
               title={search ? "No files found" : "No files yet"}
               description={
                 search
