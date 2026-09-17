@@ -21,6 +21,7 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 const CATEGORIES = [
   { value: "bug", label: "Bug report", icon: "alert-triangle" as const },
@@ -164,7 +165,7 @@ export function FeedbackScreen() {
           </View>
 
           {/* Message */}
-          <Text style={styles.label}>Your Feedback *</Text>
+          <Text style={styles.label}>Your Feedback<RequiredMark /></Text>
           <TextInput
             style={styles.textArea}
             value={message}

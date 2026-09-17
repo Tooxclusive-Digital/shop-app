@@ -55,7 +55,12 @@ const CASES: {
   {
     name: "useTeamPermissions",
     hook: useTeamPermissions,
-    permissions: ["users.read", "roles.manage", "permissions.manage"],
+    permissions: [
+      "users.read",
+      "roles.manage",
+      "permissions.manage",
+      "users.invite",
+    ],
   },
   {
     name: "useQuotePermissions",

@@ -13,6 +13,7 @@ import { router } from "expo-router";
 
 import { Colors } from "@/shared/constants/colors";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { HeaderWash } from "@/shared/ui/header-wash";
 import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -112,6 +113,7 @@ export function ExpensesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
       <View style={[styles.column, contentWidth]}>
         <ListScreenHeader
           title="Expenses"
