@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
-  ScrollView,
   TextInput,
   Pressable,
   Image,
@@ -30,7 +29,7 @@ import {
 } from "../hooks/use-bundles";
 import { ProductPickerSheet } from "./product-picker-sheet";
 import type { BundleComponentProduct, PlanLimitErrorBody } from "../types/bundle.type";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   mode: "create" | "edit";
@@ -257,11 +256,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
             <Text style={styles.loadingText}>Loading bundle…</Text>
           </View>
         ) : (
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior="padding"
-          >
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
@@ -387,8 +382,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                 {isEdit ? "Save Changes" : "Create Bundle"}
               </Button>
             </View>
-          </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
         )}
       </View>
 

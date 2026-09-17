@@ -4,7 +4,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,7 +26,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { InventoryLocation, LocationPayload } from "../types/location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const TYPES = [
   { value: "warehouse" as const, label: "Warehouse", icon: "box" },
@@ -169,12 +168,8 @@ function LocationForm({
           title={isEdit ? "Edit Location" : "New Location"}
           onBack={onClose}
         />
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={styles.flex}
-        >
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.body}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -324,8 +319,7 @@ function LocationForm({
         </Button>
 
         <View style={{ height: 32 }} />
-      </ScrollView>
-        </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

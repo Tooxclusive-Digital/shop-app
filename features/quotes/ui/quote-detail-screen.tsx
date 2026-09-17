@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   Alert,
@@ -48,7 +47,7 @@ import {
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { QuoteActionsMenuSheet } from "./quote-actions-menu-sheet";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
@@ -240,7 +239,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
           />
 
           {isLoading ? (
-            <ScrollView
+            <KeyboardAwareScrollView
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
@@ -258,18 +257,14 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                   RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
                 />
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           ) : !quote ? (
             <View style={styles.loadingBox}>
               <Text style={styles.errorText}>Quote not found.</Text>
             </View>
           ) : (
             <>
-              <KeyboardAvoidingView
-                style={{ flex: 1 }}
-                behavior="padding"
-              >
-              <ScrollView
+              <KeyboardAwareScrollView
                 style={styles.scroll}
                 contentContainerStyle={styles.scrollContent}
                 showsVerticalScrollIndicator={false}
@@ -590,8 +585,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                 )}
 
                 <View style={{ height: 40 }} />
-              </ScrollView>
-              </KeyboardAvoidingView>
+              </KeyboardAwareScrollView>
             </>
           )}
 

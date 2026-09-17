@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   TextInput,
@@ -39,7 +38,7 @@ import type {
   CampaignTemplateType,
 } from "../types/campaign.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const TOTAL_STEPS = 5;
 
@@ -406,11 +405,7 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
         }
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-      >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -775,8 +770,7 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
             </View>
           </View>
         )}
-      </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
 
       <MediaPickerSheet
         open={imageBlockPickerOpen}

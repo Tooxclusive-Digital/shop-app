@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   View,
   Text,
-  ScrollView,
   Pressable,
   Image,
   StyleSheet,
@@ -35,7 +34,7 @@ import {
 } from "../hooks/use-campaigns";
 import type { CampaignContent, CampaignStatus } from "../types/campaign.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const STATUS_CONFIG: Record<
   CampaignStatus,
@@ -261,11 +260,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
           <ActivityIndicator color={Colors.primary} />
         </View>
       ) : (
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior="padding"
-      >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -385,8 +380,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
             <Text style={styles.deleteBtnText}>Delete campaign</Text>
           </Pressable>
         )}
-      </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
       )}
       </View>
     </SafeAreaView>

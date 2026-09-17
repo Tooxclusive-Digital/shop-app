@@ -1,6 +1,5 @@
 import {
   View,
-  ScrollView,
   StyleSheet,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -14,7 +13,7 @@ import { useResource } from "@/features/booking/resources/hooks/use-resources";
 import { WeeklyHoursEditor } from "@/features/booking/resources/ui/weekly-hours-editor";
 import { DateOverridesList } from "@/features/booking/resources/ui/date-overrides-list";
 import { Colors } from "@/shared/constants/colors";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function AvailabilityContent({ resourceId }: { resourceId: string }) {
   const { data: resource } = useResource(resourceId);
@@ -26,15 +25,10 @@ function AvailabilityContent({ resourceId }: { resourceId: string }) {
       <View style={styles.container}>
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title={resource?.name ?? "Availability"} />
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior="padding"
-          >
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+            <KeyboardAwareScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
               <WeeklyHoursEditor resourceId={resourceId} />
               <DateOverridesList resourceId={resourceId} />
-            </ScrollView>
-          </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
         </View>
       </View>
     </SafeAreaView>

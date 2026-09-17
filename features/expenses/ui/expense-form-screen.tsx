@@ -4,7 +4,6 @@ import {
   Alert,
   Image,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -32,7 +31,7 @@ import {
   useUploadReceipt,
 } from "../hooks/use-expenses";
 import type { Expense, ExpenseInput } from "../types/expense.type";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /** Today as YYYY-MM-DD in the device's own timezone — a merchant
  *  recording today's spending should not be shown yesterday because UTC
@@ -223,11 +222,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
           title={isEdit ? "Edit expense" : "Record an expense"}
           onBack={() => router.back()}
         />
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={styles.flex}
-        >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -437,8 +432,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
             </Text>
           </Button>
         </View>
-      </ScrollView>
-        </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
       </View>
 
       <SheetModal visible={picker !== null} onClose={() => setPicker(null)}>
@@ -446,7 +440,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
           {picker === "category" ? "Category" : "Supplier"}
         </Text>
 
-        <ScrollView style={styles.pickerList} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView style={styles.pickerList} keyboardShouldPersistTaps="handled">
           {options.map((o) => (
             <Pressable
               key={o.id}
@@ -471,7 +465,7 @@ export function ExpenseFormScreen({ expense }: { expense?: Expense | null }) {
               <Text style={styles.pickerClear}>Clear</Text>
             </Pressable>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         {/* Adding one here adds it *for* this expense, so it is selected
             straight away rather than leaving the merchant to find it. */}

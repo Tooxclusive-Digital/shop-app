@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  ScrollView,
   Pressable,
   ActivityIndicator,
 } from "react-native";
@@ -41,7 +40,10 @@ import { Toggle } from "@/shared/ui/toggle";
 import type { ProductStatus } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 const STATUS_OPTIONS: { value: ProductStatus; label: string }[] = [
   { value: "draft", label: "Draft" },
@@ -511,11 +513,11 @@ export function EditProductScreen({ productId }: Props) {
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title="Edit Product" />
 
-          <ScrollView contentContainerStyle={styles.content}>
+          <KeyboardAwareScrollView contentContainerStyle={styles.content}>
             <SkeletonDetailCard rows={4} />
             <SkeletonDetailCard rows={3} />
             <SkeletonDetailCard rows={4} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     );
@@ -551,11 +553,7 @@ export function EditProductScreen({ productId }: Props) {
             }
           />
 
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior="padding"
-          >
-            <ScrollView
+            <KeyboardAwareScrollView
               style={styles.scroll}
               contentContainerStyle={styles.content}
               keyboardShouldPersistTaps="handled"
@@ -945,8 +943,7 @@ export function EditProductScreen({ productId }: Props) {
               )}
 
               <View style={{ height: 40 }} />
-            </ScrollView>
-          </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
         </View>
 
         <MediaPickerSheet

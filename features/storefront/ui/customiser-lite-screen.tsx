@@ -6,7 +6,6 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  ScrollView,
   Image,
   Alert,
   ActivityIndicator,
@@ -35,7 +34,10 @@ import {
   usePublishedStorefrontOverride,
   useStoreThemeStatus,
 } from "../hooks/use-storefront";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type FormState = {
   logoUrl: string;
@@ -847,7 +849,7 @@ function CustomiserLiteInner() {
             style={styles.flex}
             behavior="padding"
           >
-            <ScrollView
+            <KeyboardAwareScrollView
               style={styles.flex}
               contentContainerStyle={styles.content}
               keyboardShouldPersistTaps="handled"
@@ -1512,7 +1514,7 @@ function CustomiserLiteInner() {
               </View>
 
               <View style={{ height: 20 }} />
-            </ScrollView>
+            </KeyboardAwareScrollView>
 
             {/* Brand color sheet */}
             <SheetModal
