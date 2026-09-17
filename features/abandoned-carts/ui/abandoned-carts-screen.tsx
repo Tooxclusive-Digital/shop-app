@@ -34,7 +34,6 @@ import {
 import { AbandonedCartRow } from "./abandoned-cart-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { EmptyState } from "@/shared/ui/empty-state";
-import RollingIllustration from "@/assets/illustrations/rolling.svg";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";
@@ -233,7 +232,7 @@ function AbandonedCartsScreenInner() {
               ]}
               ListEmptyComponent={
                 <EmptyState
-                  illustration={RollingIllustration}
+                  icon="shopping-bag"
                   title="No abandoned carts"
                   description="Carts idle for over 1 hour will appear here."
                 />

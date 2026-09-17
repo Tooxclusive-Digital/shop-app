@@ -33,7 +33,6 @@ import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
-import RunningIllustration from "@/assets/illustrations/running.svg";
 
 const TABS: { label: string; value: OrderTab }[] = [
   { label: "All", value: "all" },
@@ -240,7 +239,7 @@ export function OrdersScreen() {
           />
         ) : rows.length === 0 ? (
           <EmptyState
-            illustration={RunningIllustration}
+            icon="shopping-cart"
             title="No orders found"
             description={
               search ? "Try a different search term" : "Orders will appear here"

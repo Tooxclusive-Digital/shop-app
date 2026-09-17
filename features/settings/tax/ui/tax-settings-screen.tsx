@@ -26,7 +26,6 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import GroovyIllustration from "@/assets/illustrations/groovy.svg";
 import {
   useGetTaxes,
   useCreateTax,
@@ -510,7 +509,7 @@ function TaxSettingsScreenInner() {
             showsVerticalScrollIndicator={false}
             ListEmptyComponent={
               <EmptyState
-                illustration={GroovyIllustration}
+                icon="percent"
                 title="No tax rates yet"
                 description="Add a tax rate to start charging tax on orders."
                 primaryAction={{ label: "Add Tax Rate", onPress: openCreate }}

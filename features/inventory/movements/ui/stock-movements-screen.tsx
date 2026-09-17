@@ -21,7 +21,6 @@ import type { InventoryLedgerRow, LedgerTab } from "../types/ledger.type";
 import { FormattedDateTime } from "@/shared/utils/format-date";
 import { SkeletonLedgerRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import RollerSkatingIllustration from "@/assets/illustrations/roller-skating.svg";
 
 const TABS: { label: string; value: LedgerTab }[] = [
   { label: "All", value: "all" },
@@ -227,7 +226,7 @@ export function StockMovementsScreen() {
             }
             ListEmptyComponent={
               <EmptyState
-                illustration={RollerSkatingIllustration}
+                icon="repeat"
                 title="No movements found"
                 description={
                   search

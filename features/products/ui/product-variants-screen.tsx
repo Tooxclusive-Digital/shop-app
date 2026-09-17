@@ -36,7 +36,6 @@ import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductVariant, ProductOption } from "../types/product.type";
-import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { QuickField } from "./variant-quick-edit";
@@ -665,7 +664,7 @@ export function ProductVariantsScreen({ productId }: Props) {
               />
             ) : variants.length === 0 ? (
               <EmptyState
-                illustration={SwingingIllustration}
+                icon="layers"
                 title="No variants yet"
                 description='Add options and tap "Generate Variants" to create them.'
                 primaryAction={{

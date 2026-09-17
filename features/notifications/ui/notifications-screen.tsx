@@ -28,7 +28,6 @@ import {
 } from "../types/notification.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import LayingIllustration from "@/assets/illustrations/laying.svg";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -186,7 +185,7 @@ export function NotificationsScreen() {
           />
         ) : notifications.length === 0 ? (
           <EmptyState
-            illustration={LayingIllustration}
+            icon="bell"
             title="No notifications yet"
             description="You'll see order updates, payments and dispatch alerts here."
           />

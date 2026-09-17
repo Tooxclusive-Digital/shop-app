@@ -26,7 +26,6 @@ import { RowCard } from "@/shared/ui/row-card";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { EmptyState } from "@/shared/ui/empty-state";
-import MeditatingIllustration from "@/assets/illustrations/meditating.svg";
 import {
   useGetLoyaltySettings,
   useGetTopCustomers,
@@ -340,7 +339,7 @@ export function LoyaltyScreen() {
           ListEmptyComponent={
             !isLoading ? (
               <EmptyState
-                illustration={MeditatingIllustration}
+                icon="award"
                 title="No loyalty data yet"
                 description="Points are awarded automatically when orders are paid."
               />

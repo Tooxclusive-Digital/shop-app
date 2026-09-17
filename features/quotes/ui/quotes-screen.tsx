@@ -27,7 +27,6 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonInvoiceRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
-import SittingReadingIllustration from "@/assets/illustrations/sitting-reading.svg";
 
 type Tab = "new" | "in_progress" | "converted" | "archived" | "all";
 
@@ -164,7 +163,7 @@ function QuotesScreenInner() {
                 <SkeletonList count={8} RowComponent={SkeletonInvoiceRow} />
               ) : (
                 <EmptyState
-                  illustration={SittingReadingIllustration}
+                  icon="file-text"
                   title="No quotes found"
                   description={
                     search

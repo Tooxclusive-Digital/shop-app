@@ -24,7 +24,6 @@ import type { Service } from "../types/service.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 // Row wrapper owns the delete mutation for its specific service id — keeps
 // hook usage at a stable per-row call site.
@@ -148,7 +147,7 @@ export function ServicesScreen() {
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
           ) : services.length === 0 ? (
             <EmptyState
-              illustration={PlantIllustration}
+              icon="scissors"
               title="No services yet"
               description="Create services that customers can book"
               primaryAction={

@@ -22,7 +22,6 @@ import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useGetLocations, useDeleteLocation } from "../hooks/use-locations";
 import { InventoryLocation } from "../types/location.type";
 import { EmptyState } from "@/shared/ui/empty-state";
-import DogJumpIllustration from "@/assets/illustrations/dog-jump.svg";
 
 function LocationRow({
   location,
@@ -169,7 +168,7 @@ export function LocationsScreen() {
         />
       ) : locations.length === 0 ? (
         <EmptyState
-          illustration={DogJumpIllustration}
+          icon="map-pin"
           title="No locations yet"
           description="Create a warehouse or retail location to track inventory."
           primaryAction={

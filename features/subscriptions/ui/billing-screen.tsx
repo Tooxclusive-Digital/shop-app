@@ -19,7 +19,6 @@ import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { EmptyState } from "@/shared/ui/empty-state";
-import FloatIllustration from "@/assets/illustrations/float.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 function BillingScreenInner() {
@@ -137,7 +136,7 @@ function BillingScreenInner() {
             />
           ) : (
             <EmptyState
-              illustration={FloatIllustration}
+              icon="star"
               title="No active subscription"
               description="Choose a plan to unlock all features"
             />

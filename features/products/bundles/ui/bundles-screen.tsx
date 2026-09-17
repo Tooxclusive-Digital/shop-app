@@ -24,7 +24,6 @@ import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import type { BundleListRow } from "../types/bundle.type";
-import UnboxingIllustration from "@/assets/illustrations/unboxing.svg";
 
 function BundleRow({
   bundle,
@@ -148,7 +147,7 @@ function BundlesScreenInner() {
             <SkeletonList count={6} RowComponent={SkeletonOrderRow} />
           ) : bundles.length === 0 ? (
             <EmptyState
-              illustration={UnboxingIllustration}
+              icon="package"
               title="No bundles yet"
               description="Combine products into a bundle with a special price."
               primaryAction={

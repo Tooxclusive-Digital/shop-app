@@ -30,7 +30,6 @@ import type { ServiceAddon } from "../types/service-addon.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import PlantIllustration from "@/assets/illustrations/plant.svg";
 
 export function ServiceAddonsScreen() {
   const { permissions } = useAuthPermissions();
@@ -156,7 +155,7 @@ export function ServiceAddonsScreen() {
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
           ) : localItems.length === 0 ? (
             <EmptyState
-              illustration={PlantIllustration}
+              icon="plus-square"
               title="No add-ons yet"
               description="Create add-ons customers can attach to a booking"
               primaryAction={
