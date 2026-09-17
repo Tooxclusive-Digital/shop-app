@@ -6,11 +6,13 @@ export const registerApi = {
   async register(values: RegisterValues, slug: string) {
     const response = await fetch(`${BACKEND_URL}/api/companies/register`, {
       method: "POST",
+      // country comes from the form now — it was hardcoded to Nigeria,
+      // which silently put every non-Nigerian merchant in the wrong
+      // market and currency.
       body: JSON.stringify({
         ...values,
         slug,
         role: "owner",
-        country: "Nigeria",
       }),
       headers: { "Content-Type": "application/json" },
     });
