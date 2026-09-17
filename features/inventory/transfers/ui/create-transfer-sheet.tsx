@@ -24,6 +24,8 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 type Props = {
   open: boolean;
   onClose: () => void;
+  /** Seeds the origin. The merchant can change it — stock moves out of
+   *  retail locations too, not only warehouses. */
   fromLocationId: string;
   fromLocationName?: string;
 };
@@ -41,6 +43,7 @@ function LocationPicker({
   open,
   onOpen,
   onClose,
+  title = "Select Destination",
 }: {
   locations: StoreLocationRow[];
   value: string;
@@ -48,6 +51,7 @@ function LocationPicker({
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  title?: string;
 }) {
   const selected = locations.find((l) => l.locationId === value);
 
@@ -75,7 +79,7 @@ function LocationPicker({
             <Pressable onPress={onClose} hitSlop={8} style={styles.backBtn}>
               <Feather name="arrow-left" size={20} color={Colors.foreground} />
             </Pressable>
-            <Text style={styles.title}>Select Destination</Text>
+            <Text style={styles.title}>{title}</Text>
             <View style={{ width: 28 }} />
           </View>
           <FlatList
@@ -129,12 +133,14 @@ export function CreateTransferSheet({
   const createTransfer = useCreateTransfer();
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
+  const [fromId, setFromId] = useState(fromLocationId);
   const [toLocationId, setToLocationId] = useState("");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [locationPickerOpen, setLocationPickerOpen] = useState(false);
+  const [fromPickerOpen, setFromPickerOpen] = useState(false);
   const [variantSearch, setVariantSearch] = useState("");
 
   const {
@@ -144,14 +150,20 @@ export function CreateTransferSheet({
     setSearch: setVariantSearchValue,
   } = useVariantSearch(activeStoreId, false);
 
-  const toLocationOptions = useMemo(
-    () =>
-      locations.filter((l) => l.isActive && l.locationId !== fromLocationId),
-    [locations, fromLocationId],
+  const fromLocationOptions = useMemo(
+    () => locations.filter((l) => l.isActive),
+    [locations],
   );
+
+  const toLocationOptions = useMemo(
+    () => locations.filter((l) => l.isActive && l.locationId !== fromId),
+    [locations, fromId],
+  );
+
 
   useEffect(() => {
     if (open) {
+      setFromId(fromLocationId);
       setToLocationId("");
       setReference("");
       setNotes("");
@@ -212,7 +224,7 @@ export function CreateTransferSheet({
     setError(null);
     try {
       await createTransfer.mutateAsync({
-        fromLocationId,
+        fromLocationId: fromId,
         toLocationId,
         reference: reference.trim() || undefined,
         notes: notes.trim() || undefined,
@@ -241,18 +253,23 @@ export function CreateTransferSheet({
         </View>
 
         <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-          {/* From */}
-          <Text style={styles.label}>From</Text>
-          <View style={styles.fromBox}>
-            <Feather
-              name="map-pin"
-              size={16}
-              color={Colors.primary}
-            />
-            <Text style={styles.fromText}>
-              {fromLocationName ?? fromLocationId}
-            </Text>
-          </View>
+          {/* From — selectable, not fixed. Stock moves out of retail
+              locations as well as warehouses, and this used to be a
+              read-only box showing whichever location sorted first. */}
+          <Text style={styles.label}>From Location *</Text>
+          <LocationPicker
+            locations={fromLocationOptions}
+            value={fromId}
+            onChange={(next) => {
+              setFromId(next);
+              // A destination cannot also be the origin.
+              if (next === toLocationId) setToLocationId("");
+            }}
+            open={fromPickerOpen}
+            onOpen={() => setFromPickerOpen(true)}
+            onClose={() => setFromPickerOpen(false)}
+            title="Select Origin"
+          />
 
           {/* To */}
           <Text style={styles.label}>To Location *</Text>

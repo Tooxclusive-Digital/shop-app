@@ -47,6 +47,11 @@ type TaxForm = {
   isInclusive: boolean;
   isDefault: boolean;
   isActive: boolean;
+  /** Per-tax channel flags: a tax can apply to the storefront and not the
+   *  till, or the other way round. Invoices and quotes are not listed —
+   *  a tax is picked per line there. */
+  applyToWebsite: boolean;
+  applyToPos: boolean;
 };
 
 const EMPTY_FORM: TaxForm = {
@@ -56,6 +61,9 @@ const EMPTY_FORM: TaxForm = {
   isInclusive: false,
   isDefault: false,
   isActive: true,
+  applyToWebsite: false,
+  // Defaults on: a till sale is the case a merchant sets a tax up for.
+  applyToPos: true,
 };
 
 function TaxSheet({
@@ -85,6 +93,8 @@ function TaxSheet({
         ratePercent: (initialValues.rateBps / 100).toString(),
         isInclusive: initialValues.isInclusive,
         isDefault: initialValues.isDefault,
+        applyToWebsite: initialValues.applyToWebsite ?? false,
+        applyToPos: initialValues.applyToPos ?? true,
         isActive: initialValues.isActive,
       });
     } else {
@@ -143,27 +153,68 @@ function TaxSheet({
           autoCapitalize="words"
         />
 
-        <Text style={styles.fieldLabel}>
-          Code <Text style={styles.optional}>(optional)</Text>
-        </Text>
-        <TextInput
-          style={styles.input}
-          value={form.code}
-          onChangeText={(v) => setField("code", v)}
-          placeholder="e.g. VAT_NG"
-          placeholderTextColor={Colors.placeholder}
-          autoCapitalize="characters"
-        />
+        {/* Paired: a code and a rate are both short, and stacking them
+            was two full-width fields of height in a sheet a merchant
+            already has to scroll. */}
+        <View style={styles.fieldRow}>
+          <View style={styles.fieldCol}>
+            <Text style={styles.fieldLabel}>
+              Code <Text style={styles.optional}>(optional)</Text>
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={form.code}
+              onChangeText={(v) => setField("code", v)}
+              placeholder="VAT_NG"
+              placeholderTextColor={Colors.placeholder}
+              autoCapitalize="characters"
+            />
+          </View>
 
-        <Text style={styles.fieldLabel}>Rate (%) *</Text>
-        <TextInput
-          style={styles.input}
-          value={form.ratePercent}
-          onChangeText={(v) => setField("ratePercent", v)}
-          placeholder="e.g. 7.5"
-          placeholderTextColor={Colors.placeholder}
-          keyboardType="decimal-pad"
-        />
+          <View style={styles.fieldCol}>
+            <Text style={styles.fieldLabel}>Rate (%) *</Text>
+            <TextInput
+              style={styles.input}
+              value={form.ratePercent}
+              onChangeText={(v) => setField("ratePercent", v)}
+              placeholder="7.5"
+              placeholderTextColor={Colors.placeholder}
+              keyboardType="decimal-pad"
+            />
+          </View>
+        </View>
+
+        <View style={styles.groupHeader}>
+          <Text style={styles.groupTitle}>Where this tax applies</Text>
+          <Text style={styles.hint}>
+            A tax can apply to some channels and not others. Invoices and
+            quotes aren&apos;t listed — you pick a tax per line there.
+          </Text>
+        </View>
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>Website checkout</Text>
+            <Text style={styles.hint}>
+              Orders your customers place on your storefront.
+            </Text>
+          </View>
+          <Toggle
+            value={form.applyToWebsite}
+            onValueChange={(v) => setField("applyToWebsite", v)}
+          />
+        </View>
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchLabelWrap}>
+            <Text style={styles.switchLabel}>POS checkout</Text>
+            <Text style={styles.hint}>Sales rung up at the till.</Text>
+          </View>
+          <Toggle
+            value={form.applyToPos}
+            onValueChange={(v) => setField("applyToPos", v)}
+          />
+        </View>
 
         <View style={styles.switchRow}>
           <View style={styles.switchLabelWrap}>
@@ -259,6 +310,18 @@ function TaxRow({
               <Text style={styles.badgeText}>Inclusive</Text>
             </View>
           )}
+          {/* Which checkouts this applies to, on the row: a merchant with
+              two taxes needs to tell them apart without opening both. */}
+          {tax.applyToWebsite && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Website</Text>
+            </View>
+          )}
+          {tax.applyToPos && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>POS</Text>
+            </View>
+          )}
           {tax.isDefault && (
             <View style={[styles.badge, styles.badgeDefault]}>
               <Feather name="star" size={10} color={Colors.primary} />
@@ -340,6 +403,8 @@ function TaxSettingsScreenInner() {
       isInclusive: form.isInclusive,
       isDefault: form.isDefault,
       isActive: form.isActive,
+      applyToWebsite: form.applyToWebsite,
+      applyToPos: form.applyToPos,
     };
     if (mode === "create") {
       await create(payload);
@@ -582,6 +647,10 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     backgroundColor: Colors.muted,
   },
+  fieldRow: { flexDirection: "row", gap: 12 },
+  fieldCol: { flex: 1, minWidth: 0 },
+  groupHeader: { marginTop: 18, marginBottom: 4, gap: 2 },
+  groupTitle: { fontSize: 13, fontWeight: "700", color: Colors.foreground },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",

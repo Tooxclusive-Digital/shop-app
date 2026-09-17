@@ -103,6 +103,27 @@ export function buildSections(
         },
       ],
     },
+    // Below Inventory, not above it: stock is a daily job, while an
+    // expense or a report is what a merchant opens when closing the
+    // month. Sections of their own rather than rows under something
+    // else — an expense is not a sale, and a report is not a sub-task of
+    // anything in this list.
+    {
+      title: "Expenses",
+      slug: "expenses",
+      icon: "trending-down",
+      route: "/(screens)/expenses",
+      permissions: ["expenses.read"],
+      items: [],
+    },
+    {
+      title: "Reports",
+      slug: "reports",
+      icon: "bar-chart-2",
+      route: "/(screens)/reports",
+      permissions: ["reports.read"],
+      items: [],
+    },
     {
       title: "Marketing",
       slug: "marketing",
@@ -175,6 +196,15 @@ export function buildSections(
           label: "Payment Methods",
           icon: "credit-card",
           route: "/(screens)/settings/payment-methods",
+          permissions: ["payments.read"],
+        },
+        {
+          // Not filed under invoices, where these used to live: the same
+          // accounts appear on invoices, at checkout, on quotes and in
+          // booking deposit emails.
+          label: "Bank Accounts",
+          icon: "credit-card",
+          route: "/(screens)/bank-accounts",
           permissions: ["payments.read"],
         },
         {

@@ -18,6 +18,7 @@ import {
   useGetProductGallery,
 } from "../hooks/use-product-variants";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { ProductVariant } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -108,6 +109,36 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
   const [barcode, setBarcode] = useState("");
   const [regularPrice, setRegularPrice] = useState("0");
   const [salePrice, setSalePrice] = useState("");
+  const [costPrice, setCostPrice] = useState("");
+  const { money } = useFormatMoney();
+
+  /**
+   * Margin against what the customer actually pays.
+   *
+   * A sale price takes precedence over the regular one — a discounted
+   * item's real margin is the thing worth knowing before discounting it
+   * further. Mirrors the admin's PricingFields so the two agree.
+   */
+  const margin = useMemo(() => {
+    const toNum = (v: string) => {
+      const t = v.trim();
+      if (!t) return null;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : null;
+    };
+
+    const c = toNum(costPrice);
+    const sale = toNum(salePrice);
+    const effective = sale ?? toNum(regularPrice);
+    if (c === null || effective === null || effective <= 0) return null;
+
+    const profit = effective - c;
+    return {
+      profit,
+      percent: (profit / effective) * 100,
+      onSale: sale !== null,
+    };
+  }, [costPrice, salePrice, regularPrice]);
   const [stockQuantity, setStockQuantity] = useState("");
   const [lowStockThreshold, setLowStockThreshold] = useState("");
   const [weight, setWeight] = useState("");
@@ -131,6 +162,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
         variant.regularPrice != null ? String(variant.regularPrice) : "0",
       );
       setSalePrice(variant.salePrice != null ? String(variant.salePrice) : "");
+      setCostPrice(variant.costPrice != null ? String(variant.costPrice) : "");
       setStockQuantity(String(variant.inventory?.stockQuantity ?? ""));
       setLowStockThreshold(String(variant.inventory?.lowStockThreshold ?? ""));
       setWeight(variant.weight != null ? String(variant.weight) : "");
@@ -184,6 +216,10 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
           regularPrice: regularPrice || "0",
           salePrice: salePrice.trim() || null,
           removeSalePrice: !salePrice.trim(),
+          // Null clears it. Cost is optional, and a variant whose cost is
+          // unknown must stay unknown rather than becoming zero — the
+          // profit reports exclude null and would count zero as free.
+          costPrice: costPrice.trim() || null,
           stockQuantity: stockQuantity.trim() || null,
           safetyStock: lowStockThreshold.trim() || null,
           weight: weight.trim() || null,
@@ -319,6 +355,45 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
               />
             </View>
           </View>
+
+          <View style={styles.fieldRow}>
+            <View style={styles.rowField}>
+              <VField
+                label="Cost Price"
+                value={costPrice}
+                onChangeText={setCostPrice}
+                placeholder="Optional"
+                keyboardType="decimal-pad"
+              />
+            </View>
+            <View style={styles.rowField} />
+          </View>
+
+          {/* What the cost price is for, shown as soon as both numbers
+              exist rather than waiting for a report. */}
+          {margin ? (
+            <View
+              style={[
+                styles.marginBox,
+                margin.profit < 0 && styles.marginBoxLoss,
+              ]}
+            >
+              <Feather
+                name={margin.profit >= 0 ? "trending-up" : "trending-down"}
+                size={14}
+                color={margin.profit >= 0 ? Colors.success : Colors.error}
+              />
+              <Text
+                style={[
+                  styles.marginText,
+                  margin.profit < 0 && styles.marginTextLoss,
+                ]}
+              >
+                {money(margin.profit)} profit · {margin.percent.toFixed(1)}%
+                margin{margin.onSale ? " at the sale price" : ""}
+              </Text>
+            </View>
+          ) : null}
 
           {/* Inventory */}
           <Text style={styles.sectionTitle}>Inventory</Text>
@@ -490,5 +565,18 @@ const styles = StyleSheet.create({
     borderColor: "#fecaca",
   },
   errorText: { fontSize: 13, color: Colors.error },
+  marginBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: Colors.successLight,
+    marginTop: 4,
+  },
+  marginBoxLoss: { backgroundColor: Colors.errorLight },
+  marginText: { flex: 1, fontSize: 12, color: Colors.success },
+  marginTextLoss: { color: Colors.error },
   saveBtn: { marginTop: 20 },
 });

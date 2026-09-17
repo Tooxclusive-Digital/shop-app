@@ -50,6 +50,9 @@ export type Product = {
   barcode?: string | null;
   regularPrice?: string | number | null;
   salePrice?: string | number | null;
+  /** What the merchant pays. Never shown to a customer — it is what makes
+   *  margin and cost of goods reportable. */
+  costPrice?: string | number | null;
   stockQuantity?: string | number | null;
   lowStockThreshold?: string | number | null;
   weight?: string | number | null;
@@ -91,6 +94,7 @@ export type ProductVariant = {
   isActive: boolean;
   regularPrice: string;
   salePrice: string | null;
+  costPrice: string | null;
   weight: string | null;
   length: string | null;
   width: string | null;

@@ -239,7 +239,18 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
           }
         },
       );
-      if (outcome.type !== "success") return;
+      if (outcome.type !== "success") {
+        // Not necessarily an abandoned checkout: the charge may have gone
+        // through and simply not be confirmable yet (Paystack's webhook can
+        // lag, and bank transfer/USSD settle minutes later). Say so rather
+        // than closing silently, which previously left a merchant who had
+        // genuinely paid staring at an unchanged plan.
+        Alert.alert(
+          "Payment not confirmed",
+          "If you completed the payment, it can take a moment to arrive. Pull to refresh on Billing to check again.",
+        );
+        return;
+      }
 
       Alert.alert("Success", `You're now on ${selectedPlan.name}!`);
     } catch (e: any) {

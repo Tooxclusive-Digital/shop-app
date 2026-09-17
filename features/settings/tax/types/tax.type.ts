@@ -6,6 +6,10 @@ export type Tax = {
   code?: string;
   rateBps: number;
   isInclusive: boolean;
+  /** Which checkouts this tax applies to. Nullable on rows written
+   *  before the columns existed. */
+  applyToWebsite?: boolean | null;
+  applyToPos?: boolean | null;
   isDefault: boolean;
   isActive: boolean;
   createdAt: string;
@@ -18,6 +22,8 @@ export type CreateTaxPayload = {
   code?: string;
   rateBps: number;
   isInclusive?: boolean;
+  applyToWebsite?: boolean;
+  applyToPos?: boolean;
   isDefault?: boolean;
   isActive?: boolean;
 };

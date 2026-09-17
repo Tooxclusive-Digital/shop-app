@@ -10,7 +10,7 @@ import { Redirect, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import "react-native-reanimated";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -19,7 +19,10 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { StoreScopeProvider } from "@/shared/providers/store-scope-provider";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import {
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
 import { ScreenErrorBoundary } from "@/shared/ui/screen-error-boundary";
@@ -75,6 +78,28 @@ const queryPersister = createAsyncStoragePersister({
 function PushNotificationsBridge() {
   usePushNotifications();
   return null;
+}
+
+/**
+ * Keeps every screen clear of the Android navigation bar.
+ *
+ * Expo draws edge-to-edge on Android and offers no way to turn it off,
+ * so the app renders underneath the Back/Home/Recents strip — or the
+ * gesture pill, which is a different height again. Ninety-odd screens
+ * declare edges={["top"]} and reserve nothing at the bottom, so anything
+ * pinned there sat under it.
+ *
+ * Applied once here rather than per screen: it is the same inset on every
+ * one, and a screen added later gets it without anyone remembering.
+ *
+ * Android only. iOS reports a bottom inset for the home indicator too,
+ * but screens there already sit above it — padding again would leave a
+ * visible band under every screen.
+ */
+function NavBarInset({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const bottom = Platform.OS === "android" ? insets.bottom : 0;
+  return <View style={{ flex: 1, paddingBottom: bottom }}>{children}</View>;
 }
 
 export default function RootLayout() {
@@ -144,11 +169,16 @@ export default function RootLayout() {
             <PushNotificationsBridge />
             <OfflineBanner />
             <ScreenErrorBoundary>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(drawer)" />
-                <Stack.Screen name="(screens)" />
-                <Stack.Screen name="(auth)" />
-              </Stack>
+              <NavBarInset>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(drawer)" />
+                  <Stack.Screen name="(screens)" />
+                  <Stack.Screen name="(auth)" />
+                  {/* Deep-link landing for hosted checkout / OAuth returns
+                      (Paystack, Stripe Connect, Google Calendar). */}
+                  <Stack.Screen name="payment-callback" />
+                </Stack>
+              </NavBarInset>
             </ScreenErrorBoundary>
             {status === "unauthenticated" && (
               <Redirect href="/(auth)/welcome" />

@@ -36,7 +36,19 @@ import {
   useUpsertWhatsAppConfig,
   getPaymentMethodErrorMessage,
 } from "../hooks/use-payment-methods";
+import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
+import { StripeConnectCard } from "./stripe-connect-card";
+import { PaystackCard } from "./paystack-card";
+
+type MethodTab = "manual" | "online";
+
+// Mirrors the config's own `category` split, so a method lands on the
+// right tab purely from its definition — no second list to keep in sync.
+const TABS: SegmentedTab<MethodTab>[] = [
+  { label: "Manual", value: "manual" },
+  { label: "Online", value: "online" },
+];
 
 // ── Card ──────────────────────────────────────────────────────────────────────
 
@@ -71,7 +83,13 @@ function MethodCard({
   const hasSettings = !comingSoon && def.hasSettings;
 
   return (
-    <View style={[styles.card, comingSoon && styles.cardComingSoon]}>
+    <View
+      style={[
+        styles.card,
+        isConnected && styles.cardConnected,
+        comingSoon && styles.cardComingSoon,
+      ]}
+    >
       <View style={styles.cardTop}>
         <View style={styles.cardIconWrap}>
           {def.iconUrl ? (
@@ -92,26 +110,35 @@ function MethodCard({
         </View>
 
         <View style={styles.cardInfo}>
-          <View style={styles.cardNameRow}>
-            <Text style={styles.cardName}>{def.label}</Text>
-            <View style={styles.statusBadge}>
-              <Text
-                style={[
-                  styles.statusBadgeText,
-                  comingSoon
-                    ? styles.statusBadgeTextMuted
-                    : isConnected
-                      ? styles.statusBadgeTextConnected
-                      : styles.statusBadgeTextMuted,
-                ]}
-              >
-                {comingSoon
-                  ? "Coming soon"
+          <Text style={styles.cardName} numberOfLines={1}>
+            {def.label}
+          </Text>
+
+          {/* A dot rather than a pill: three states read faster as a
+              colour than as three different words, and the label no
+              longer has to share its line with a badge that wrapped. */}
+          <View style={styles.statusRow}>
+            <View
+              style={[
+                styles.statusDot,
+                comingSoon
+                  ? styles.statusDotMuted
                   : isConnected
-                    ? "Connected"
-                    : "Not connected"}
-              </Text>
-            </View>
+                    ? styles.statusDotConnected
+                    : isEnabled
+                      ? styles.statusDotPending
+                      : styles.statusDotMuted,
+              ]}
+            />
+            <Text style={styles.statusText}>
+              {comingSoon
+                ? "Coming soon"
+                : isConnected
+                  ? "Connected"
+                  : isEnabled
+                    ? "Needs setup"
+                    : "Off"}
+            </Text>
           </View>
           {def.description && (
             <Text style={styles.cardDescription} numberOfLines={2}>
@@ -214,6 +241,7 @@ export function PaymentMethodsScreen() {
 
   const [refreshing, setRefreshing] = useState(false);
   const [sheetDef, setSheetDef] = useState<PaymentMethodConfigDef | null>(null);
+  const [tab, setTab] = useState<MethodTab>("manual");
 
   const findRow = (def: PaymentMethodConfigDef) =>
     rows.find(
@@ -260,8 +288,7 @@ export function PaymentMethodsScreen() {
     }
   };
 
-  const onlineMethods = PAYMENT_METHODS.filter((m) => m.category === "online");
-  const manualMethods = PAYMENT_METHODS.filter((m) => m.category === "manual");
+  const visibleMethods = PAYMENT_METHODS.filter((m) => m.category === tab);
 
   const sheetRow = sheetDef ? findRow(sheetDef) : null;
 
@@ -271,6 +298,10 @@ export function PaymentMethodsScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="Payment Methods" />
+
+        <View style={styles.tabsWrapper}>
+          <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
+        </View>
 
         {isLoading ? (
           <SkeletonList
@@ -289,34 +320,47 @@ export function PaymentMethodsScreen() {
               />
             }
           >
-            <Text style={styles.sectionTitle}>Manual</Text>
             <View style={styles.cardsGroup}>
-              {manualMethods.map((def) => (
-                <MethodCard
-                  key={def.key}
-                  def={def}
-                  row={findRow(def)}
-                  toggling={togglingKey === def.key}
-                  onToggle={(v) => handleToggle(def, v)}
-                  onOpenSettings={() => setSheetDef(def)}
-                  canWrite={canWrite}
-                />
-              ))}
-            </View>
+              {visibleMethods.map((def) => {
+                const methodCard = (
+                  <MethodCard
+                    key={def.key}
+                    def={def}
+                    row={findRow(def)}
+                    toggling={togglingKey === def.key}
+                    onToggle={(v) => handleToggle(def, v)}
+                    onOpenSettings={() => setSheetDef(def)}
+                    canWrite={canWrite}
+                  />
+                );
 
-            <Text style={styles.sectionTitle}>Online</Text>
-            <View style={styles.cardsGroup}>
-              {onlineMethods.map((def) => (
-                <MethodCard
-                  key={def.key}
-                  def={def}
-                  row={findRow(def)}
-                  toggling={togglingKey === def.key}
-                  onToggle={(v) => handleToggle(def, v)}
-                  onOpenSettings={() => setSheetDef(def)}
-                  canWrite={canWrite}
-                />
-              ))}
+                // Stripe onboards via Connect, so it gets a connect/manage
+                // card rather than the toggle-plus-credentials-form every
+                // other method uses.
+                if (def.connectFlow) {
+                  return <StripeConnectCard key={def.key} def={def} />;
+                }
+
+                // Paystack shows one of two cards depending on plan:
+                // Enterprise pastes its own keys, everyone else picks a
+                // payout account and settles through our integration.
+                if (def.planDependent) {
+                  return (
+                    <PaystackCard
+                      key={def.key}
+                      def={def}
+                      row={findRow(def)}
+                      toggling={togglingKey === def.key}
+                      onToggle={(v) => handleToggle(def, v)}
+                      onOpenSettings={() => setSheetDef(def)}
+                      canWrite={canWrite}
+                      renderKeysCard={() => methodCard}
+                    />
+                  );
+                }
+
+                return methodCard;
+              })}
             </View>
 
             <View style={{ height: 40 }} />
@@ -343,13 +387,7 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, gap: 8 },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
-    marginTop: 8,
-    marginBottom: 4,
-  },
+  tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   cardsGroup: { gap: 10, marginBottom: 12 },
 
   card: {
@@ -359,36 +397,54 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 14,
   },
+  // A connected method is the one a merchant is looking for in a list of
+  // eight, so it carries a border rather than sitting identical to the
+  // rest.
+  cardConnected: { borderColor: Colors.success },
   cardComingSoon: { opacity: 0.7 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  // A tile rather than a bare logo: the brand marks vary wildly in
+  // shape and weight, and a consistent container is what makes a column
+  // of them read as one list.
   cardIconWrap: {
     width: 44,
     height: 44,
+    borderRadius: 12,
+    backgroundColor: Colors.muted,
+    borderWidth: 1,
+    borderColor: Colors.borderFaint,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  cardIconImage: { width: 40, height: 40 },
-  cardInfo: { flex: 1, gap: 3 },
-  cardNameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
+  cardIconImage: { width: 30, height: 30 },
+  cardInfo: { flex: 1, minWidth: 0, gap: 4 },
+  cardName: { fontSize: 15, fontWeight: "700", color: Colors.foreground },
+  cardDescription: {
+    fontSize: 12,
+    color: Colors.placeholder,
+    lineHeight: 17,
+    marginTop: 2,
   },
-  cardName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  cardDescription: { fontSize: 12, color: Colors.placeholder, lineHeight: 16 },
   cardError: { fontSize: 11, color: Colors.error, lineHeight: 15 },
 
-  statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 20,
-  },
-  statusBadgeText: { fontSize: 10, fontWeight: "600" },
-  statusBadgeTextConnected: { color: Colors.success },
-  statusBadgeTextMuted: { color: Colors.placeholder },
+  statusRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  statusDot: { width: 7, height: 7, borderRadius: 4 },
+  statusDotConnected: { backgroundColor: Colors.success },
+  // Enabled but not connected: the merchant has switched it on and still
+  // owes it credentials, which is worth distinguishing from simply off.
+  statusDotPending: { backgroundColor: Colors.warning },
+  statusDotMuted: { backgroundColor: Colors.border },
+  statusText: { fontSize: 11, fontWeight: "600", color: Colors.foregroundMuted },
 
-  actionsRow: { flexDirection: "row", gap: 8, marginTop: 12 },
+  actionsRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
+  },
   settingsBtn: {
     flexDirection: "row",
     alignItems: "center",

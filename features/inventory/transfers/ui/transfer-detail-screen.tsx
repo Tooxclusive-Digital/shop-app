@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -47,6 +48,7 @@ type Props = {
 };
 
 export function TransferDetailScreen({ transfer }: Props) {
+  const router = useRouter();
   const contentWidth = useContentWidth();
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
 
@@ -69,13 +71,32 @@ export function TransferDetailScreen({ transfer }: Props) {
         title="Transfer"
         right={
           !isTerminal ? (
-            <Pressable
-              style={styles.updateBtn}
-              onPress={() => setStatusSheetOpen(true)}
-              hitSlop={8}
-            >
-              <Text style={styles.updateBtnText}>Update Status</Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              {/* Only while pending: once stock has moved, changing the
+                  item list would describe a movement that did not
+                  happen. */}
+              {transfer.status === "pending" ? (
+                <Pressable
+                  style={styles.editBtn}
+                  onPress={() =>
+                    router.push(
+                      `/(screens)/inventory/transfers/${transfer.id}/edit`,
+                    )
+                  }
+                  hitSlop={8}
+                >
+                  <Text style={styles.editBtnText}>Edit</Text>
+                </Pressable>
+              ) : null}
+
+              <Pressable
+                style={styles.updateBtn}
+                onPress={() => setStatusSheetOpen(true)}
+                hitSlop={8}
+              >
+                <Text style={styles.updateBtnText}>Update Status</Text>
+              </Pressable>
+            </View>
           ) : undefined
         }
       />
@@ -222,6 +243,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     padding: 16,
   },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  editBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  editBtnText: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
   cardTitle: {
     fontSize: 14,
     fontWeight: "600",

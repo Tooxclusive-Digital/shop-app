@@ -11,7 +11,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -29,6 +29,7 @@ import {
 import {
   useGetProductVariants,
   useDeleteVariant,
+  useUpdateVariant,
 } from "../hooks/use-product-variants";
 import { VariantSheet } from "./variant-sheet";
 import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
@@ -38,6 +39,8 @@ import type { ProductVariant, ProductOption } from "../types/product.type";
 import SwingingIllustration from "@/assets/illustrations/swinging.svg";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { QuickField } from "./variant-quick-edit";
+import { useColors } from "@/features/products/colors/hooks/use-colors";
 
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
 
@@ -74,6 +77,17 @@ function OptionCard({
   const [expanded, setExpanded] = useState(true);
   const [newValue, setNewValue] = useState("");
   const [adding, setAdding] = useState(false);
+
+  // Only a colour option gets swatches, and only when the palette knows
+  // the name — a typed "Sage" that matches shows its colour, one that
+  // does not stays plain text rather than guessing.
+  const isColourOption = norm(option.name).includes("colo");
+  const { data: palette = [] } = useColors();
+  const paletteByName = useMemo(
+    () =>
+      new Map(palette.map((c) => [c.name.trim().toLowerCase(), c.hex])),
+    [palette],
+  );
 
   // Comma-separated input ("L, M, XL") creates one value per entry,
   // matching admin web — this previously created a single value literally
@@ -137,6 +151,22 @@ function OptionCard({
               <View style={optStyles.chips}>
                 {option.values.map((v) => (
                   <View key={v.id} style={optStyles.chip}>
+                    {/* A swatch where the palette knows the name. Reading
+                        "Sage" tells a merchant far less than seeing it,
+                        and the match is by name because that is what the
+                        option value stores. */}
+                    {isColourOption ? (
+                      <View
+                        style={[
+                          optStyles.chipSwatch,
+                          {
+                            backgroundColor:
+                              paletteByName.get(v.value.trim().toLowerCase()) ??
+                              Colors.border,
+                          },
+                        ]}
+                      />
+                    ) : null}
                     <Text style={optStyles.chipText}>{v.value}</Text>
                     <Pressable onPress={() => onDeleteValue(v.id)} hitSlop={6}>
                       <Feather name="x" size={12} color={Colors.placeholder} />
@@ -214,6 +244,13 @@ const optStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  chipSwatch: {
+    width: 12,
+    height: 12,
+    borderRadius: 3,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
   chipText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
   addRow: { flexDirection: "row", gap: 8 },
   addInput: {
@@ -239,8 +276,23 @@ const optStyles = StyleSheet.create({
   },
 });
 
-function variantLabel(v: ProductVariant) {
-  const parts = [v.option1, v.option2, v.option3].filter(Boolean);
+/**
+ * The variant's name, with the grouping option first.
+ *
+ * The raw slots are in whatever order the merchant defined them, so a
+ * product with Colour in option1 and Size in option2 read "Sage · Grand
+ * King" while sitting under a "Grand King" heading — the group's own
+ * value trailing behind the thing that varies within it. Leading with it
+ * matches the heading and puts what actually differs where the eye scans.
+ */
+function variantLabel(v: ProductVariant, groupIndex = -1) {
+  const slots = [v.option1, v.option2, v.option3];
+  const lead = groupIndex >= 0 ? slots[groupIndex] : null;
+
+  const parts = lead
+    ? [lead, ...slots.filter((_, i) => i !== groupIndex)].filter(Boolean)
+    : slots.filter(Boolean);
+
   return parts.length ? parts.join(" · ") : (v.title ?? "Default");
 }
 
@@ -249,6 +301,15 @@ type Props = { productId: string };
 export function ProductVariantsScreen({ productId }: Props) {
   const contentWidth = useContentWidth();
   const { money } = useFormatMoney();
+  const updateVariant = useUpdateVariant(productId);
+
+  // The store's currency symbol, taken off a formatted zero — the app's
+  // useFormatMoney has no symbol() of its own, and adding one to a shared
+  // hook for a single prefix is more surface than this needs.
+  const currencySymbol = useMemo(
+    () => money(0).replace(/[\d.,\s]/g, ""),
+    [money],
+  );
   const {
     data: options = [],
     isLoading: optionsLoading,
@@ -275,11 +336,95 @@ export function ProductVariantsScreen({ productId }: Props) {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
   const [bulkAssignFor, setBulkAssignFor] = useState<string | null>(null);
+  // Which variant has its quick-edit fields open. One at a time: several
+  // expanded rows turn the list back into the wall of inputs this is
+  // meant to avoid.
+  const [quickEditId, setQuickEditId] = useState<string | null>(null);
 
   // Bulk-assign works on whichever option is actually named Color/Colour
   // (independent of which position it's in) — that's the axis a shared
   // photo makes sense for, unlike Size/Material/etc. Matches admin web.
   const sortedOptions = [...options].sort((a, b) => a.position - b.position);
+
+  // Grouped by Size where there is one — "Grand King" as a heading with
+  // every colour under it — falling back to whichever option sits in the
+  // last slot the variants vary by. Matches the admin, so a merchant
+  // sees the same order on both.
+  const sizeOption = useMemo(
+    () => sortedOptions.find((o) => norm(o.name).includes("size")),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [options],
+  );
+
+  const groupOptionIndex = sizeOption
+    ? sortedOptions.findIndex((o) => o.id === sizeOption.id)
+    : Math.min(sortedOptions.length, 3) - 1;
+
+  const getGroupValue = (v: ProductVariant) =>
+    [v.option1, v.option2, v.option3][groupOptionIndex] ?? "";
+
+  const getRowSortValue = (v: ProductVariant) => {
+    const parts = [v.option1, v.option2, v.option3];
+    parts.splice(groupOptionIndex, 1);
+    return parts.filter(Boolean).join(" - ");
+  };
+
+  /**
+   * The merchant's own ordering, taken from each option value's position.
+   *
+   * Sorting the strings instead put "10" before "6" — character by
+   * character, "1" < "6" — and alphabetised S/M/L/XL into L/M/S/XL,
+   * destroying an order the merchant set deliberately. Anything with no
+   * recorded position sorts last, then alphabetically with numeric
+   * collation so "6" still precedes "10".
+   */
+  const valueRank = useMemo(() => {
+    const rank = new Map<string, number>();
+    for (const opt of sortedOptions) {
+      for (const val of opt.values ?? []) {
+        rank.set(`${opt.name}::${norm(val.value)}`, val.position ?? 0);
+      }
+    }
+    return rank;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options]);
+
+  const rankOf = (optionName: string | undefined, value: string) =>
+    optionName
+      ? (valueRank.get(`${optionName}::${norm(value)}`) ??
+        Number.MAX_SAFE_INTEGER)
+      : Number.MAX_SAFE_INTEGER;
+
+  // One list, ordered by the grouping option then by what varies within
+  // it — every Grand King together, colours in the merchant's own order
+  // beneath. Unsorted, the variants arrived in whatever order the
+  // generator produced them, which reads as scattered.
+  const sortedVariants = useMemo(() => {
+    const slotName = (i: number) => sortedOptions[i]?.name;
+    const otherIndex = sortedOptions.findIndex(
+      (_, i) => i !== groupOptionIndex,
+    );
+    const compare = (a: string, b: string) =>
+      a.localeCompare(b, undefined, { numeric: true });
+
+    return [...variants].sort((x, y) => {
+      const gx = getGroupValue(x) || "";
+      const gy = getGroupValue(y) || "";
+      const byRank =
+        rankOf(slotName(groupOptionIndex), gx) -
+        rankOf(slotName(groupOptionIndex), gy);
+      if (byRank !== 0) return byRank;
+      if (gx !== gy) return compare(gx, gy);
+
+      const rx = getRowSortValue(x);
+      const ry = getRowSortValue(y);
+      const byRowRank =
+        rankOf(slotName(otherIndex), rx) - rankOf(slotName(otherIndex), ry);
+      if (byRowRank !== 0) return byRowRank;
+      return compare(rx, ry);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variants, groupOptionIndex, options, valueRank]);
   const colorOption = sortedOptions.find((o) => norm(o.name).includes("colo"));
   const colorOptionIndex = colorOption
     ? sortedOptions.findIndex((o) => o.id === colorOption.id)
@@ -362,7 +507,7 @@ export function ProductVariantsScreen({ productId }: Props) {
   };
 
   const handleDeleteVariant = (v: ProductVariant) => {
-    Alert.alert("Delete variant", `Delete "${variantLabel(v)}"?`, [
+    Alert.alert("Delete variant", `Delete "${variantLabel(v, groupOptionIndex)}"?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Delete",
@@ -417,17 +562,6 @@ export function ProductVariantsScreen({ productId }: Props) {
               />
             ) : (
               <>
-                {options.map((opt) => (
-                  <OptionCard
-                    key={opt.id}
-                    option={opt}
-                    onDeleteOption={() => handleDeleteOption(opt.id, opt.name)}
-                    onDeleteValue={(vId) => handleDeleteValue(vId)}
-                    onAddValue={handleAddValue}
-                    isLoading={createOptionValue.isPending}
-                  />
-                ))}
-
                 {/* Add option */}
                 <View style={styles.addOptionCard}>
                   <Text style={styles.addOptionTitle}>Add Option</Text>
@@ -503,6 +637,22 @@ export function ProductVariantsScreen({ productId }: Props) {
                     <Text style={styles.errorText}>{generateError}</Text>
                   </View>
                 )}
+
+                {options.length > 0 ? (
+                  <Text style={styles.existingHeading}>Your options</Text>
+                ) : null}
+
+                {options.map((opt) => (
+                  <OptionCard
+                    key={opt.id}
+                    option={opt}
+                    onDeleteOption={() => handleDeleteOption(opt.id, opt.name)}
+                    onDeleteValue={(vId) => handleDeleteValue(vId)}
+                    onAddValue={handleAddValue}
+                    isLoading={createOptionValue.isPending}
+                  />
+                ))}
+
               </>
             )}
           </>
@@ -541,23 +691,68 @@ export function ProductVariantsScreen({ productId }: Props) {
                 )}
 
               <View style={styles.variantsList}>
-                {variants.map((v, index) => (
-                  <View key={`${v.id}-${index}`} style={styles.variantRow}>
+                {sortedVariants.map((v, index) => (
+                  <View key={`${v.id}-${index}`} style={styles.variantBlock}>
+                  <View style={styles.variantRow}>
                     <View style={styles.variantInfo}>
-                      <Text style={styles.variantLabel}>{variantLabel(v)}</Text>
+                      <Text style={styles.variantLabel}>
+                        {variantLabel(v, groupOptionIndex)}
+                      </Text>
                       <Text style={styles.variantMeta}>
+                        {/* No SKU: it is a generated code a merchant
+                            never reads on a list, and it crowded out the
+                            numbers they do. Still on the edit sheet. */}
                         {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
-                        {v.sku ? ` · ${v.sku}` : ""}
                       </Text>
+                      {/* Cost is the number a merchant checks against the
+                          price, so it reads on the row rather than only
+                          inside the edit sheet. Absent, not zero, when it
+                          has never been set. */}
+                      {v.costPrice != null ? (
+                        <Text style={styles.variantCost}>
+                          Cost {money(v.costPrice)}
+                          {(() => {
+                            const price = Number(
+                              v.salePrice ?? v.regularPrice ?? 0,
+                            );
+                            const cost = Number(v.costPrice);
+                            if (!Number.isFinite(price) || price <= 0)
+                              return null;
+                            const pct = ((price - cost) / price) * 100;
+                            return ` · ${pct.toFixed(0)}% margin`;
+                          })()}
+                        </Text>
+                      ) : null}
                     </View>
                     <View style={styles.variantActions}>
+                      {/* Opens the numbers in place. The full form is
+                          still a tap away for SKU, image and dimensions —
+                          this is for the five figures a merchant changes
+                          repeatedly. */}
+                      <Pressable
+                        onPress={() =>
+                          setQuickEditId((cur) => (cur === v.id ? null : v.id))
+                        }
+                        style={({ pressed }) => [
+                          styles.editBtn,
+                          pressed && { opacity: 0.7 },
+                        ]}
+                        accessibilityLabel={`Quick edit ${variantLabel(v, groupOptionIndex)}`}
+                      >
+                        <Feather
+                          name={quickEditId === v.id ? "chevron-up" : "sliders"}
+                          size={16}
+                          color={Colors.primary}
+                        />
+                      </Pressable>
                       <Pressable
                         onPress={() => setEditingVariant(v)}
                         style={({ pressed }) => [
                           styles.editBtn,
                           pressed && { opacity: 0.7 },
                         ]}
+                        accessibilityLabel={`Edit ${variantLabel(v, groupOptionIndex)}`}
                       >
                         <Feather
                           name="edit-2"
@@ -579,6 +774,75 @@ export function ProductVariantsScreen({ productId }: Props) {
                         />
                       </Pressable>
                     </View>
+                  </View>
+
+                  {quickEditId === v.id ? (
+                    <View style={styles.quickEdit}>
+                      <View style={styles.quickRow}>
+                        <QuickField
+                          label="Price"
+                          value={v.regularPrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { regularPrice: next ?? "0" },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Sale"
+                          value={v.salePrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: {
+                                salePrice: next,
+                                removeSalePrice: next === null,
+                              },
+                            })
+                          }
+                        />
+                      </View>
+
+                      <View style={styles.quickRow}>
+                        <QuickField
+                          label="Cost"
+                          value={v.costPrice}
+                          prefix={currencySymbol}
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { costPrice: next },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Stock"
+                          value={v.inventory?.stockQuantity}
+                          keyboardType="number-pad"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { stockQuantity: next ?? "0" },
+                            })
+                          }
+                        />
+                        <QuickField
+                          label="Low stock"
+                          value={v.inventory?.lowStockThreshold}
+                          keyboardType="number-pad"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { lowStockThreshold: next },
+                            })
+                          }
+                        />
+                      </View>
+                    </View>
+                  ) : null}
                   </View>
                 ))}
               </View>
@@ -655,6 +919,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
   },
   addOptionBtnText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  existingHeading: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.foregroundMuted,
+    marginTop: 28,
+    marginBottom: 10,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
   generateBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -705,6 +978,7 @@ const styles = StyleSheet.create({
   },
   variantInfo: { flex: 1, gap: 3 },
   variantLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  variantCost: { fontSize: 11, color: Colors.subtle, marginTop: 2 },
   variantMeta: { fontSize: 11, color: Colors.placeholder },
   variantActions: { flexDirection: "row", gap: 8 },
   editBtn: {
@@ -717,6 +991,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  variantBlock: { borderBottomWidth: 1, borderBottomColor: Colors.borderFaint },
+  quickEdit: {
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    paddingTop: 2,
+  },
+  quickRow: { flexDirection: "row", gap: 10 },
   deleteVarBtn: {
     width: 32,
     height: 32,

@@ -34,8 +34,12 @@ export function useCreateOption(productId: string) {
       );
       return res.data.data ?? res.data;
     },
+    // Variants too: an option change can add, remove or rename the rows
+    // the variants list shows, and leaving it stale means a merchant is
+    // looking at rows that no longer match the options above them.
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-options", productId] });
+      qc.invalidateQueries({ queryKey: ["product-variants", productId] });
     },
   });
 }
@@ -52,8 +56,12 @@ export function useCreateOptionValue(productId: string) {
       );
       return res.data.data ?? res.data;
     },
+    // Variants too: an option change can add, remove or rename the rows
+    // the variants list shows, and leaving it stale means a merchant is
+    // looking at rows that no longer match the options above them.
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-options", productId] });
+      qc.invalidateQueries({ queryKey: ["product-variants", productId] });
     },
   });
 }
@@ -66,8 +74,12 @@ export function useDeleteOption(productId: string) {
     mutationFn: async (optionId: string) => {
       await axios.delete(`/api/catalog/options/${optionId}`);
     },
+    // Variants too: an option change can add, remove or rename the rows
+    // the variants list shows, and leaving it stale means a merchant is
+    // looking at rows that no longer match the options above them.
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-options", productId] });
+      qc.invalidateQueries({ queryKey: ["product-variants", productId] });
     },
   });
 }
@@ -80,8 +92,12 @@ export function useDeleteOptionValue(productId: string) {
     mutationFn: async (valueId: string) => {
       await axios.delete(`/api/catalog/option-values/${valueId}`);
     },
+    // Variants too: an option change can add, remove or rename the rows
+    // the variants list shows, and leaving it stale means a merchant is
+    // looking at rows that no longer match the options above them.
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-options", productId] });
+      qc.invalidateQueries({ queryKey: ["product-variants", productId] });
     },
   });
 }
@@ -99,6 +115,7 @@ export function useGenerateVariants(productId: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["product-variants", productId] });
+      qc.invalidateQueries({ queryKey: ["product-options", productId] });
     },
   });
 }

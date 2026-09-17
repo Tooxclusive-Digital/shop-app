@@ -68,3 +68,35 @@ export function useUpdateTransferStatus(transferId: string) {
     },
   });
 }
+
+/**
+ * Replacing a draft transfer's items.
+ *
+ * The endpoint takes the whole list, not a delta — what is sent becomes
+ * what the transfer holds — so the caller submits every line it wants
+ * kept, including untouched ones.
+ *
+ * A stock shortage comes back as a 4xx with an `errors` array rather than
+ * a message, so the caller can point at the offending lines instead of
+ * showing one sentence about a list.
+ */
+export function useUpdateTransferItems(transferId: string) {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      items: { productVariantId: string; quantity: number }[];
+    }) => {
+      const res = await axios.patch(
+        `/api/inventory/transfers/${transferId}/items`,
+        payload,
+      );
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory", "transfers"] });
+      qc.invalidateQueries({ queryKey: ["inventory", "overview"] });
+    },
+  });
+}

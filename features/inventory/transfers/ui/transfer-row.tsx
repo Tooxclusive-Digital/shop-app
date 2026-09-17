@@ -29,10 +29,9 @@ function StatusBadge({ status }: { status: string }) {
 type Props = {
   transfer: TransferListItem;
   onPress: () => void;
-  onUpdateStatus: () => void;
 };
 
-export function TransferRow({ transfer, onPress, onUpdateStatus }: Props) {
+export function TransferRow({ transfer, onPress }: Props) {
   const date = transfer.createdAt
     ? new Date(transfer.createdAt).toLocaleDateString()
     : "—";
@@ -43,9 +42,6 @@ export function TransferRow({ transfer, onPress, onUpdateStatus }: Props) {
     return `${name}${v}`;
   });
   const remaining = (transfer.items?.length ?? 0) - productLabels.length;
-
-  const isTerminal =
-    transfer.status === "completed" || transfer.status === "cancelled";
 
   return (
     <Pressable
@@ -77,19 +73,6 @@ export function TransferRow({ transfer, onPress, onUpdateStatus }: Props) {
             {remaining > 0 ? ` +${remaining} more` : ""}
           </Text>
         )}
-
-        {/* Update status button */}
-        {!isTerminal && (
-          <Pressable
-            style={styles.updateBtn}
-            onPress={(e) => {
-              e.stopPropagation?.();
-              onUpdateStatus();
-            }}
-          >
-            <Text style={styles.updateBtnText}>Update Status</Text>
-          </Pressable>
-        )}
       </View>
     </Pressable>
   );
@@ -114,17 +97,6 @@ const styles = StyleSheet.create({
   route: { flex: 1, fontSize: 14, fontWeight: "500", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   products: { fontSize: 11, color: Colors.subtle, fontStyle: "italic" },
-  updateBtn: {
-    alignSelf: "flex-start",
-    marginTop: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  updateBtnText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
 });
