@@ -52,9 +52,13 @@ function Stat({
 export function HomeSummaryCards({
   data,
   isLoading,
+  forBookings,
 }: {
   data?: HomeSummary;
   isLoading?: boolean;
+  /** Reword for a business that takes bookings rather than shipping
+   * goods. Only the wording changes — every figure is the same one. */
+  forBookings?: boolean;
 }) {
   const { compact } = useFormatMoney();
   const currency = data?.currency ?? undefined;
@@ -70,9 +74,12 @@ export function HomeSummaryCards({
   }
 
   return (
+    // Top row is the business, bottom row is the website. They were
+    // interleaved — sales, page views, visits, orders — which put two
+    // unrelated numbers side by side and split each pair across rows.
     <View style={styles.grid}>
       <Stat
-        label="Gross sales"
+        label={forBookings ? "Revenue" : "Gross sales"}
         value={compact((data?.grossSalesMinor ?? 0) / 100, currency)}
         iconName="trending-up"
         iconColor={Colors.primary}
@@ -80,17 +87,24 @@ export function HomeSummaryCards({
         deltaPct={data?.grossSalesDeltaPct ?? null}
         isEmpty={!data?.grossSalesMinor}
       />
+      {/* "Orders fulfilled" describes shipping something. The figure is
+          the same either way — completed orders, which for a bookings
+          merchant are the paid appointments that produced one — but a
+          salon doesn't fulfil orders, it completes them. */}
       <Stat
-        label="Page views"
-        value={fmtInt(data?.pageViews ?? 0)}
-        iconName="eye"
-        iconColor={Colors.info}
-        iconBg={Colors.infoLight}
-        deltaPct={data?.pageViewsDeltaPct ?? null}
-        isEmpty={!data?.pageViews}
+        label={forBookings ? "Completed" : "Orders fulfilled"}
+        value={fmtInt(data?.fulfilledOrders ?? 0)}
+        iconName="check-circle"
+        iconColor={Colors.success}
+        iconBg={Colors.successLight}
+        deltaPct={data?.fulfilledOrdersDeltaPct ?? null}
+        isEmpty={!data?.fulfilledOrders}
       />
+      {/* "Website" says where these two numbers come from, separating
+          them from the sales figures above. Visitors, not visits: this
+          counts distinct sessions, so it is people rather than trips. */}
       <Stat
-        label="Visits"
+        label="Website visitors"
         value={fmtInt(data?.visits ?? 0)}
         iconName="users"
         iconColor={Colors.chart2}
@@ -99,13 +113,13 @@ export function HomeSummaryCards({
         isEmpty={!data?.visits}
       />
       <Stat
-        label="Orders fulfilled"
-        value={fmtInt(data?.fulfilledOrders ?? 0)}
-        iconName="check-circle"
-        iconColor={Colors.success}
-        iconBg={Colors.successLight}
-        deltaPct={data?.fulfilledOrdersDeltaPct ?? null}
-        isEmpty={!data?.fulfilledOrders}
+        label="Pages viewed"
+        value={fmtInt(data?.pageViews ?? 0)}
+        iconName="eye"
+        iconColor={Colors.info}
+        iconBg={Colors.infoLight}
+        deltaPct={data?.pageViewsDeltaPct ?? null}
+        isEmpty={!data?.pageViews}
       />
     </View>
   );

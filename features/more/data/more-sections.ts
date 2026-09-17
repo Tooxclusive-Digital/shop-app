@@ -34,40 +34,84 @@ export type MoreSection = {
  * Top-level categories are grouped by *what the user is doing*, not by which
  * backend domain a feature belongs to:
  *
- *   Finance / Inventory / Marketing  → operational, opened repeatedly
- *   Store Setup                      → configured once, rarely revisited
- *   Account · Support                → about the user, not the store
+ *   Business / Stock / Promotions  → operational, opened repeatedly
+ *   Getting Paid · Store Settings  → configured once, rarely revisited
+ *   My Account · Help              → about the user, not the store
  *
- * That split is why Shipping/Tax/Website all sit together under Store Setup
- * rather than in their own rows — they're all one-time configuration.
+ * Two rules hold this together:
+ *
+ *   1. Every section is an accordion. A single-destination row alongside
+ *      expandable ones made the list read as two different kinds of thing;
+ *      one shape is easier to scan even though it costs a tap.
+ *   2. No section holds more than five items. Past that a list stops being
+ *      scannable and the section is really two ideas wearing one label.
+ *
+ * Titles are written for someone running a shop, not someone who knows the
+ * codebase — "Stock" over "Inventory", "Promotions" over "Marketing".
  */
+const MAX_ITEMS_PER_SECTION = 5;
 export function buildSections(
   pendingDispatchCount: number,
-  // True only when the tab bar has swapped Customers out for Calendar
-  // (Andrea theme + "bookings" plan feature — see (tabs)/_layout.tsx) —
-  // Customers still needs a way in, so it shows up here instead.
+  // True for a bookings merchant, whose tab bar is Home/Calendar/Services/
+  // Products/Orders (see (tabs)/_layout.tsx) — Customers and Analytics
+  // both give up their slots there, so they show up here instead of
+  // becoming unreachable.
   showCustomers = false,
+  /**
+   * Drops the possessive from two titles. "My Website" and "My Account"
+   * read naturally for someone running their own shop, but an operation
+   * with several stores and a finance team does not think of them as
+   * theirs personally.
+   */
+  isEnterprise = false,
 ): MoreSection[] {
   return [
-    ...(showCustomers
-      ? [
-          {
-            title: "Customers",
-            slug: "customers",
-            icon: "users",
-            route: "/(screens)/customers",
-            permissions: ["customers.read"],
-            items: [],
-          } satisfies MoreSection,
-        ]
-      : []),
+    // Everything a merchant opens to see how the shop is doing. Customers
+    // only appears here for a bookings merchant, whose tab bar gave the
+    // slot to Calendar (see (tabs)/_layout.tsx); for everyone else it is
+    // still a tab and would be a second way in.
+    {
+      title: "Business",
+      slug: "business",
+      icon: "bar-chart",
+      items: [
+        {
+          label: "Analytics",
+          icon: "bar-chart",
+          route: "/(screens)/analytics",
+          permissions: ["analytics.read"],
+        },
+        {
+          label: "Reports",
+          icon: "bar-chart-2",
+          route: "/(screens)/reports",
+          permissions: ["reports.read"],
+        },
+        {
+          label: "Expenses",
+          icon: "trending-down",
+          route: "/(screens)/expenses",
+          permissions: ["expenses.read"],
+        },
+        ...(showCustomers
+          ? [
+              {
+                label: "Customers",
+                icon: "users",
+                route: "/(screens)/customers",
+                permissions: ["customers.read"],
+              },
+            ]
+          : []),
+      ],
+    },
     // "Finance" (Abandoned Carts, Quotes, Invoices, Payments Received) moved
     // out of here into the Sales tab's own "Manage sales" gear menu (see
     // manage-sales-sheet.tsx) — same treatment as Products/Booking: a
     // feature-scoped hub reached in 2 taps from its tab, instead of being
     // buried as rows in this generic list.
     {
-      title: "Inventory",
+      title: "Stock",
       slug: "inventory",
       icon: "layers",
       // Bundles/Barcodes/Reviews moved out of here into the Products tab's
@@ -77,13 +121,13 @@ export function buildSections(
       // this generic list.
       items: [
         {
-          label: "Overview",
+          label: "Stock Overview",
           icon: "layers",
           route: "/(screens)/inventory",
           permissions: ["inventory.read"],
         },
         {
-          label: "Stock Movements",
+          label: "Stock History",
           icon: "repeat",
           route: "/(screens)/inventory/movements",
           permissions: ["inventory.transfers.read"],
@@ -95,7 +139,7 @@ export function buildSections(
           permissions: ["inventory.transfers.read"],
         },
         {
-          label: "Dispatches",
+          label: "Deliveries",
           icon: "truck",
           route: "/(screens)/inventory/dispatches",
           badge: pendingDispatchCount > 0 ? pendingDispatchCount : undefined,
@@ -103,29 +147,8 @@ export function buildSections(
         },
       ],
     },
-    // Below Inventory, not above it: stock is a daily job, while an
-    // expense or a report is what a merchant opens when closing the
-    // month. Sections of their own rather than rows under something
-    // else — an expense is not a sale, and a report is not a sub-task of
-    // anything in this list.
     {
-      title: "Expenses",
-      slug: "expenses",
-      icon: "trending-down",
-      route: "/(screens)/expenses",
-      permissions: ["expenses.read"],
-      items: [],
-    },
-    {
-      title: "Reports",
-      slug: "reports",
-      icon: "bar-chart-2",
-      route: "/(screens)/reports",
-      permissions: ["reports.read"],
-      items: [],
-    },
-    {
-      title: "Marketing",
+      title: "Promotions",
       slug: "marketing",
       icon: "radio",
       items: [
@@ -147,51 +170,28 @@ export function buildSections(
           route: "/(screens)/loyalty",
           permissions: ["loyalty.read"],
         },
-        // Content was a 2-item section; Files/Blogpost are marketing-adjacent
-        // so they fold in here rather than holding their own top-level row.
+        {
+          label: "Blog Posts",
+          icon: "book-open",
+          route: "/(screens)/blog",
+          permissions: ["blog.posts.read"],
+        },
         {
           label: "Files",
           icon: "folder",
           route: "/(screens)/files",
           permissions: ["media.upload"],
         },
-        {
-          label: "Blogpost",
-          icon: "book-open",
-          route: "/(screens)/blog",
-          permissions: ["blog.posts.read"],
-        },
       ],
     },
     {
-      // Was a nested group inside "Store Setup" (More → Store Setup →
-      // Delivery & Payments → item) — pulled up to its own top-level
-      // section to cut a layer of nesting, same treatment Inventory
-      // already got. No dedicated tab exists for this cluster (unlike
-      // Products/Booking), so a gear-menu hub isn't an option — flattening
-      // the More entry is the next-best fix.
-      title: "Delivery & Payments",
-      slug: "delivery-payments",
-      icon: "truck",
+      // Split out of the old 8-item "Store Settings": how money reaches the
+      // merchant is a different job from how goods reach the customer, and
+      // together they were the longest list in the drawer.
+      title: "Getting Paid",
+      slug: "getting-paid",
+      icon: "credit-card",
       items: [
-        {
-          label: "Shipping",
-          icon: "truck",
-          route: "/(screens)/shipping/options",
-          permissions: ["shipping.zones.read"],
-        },
-        {
-          label: "Pickup Locations",
-          icon: "map-pin",
-          route: "/(screens)/shipping/pickup",
-          permissions: ["shipping.zones.read"],
-        },
-        {
-          label: "Locations",
-          icon: "briefcase",
-          route: "/(screens)/settings/locations",
-          permissions: ["locations.read"],
-        },
         {
           label: "Payment Methods",
           icon: "credit-card",
@@ -216,7 +216,32 @@ export function buildSections(
       ],
     },
     {
-      title: "Website",
+      title: "Delivery",
+      slug: "delivery-payments",
+      icon: "truck",
+      items: [
+        {
+          label: "Shipping",
+          icon: "truck",
+          route: "/(screens)/shipping/options",
+          permissions: ["shipping.zones.read"],
+        },
+        {
+          label: "Pickup Locations",
+          icon: "map-pin",
+          route: "/(screens)/shipping/pickup",
+          permissions: ["shipping.zones.read"],
+        },
+        {
+          label: "Store Locations",
+          icon: "briefcase",
+          route: "/(screens)/settings/locations",
+          permissions: ["locations.read"],
+        },
+      ],
+    },
+    {
+      title: isEnterprise ? "Storefront" : "My Website",
       slug: "website",
       icon: "layout",
       items: [
@@ -238,7 +263,7 @@ export function buildSections(
       ],
     },
     {
-      title: "Account & Billing",
+      title: isEnterprise ? "Account" : "My Account",
       slug: "account",
       icon: "user",
       // Delete Account is split into its own group, separated from the
@@ -248,7 +273,10 @@ export function buildSections(
       items: [],
       groups: [
         {
-          title: "Account & Billing",
+          // Untitled: it would repeat the section heading directly above
+          // it. Only Danger Zone below needs a label of its own, to keep
+          // an irreversible action visually apart from routine settings.
+          title: "",
           items: [
             {
               label: "Profile",
@@ -274,7 +302,7 @@ export function buildSections(
               permissions: ["users.read"],
             },
             {
-              label: "Activity Log",
+              label: "Recent Changes",
               icon: "clock",
               route: "/(screens)/settings/audit",
               permissions: ["audit.logs.read"],
@@ -297,7 +325,7 @@ export function buildSections(
     {
       // Kept top-level rather than folded into Account: support is what you
       // reach for when you're stuck, so it shouldn't be hidden a tap deeper.
-      title: "Support & Feedback",
+      title: "Help",
       slug: "support",
       icon: "help-circle",
       items: [
@@ -326,6 +354,28 @@ export function sectionItems(section: MoreSection): MoreItem[] {
   return section.groups
     ? section.groups.flatMap((g) => g.items)
     : section.items;
+}
+
+/**
+ * Sections that have outgrown the scannable limit.
+ *
+ * Counted per visible list rather than per section: a section split into
+ * titled groups (Account's routine settings vs. its Danger Zone) reads as
+ * separate short lists under one heading, which is the thing the limit is
+ * protecting. A single ungrouped section is its own list.
+ *
+ * Exported so a test can assert the rule rather than leaving it to a code
+ * review to notice — a sixth item is easy to add and invisible until
+ * someone opens that accordion on a small phone.
+ */
+export function oversizedSections(sections: MoreSection[]): string[] {
+  return sections
+    .filter((s) =>
+      s.groups
+        ? s.groups.some((g) => g.items.length > MAX_ITEMS_PER_SECTION)
+        : s.items.length > MAX_ITEMS_PER_SECTION,
+    )
+    .map((s) => s.slug);
 }
 
 export function filterSections(

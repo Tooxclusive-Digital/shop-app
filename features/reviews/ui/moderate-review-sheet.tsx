@@ -6,7 +6,7 @@ import {
   TextInput,
   ScrollView,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUpdateReview } from "../hooks/use-reviews";
 import { Button } from "@/shared/ui/button";
@@ -46,21 +46,16 @@ function StarPicker({
 export function ModerateReviewSheet({ open, onClose, review }: Props) {
   const updateReview = useUpdateReview(review?.id ?? "");
 
-  const [isApproved, setIsApproved] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [reviewText, setReviewText] = useState("");
-  const [moderationNote, setModerationNote] = useState("");
+  // Seeded from the record rather than synced in by an effect — the
+  // caller keys this by review id, so it remounts per record.
+  const [isApproved, setIsApproved] = useState(review?.isApproved ?? false);
+  const [rating, setRating] = useState(review?.rating ?? 5);
+  const [reviewText, setReviewText] = useState(review?.review ?? "");
+  const [moderationNote, setModerationNote] = useState(
+    review?.moderationNote ?? "",
+  );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open && review) {
-      setIsApproved(review.isApproved);
-      setRating(review.rating);
-      setReviewText(review.review ?? "");
-      setModerationNote(review.moderationNote ?? "");
-      setError(null);
-    }
-  }, [open, review]);
 
   const handleSave = async () => {
     setError(null);

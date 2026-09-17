@@ -12,7 +12,6 @@ export type SetupCreateStorePayload = {
   domains: SetupDomain[];
   companySize?: string;
   industry?: string;
-  useCase?: string;
   supportedCurrencies?: string[];
 };
 

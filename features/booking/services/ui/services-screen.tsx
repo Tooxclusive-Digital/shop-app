@@ -13,7 +13,6 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useServices, useDeleteService } from "../hooks/use-services";
 import { ServiceRow } from "./service-row";
-import { ServiceFormSheet } from "./service-form-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useServicePermissions } from "../hooks/use-service-permissions";
@@ -92,10 +91,6 @@ export function ServicesScreen() {
   const { canCreate, canUpdate, canDelete } = useServicePermissions(permissions);
   const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [editingService, setEditingService] = useState<Service | undefined>(
-    undefined,
-  );
 
   const { data: services = [], isLoading, refetch } = useServices();
 
@@ -105,14 +100,11 @@ export function ServicesScreen() {
     setRefreshing(false);
   }, [refetch]);
 
-  const openCreate = () => {
-    setEditingService(undefined);
-    setSheetOpen(true);
-  };
+  const openCreate = () =>
+    router.push("/(screens)/bookings/services/new" as never);
 
   const openEdit = useCallback((service: Service) => {
-    setEditingService(service);
-    setSheetOpen(true);
+    router.push(`/(screens)/bookings/services/${service.id}` as never);
   }, []);
 
   const renderItem = useCallback(
@@ -190,11 +182,6 @@ export function ServicesScreen() {
             />
           )}
 
-          <ServiceFormSheet
-            open={sheetOpen}
-            onClose={() => setSheetOpen(false)}
-            service={editingService}
-          />
         </View>
       </View>
     </SafeAreaView>

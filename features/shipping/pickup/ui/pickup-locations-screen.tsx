@@ -10,13 +10,11 @@ import {
 import { useState, useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import {
   useGetPickupLocations,
-  useCreatePickupLocation,
-  useUpdatePickupLocation,
   useDeletePickupLocation,
 } from "../hooks/use-pickup-locations";
-import { PickupLocationSheet } from "./pickup-location-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useShippingPermissions } from "@/features/shipping/hooks/use-shipping-permissions";
@@ -93,29 +91,17 @@ export function PickupLocationsScreen() {
   const { canCreate: canCreateShipping, canDelete: canDeleteShipping } =
     useShippingPermissions(permissions);
   const contentWidth = useContentWidth();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [mode, setMode] = useState<"create" | "edit">("create");
-  const [selected, setSelected] = useState<PickupLocation | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const { data: locations = [], isLoading, refetch } = useGetPickupLocations();
-  const createMut = useCreatePickupLocation();
-  const updateMut = useUpdatePickupLocation();
   const deleteMut = useDeletePickupLocation();
 
-  const isSubmitting = createMut.isPending || updateMut.isPending;
 
-  const openCreate = () => {
-    setMode("create");
-    setSelected(null);
-    setSheetOpen(true);
-  };
+  const openCreate = () =>
+    router.push("/(screens)/shipping/pickup/new" as never);
 
-  const openEdit = (item: PickupLocation) => {
-    setMode("edit");
-    setSelected(item);
-    setSheetOpen(true);
-  };
+  const openEdit = (item: PickupLocation) =>
+    router.push(`/(screens)/shipping/pickup/${item.id}` as never);
 
   const handleDelete = (item: PickupLocation) => {
     Alert.alert(
@@ -136,14 +122,6 @@ export function PickupLocationsScreen() {
         },
       ],
     );
-  };
-
-  const handleSubmit = async (values: any) => {
-    if (mode === "create") {
-      await createMut.mutateAsync(values);
-    } else if (selected) {
-      await updateMut.mutateAsync({ id: selected.id, input: values });
-    }
   };
 
   const onRefresh = useCallback(async () => {
@@ -227,14 +205,6 @@ export function PickupLocationsScreen() {
         />
       )}
 
-      <PickupLocationSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        mode={mode}
-        initialValues={selected}
-        onSubmit={handleSubmit}
-        isSubmitting={isSubmitting}
-      />
       </View>
     </SafeAreaView>
   );

@@ -8,7 +8,7 @@ import {
   Image,
   ActivityIndicator,
 } from "react-native";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -105,11 +105,22 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     ];
   }, [rawGalleryImages, savedImageId]);
 
-  const [sku, setSku] = useState("");
-  const [barcode, setBarcode] = useState("");
-  const [regularPrice, setRegularPrice] = useState("0");
-  const [salePrice, setSalePrice] = useState("");
-  const [costPrice, setCostPrice] = useState("");
+  // Seeded from the variant rather than synced in by an effect — the
+  // caller keys this by variant id, so it remounts per record and there
+  // is nothing to sync later. The API returns prices/dimensions as
+  // numbers; TextInput state and the update DTO (@IsNumberString) both
+  // need strings.
+  const [sku, setSku] = useState(variant?.sku ?? "");
+  const [barcode, setBarcode] = useState(variant?.barcode ?? "");
+  const [regularPrice, setRegularPrice] = useState(
+    variant?.regularPrice != null ? String(variant.regularPrice) : "0",
+  );
+  const [salePrice, setSalePrice] = useState(
+    variant?.salePrice != null ? String(variant.salePrice) : "",
+  );
+  const [costPrice, setCostPrice] = useState(
+    variant?.costPrice != null ? String(variant.costPrice) : "",
+  );
   const { money } = useFormatMoney();
 
   /**
@@ -139,39 +150,31 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
       onSale: sale !== null,
     };
   }, [costPrice, salePrice, regularPrice]);
-  const [stockQuantity, setStockQuantity] = useState("");
-  const [lowStockThreshold, setLowStockThreshold] = useState("");
-  const [weight, setWeight] = useState("");
-  const [length, setLength] = useState("");
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
+  const [stockQuantity, setStockQuantity] = useState(
+    String(variant?.inventory?.stockQuantity ?? ""),
+  );
+  const [lowStockThreshold, setLowStockThreshold] = useState(
+    String(variant?.inventory?.lowStockThreshold ?? ""),
+  );
+  const [weight, setWeight] = useState(
+    variant?.weight != null ? String(variant.weight) : "",
+  );
+  const [length, setLength] = useState(
+    variant?.length != null ? String(variant.length) : "",
+  );
+  const [width, setWidth] = useState(
+    variant?.width != null ? String(variant.width) : "",
+  );
+  const [height, setHeight] = useState(
+    variant?.height != null ? String(variant.height) : "",
+  );
   const [assigningImageId, setAssigningImageId] = useState<string | null>(
     null,
   );
-  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(
+    variant?.image?.id ?? null,
+  );
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open && variant) {
-      setSku(variant.sku ?? "");
-      setBarcode(variant.barcode ?? "");
-      setSelectedImageId(variant.image?.id ?? null);
-      // The API returns prices/dimensions as numbers; TextInput state and
-      // the update DTO (@IsNumberString) both need strings.
-      setRegularPrice(
-        variant.regularPrice != null ? String(variant.regularPrice) : "0",
-      );
-      setSalePrice(variant.salePrice != null ? String(variant.salePrice) : "");
-      setCostPrice(variant.costPrice != null ? String(variant.costPrice) : "");
-      setStockQuantity(String(variant.inventory?.stockQuantity ?? ""));
-      setLowStockThreshold(String(variant.inventory?.lowStockThreshold ?? ""));
-      setWeight(variant.weight != null ? String(variant.weight) : "");
-      setLength(variant.length != null ? String(variant.length) : "");
-      setWidth(variant.width != null ? String(variant.width) : "");
-      setHeight(variant.height != null ? String(variant.height) : "");
-      setError(null);
-    }
-  }, [open, variant]);
 
   // Point this variant at an existing gallery photo instead of uploading
   // a new one — matches the admin web picker model. Saves immediately on

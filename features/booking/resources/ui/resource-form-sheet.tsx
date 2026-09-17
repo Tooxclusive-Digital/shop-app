@@ -10,7 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useCreateResource, useUpdateResource } from "../hooks/use-resources";
 import { useServices } from "@/features/booking/services/hooks/use-services";
@@ -19,6 +19,7 @@ import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { BookingResourceWithServices } from "../types/resource.type";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 type Props = {
   open: boolean;
@@ -34,24 +35,19 @@ export function ResourceFormSheet({ open, onClose, resource }: Props) {
   const { data: services = [] } = useServices();
   const isEdit = Boolean(resource);
 
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [timezone, setTimezone] = useState("");
-  const [isActive, setIsActive] = useState(true);
-  const [serviceIds, setServiceIds] = useState<string[]>([]);
+  // Seeded from the record rather than synced in by an effect — the
+  // caller mounts this per record, so there is nothing to sync later and
+  // nothing that can land on top of what a merchant has typed.
+  const [name, setName] = useState(resource?.name ?? "");
+  const [role, setRole] = useState(resource?.role ?? "");
+  const [timezone, setTimezone] = useState(resource?.timezone ?? "");
+  const [isActive, setIsActive] = useState(resource?.isActive ?? true);
+  const [serviceIds, setServiceIds] = useState<string[]>(
+    resource?.serviceIds ?? [],
+  );
   const [servicesPickerOpen, setServicesPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setName(resource?.name ?? "");
-      setRole(resource?.role ?? "");
-      setTimezone(resource?.timezone ?? "");
-      setIsActive(resource?.isActive ?? true);
-      setServiceIds(resource?.serviceIds ?? []);
-      setError(null);
-    }
-  }, [open, resource]);
 
   const toggleService = (id: string) => {
     setServiceIds((prev) =>
@@ -174,7 +170,7 @@ export function ResourceFormSheet({ open, onClose, resource }: Props) {
             </View>
 
             <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Name *</Text>
+              <Text style={styles.label}>Name<RequiredMark /></Text>
               <TextInput
                 style={styles.input}
                 value={name}

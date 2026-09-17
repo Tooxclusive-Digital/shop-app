@@ -37,6 +37,7 @@ import {
 import type { Tax, TaxActiveFilter } from "../types/tax.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 // ── Tax form sheet ───────────────────────────────────────────────────────────
 
@@ -143,7 +144,7 @@ function TaxSheet({
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.fieldLabel}>Name *</Text>
+        <Text style={styles.fieldLabel}>Name<RequiredMark /></Text>
         <TextInput
           style={styles.input}
           value={form.name}
@@ -172,7 +173,7 @@ function TaxSheet({
           </View>
 
           <View style={styles.fieldCol}>
-            <Text style={styles.fieldLabel}>Rate (%) *</Text>
+            <Text style={styles.fieldLabel}>Rate (%)<RequiredMark /></Text>
             <TextInput
               style={styles.input}
               value={form.ratePercent}

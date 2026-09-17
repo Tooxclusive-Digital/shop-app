@@ -43,6 +43,7 @@ import type {
 } from "../types/discount.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { SheetModal } from "@/shared/ui/sheet-modal";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 // ── Discount form sheet ──────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ function DiscountSheet({
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.fieldLabel}>Code *</Text>
+        <Text style={styles.fieldLabel}>Code<RequiredMark /></Text>
         <TextInput
           style={[styles.input, styles.inputMono]}
           value={form.code}
@@ -204,7 +205,7 @@ function DiscountSheet({
           placeholderTextColor={Colors.placeholder}
         />
 
-        <Text style={styles.fieldLabel}>Discount type *</Text>
+        <Text style={styles.fieldLabel}>Discount type<RequiredMark /></Text>
         <View style={styles.typeRow}>
           {TYPE_OPTIONS.map((opt) => {
             const active = form.type === opt.value;
@@ -230,7 +231,8 @@ function DiscountSheet({
         {form.type !== "free_shipping" && (
           <>
             <Text style={styles.fieldLabel}>
-              {form.type === "percentage" ? "Percentage (%) *" : "Amount *"}
+              {form.type === "percentage" ? "Percentage (%)" : "Amount"}
+              <RequiredMark />
             </Text>
             <TextInput
               style={styles.input}

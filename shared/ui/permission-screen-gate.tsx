@@ -43,7 +43,7 @@ export function PermissionScreenGate({ anyOf, name, children }: Props) {
           accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Feather name="chevron-left" size={22} color={Colors.foreground} />
+          <Feather name="arrow-left" size={22} color={Colors.foreground} />
         </Pressable>
       )}
       <View style={styles.body}>

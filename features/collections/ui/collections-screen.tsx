@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useGetCollections } from "../hooks/use-collections";
 import { CollectionRow } from "./collection-row";
-import { CreateCollectionSheet } from "./create-collection-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useCollectionPermissions } from "../hooks/use-collection-permissions";
@@ -23,7 +22,6 @@ export function CollectionsScreen() {
   const { canCreate: canCreateCollection } = useCollectionPermissions(permissions);
   const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
 
   const { data: collections = [], isLoading, refetch } = useGetCollections();
 
@@ -59,7 +57,7 @@ export function CollectionsScreen() {
             canCreateCollection ? (
               <Pressable
                 style={styles.addBtn}
-                onPress={() => setCreateOpen(true)}
+                onPress={() => router.push("/(screens)/collections/new" as never)}
               >
                 <Feather name="plus" size={20} color="#fff" />
               </Pressable>
@@ -78,7 +76,7 @@ export function CollectionsScreen() {
               canCreateCollection
                 ? {
                     label: "Create Collection",
-                    onPress: () => setCreateOpen(true),
+                    onPress: () => router.push("/(screens)/collections/new" as never),
                   }
                 : undefined
             }
@@ -107,11 +105,6 @@ export function CollectionsScreen() {
             }
           />
         )}
-
-        <CreateCollectionSheet
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-        />
       </View>
         </View>
     </SafeAreaView>

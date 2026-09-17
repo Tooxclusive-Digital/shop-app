@@ -42,8 +42,12 @@ export function useSetWeeklyHours(resourceId: string) {
       );
       return res.data?.data ?? res.data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["booking-weekly-hours", resourceId] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["booking-weekly-hours", resourceId] });
+      // Saving hours completes the availability_set onboarding step on the
+      // backend, so the cached checklist is stale until it refetches.
+      qc.invalidateQueries({ queryKey: ["onboarding"] });
+    },
   });
 }
 

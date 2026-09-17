@@ -16,9 +16,6 @@ export const SetupStoreSchema = z.object({
   defaultCurrency: z.string().min(1).optional(),
   companySize: z.enum(["solo", "2-10", "11-50", "51-200", "200+"]).optional(),
   industry: z.string().min(2).max(64).optional(),
-  useCase: z
-    .enum(["online-store", "catalog", "booking", "subscriptions"])
-    .optional(),
   supportedCurrencies: z.array(z.enum(["GBP", "USD", "CAD"])).optional(),
 });
 

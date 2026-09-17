@@ -19,64 +19,13 @@ import {
   usePlanFeature,
   useBookingsEnabled,
 } from "@/features/subscriptions/hooks/use-plan-feature";
+import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import {
   buildSections,
   filterSections,
-  type MoreSection,
 } from "@/features/more/data/more-sections";
-import { MoreSectionCard } from "@/features/more/ui/more-section-card";
 import { AccordionSection } from "./accordion-section";
-
-/** These sections read as one-time configuration / account-level rather than
- * daily operational tasks, so they collapse into accordion rows in the
- * drawer instead of taking a full drill-down card each. */
-const ACCORDION_SLUGS = new Set([
-  "delivery-payments",
-  "website",
-  "account",
-  "support",
-  "marketing",
-]);
-
-/**
- * Sections with a top-level `route` and no items (currently only Analytics)
- * are a single destination — flattened into a one-item section so
- * MoreSectionCard renders it the same as every other category. Mirrors the
- * normalization previously done in the standalone More tab screen.
- */
-function normalizeSection(
-  section: MoreSection,
-): MoreSection & { isSingleItem?: boolean } {
-  if (section.route && !section.groups && section.items.length === 0) {
-    return {
-      ...section,
-      route: undefined,
-      isSingleItem: true,
-      items: [
-        {
-          label: section.title,
-          icon: section.icon,
-          route: section.route,
-          permissions: section.permissions,
-          locked: section.locked,
-        },
-      ],
-    };
-  }
-  return section;
-}
-
-const SHORTCUTS: {
-  label: string;
-  icon: keyof typeof Feather.glyphMap;
-  route: string;
-}[] = [
-  { label: "Analytics", icon: "bar-chart", route: "/(screens)/analytics" },
-  { label: "Inventory", icon: "layers", route: "/(screens)/inventory" },
-  { label: "Campaign", icon: "radio", route: "/(screens)/campaigns" },
-  { label: "Quotes", icon: "book-open", route: "/(screens)/quotes" },
-  { label: "Invoices", icon: "file-text", route: "/(screens)/invoices" },
-];
 
 export function DrawerContent(props: DrawerContentComponentProps) {
   const { data: profile } = useGetProfile();
@@ -114,10 +63,14 @@ export function DrawerContent(props: DrawerContentComponentProps) {
   const { bookingsEnabled } = useBookingsEnabled();
   const showCustomers = hasBookings && bookingsEnabled;
 
+  // Only affects two section titles — see buildSections.
+  const { data: subscription } = useMySubscription();
+  const isEnterprise = isEnterprisePlan(subscription?.plan?.name);
+
   const sections = filterSections(
-    buildSections(pendingDispatches.length, showCustomers),
+    buildSections(pendingDispatches.length, showCustomers, isEnterprise),
     permissions,
-  ).map(normalizeSection);
+  );
 
   const [openSlug, setOpenSlug] = useState<string | null>(null);
 
@@ -180,86 +133,25 @@ export function DrawerContent(props: DrawerContentComponentProps) {
         </View>
       </View>
 
-      <View style={styles.shortcuts}>
-        <Text style={styles.shortcutsLabel}>Shortcuts</Text>
-        <View style={styles.shortcutsGrid}>
-          {SHORTCUTS.map((item) => (
-            <Pressable
-              key={item.route}
-              style={({ pressed }) => [
-                styles.shortcutTile,
-                pressed && styles.pressed,
-              ]}
-              onPress={() => router.push(item.route as any)}
-            >
-              <View style={styles.shortcutIconWrap}>
-                <Feather name={item.icon} size={18} color={Colors.primary} />
-              </View>
-              <Text style={styles.shortcutLabel} numberOfLines={2}>
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
       <DrawerItemList {...props} />
 
-      <View style={styles.sectionStack}>
-        {sections
-          .filter((section) => !ACCORDION_SLUGS.has(section.slug))
-          .map((section) => (
-            <MoreSectionCard
-              key={section.slug}
-              section={section}
-              showTitle={!section.isSingleItem && section.slug !== "finance"}
-            />
-          ))}
-      </View>
-
+      {/* Every section is an accordion — a mix of expandable sections and
+          one-tap rows read as two different kinds of thing in the same
+          list, and the one-tap rows were the ones people missed. Only one
+          opens at a time, so the list stays short enough to scan. */}
       <View style={styles.accordionStack}>
-        {sections
-          .filter(
-            (section) =>
-              ACCORDION_SLUGS.has(section.slug) && section.slug !== "website",
-          )
-          .map((section) => {
-            if (section.slug === "delivery-payments") {
-              const website = sections.find((s) => s.slug === "website");
-              return (
-                <AccordionSection
-                  key={section.slug}
-                  section={{
-                    ...section,
-                    icon: "settings",
-                    items: [
-                      ...section.items,
-                      ...(website ? website.items : []),
-                    ],
-                  }}
-                  title="Store Settings"
-                  open={openSlug === section.slug}
-                  onToggle={() =>
-                    setOpenSlug((prev) =>
-                      prev === section.slug ? null : section.slug,
-                    )
-                  }
-                />
-              );
+        {sections.map((section) => (
+          <AccordionSection
+            key={section.slug}
+            section={section}
+            open={openSlug === section.slug}
+            onToggle={() =>
+              setOpenSlug((prev) =>
+                prev === section.slug ? null : section.slug,
+              )
             }
-            return (
-              <AccordionSection
-                key={section.slug}
-                section={section}
-                open={openSlug === section.slug}
-                onToggle={() =>
-                  setOpenSlug((prev) =>
-                    prev === section.slug ? null : section.slug,
-                  )
-                }
-              />
-            );
-          })}
+          />
+        ))}
       </View>
 
       <View style={styles.signOutStack}>
@@ -324,39 +216,6 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   avatarInitials: { fontSize: 12, fontWeight: "600", color: Colors.primary },
-  shortcuts: { paddingHorizontal: 2, paddingTop: 8, paddingBottom: 12 },
-  shortcutsLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 10,
-  },
-  shortcutsGrid: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  shortcutTile: {
-    width: 54,
-    alignItems: "center",
-    gap: 6,
-  },
-  shortcutIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shortcutLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: Colors.foreground,
-    textAlign: "center",
-    lineHeight: 12,
-  },
   badge: {
     position: "absolute",
     top: -4,
@@ -370,6 +229,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   badgeText: { fontSize: 9, fontWeight: "600", color: "#fff" },
-  sectionStack: { gap: 24, paddingTop: 16, marginHorizontal: -16 },
   accordionStack: { paddingTop: 20 },
 });

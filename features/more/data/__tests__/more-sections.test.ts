@@ -1,33 +1,63 @@
 import {
   buildSections,
   filterSections,
+  oversizedSections,
   sectionItems,
   type MoreSection,
 } from "../more-sections";
 
 describe("buildSections", () => {
-  it("does not include a Customers section by default", () => {
-    const sections = buildSections(0);
-    expect(sections.some((s) => s.slug === "customers")).toBe(false);
+  it("does not offer Customers by default (it is still a tab)", () => {
+    const business = buildSections(0).find((s) => s.slug === "business")!;
+    expect(business.items.some((i) => i.label === "Customers")).toBe(false);
   });
 
-  it("includes a Customers section when showCustomers is true (booking theme swapped the tab)", () => {
-    const sections = buildSections(0, true);
-    const customers = sections.find((s) => s.slug === "customers");
-    expect(customers).toBeDefined();
+  it("offers Customers under Business when the tab gave its slot to Calendar", () => {
+    const business = buildSections(0, true).find((s) => s.slug === "business")!;
+    const customers = business.items.find((i) => i.label === "Customers");
     expect(customers?.route).toBe("/(screens)/customers");
   });
 
-  it("puts the Customers section first when present", () => {
-    const sections = buildSections(0, true);
-    expect(sections[0].slug).toBe("customers");
+  it("drops the possessive from two titles on Enterprise", () => {
+    const standard = buildSections(0);
+    const enterprise = buildSections(0, false, true);
+
+    const titleOf = (sections: MoreSection[], slug: string) =>
+      sections.find((s) => s.slug === slug)?.title;
+
+    expect(titleOf(standard, "website")).toBe("My Website");
+    expect(titleOf(standard, "account")).toBe("My Account");
+    expect(titleOf(enterprise, "website")).toBe("Storefront");
+    expect(titleOf(enterprise, "account")).toBe("Account");
+  });
+
+  it("changes nothing but those two titles on Enterprise", () => {
+    const standard = buildSections(0);
+    const enterprise = buildSections(0, false, true);
+
+    expect(enterprise.map((s) => s.slug)).toEqual(standard.map((s) => s.slug));
+    for (let i = 0; i < standard.length; i++) {
+      expect(sectionItems(enterprise[i])).toEqual(sectionItems(standard[i]));
+    }
+  });
+
+  it("keeps every section within the scannable item limit", () => {
+    // Both shapes: the bookings variant adds an item to Business.
+    expect(oversizedSections(buildSections(0))).toEqual([]);
+    expect(oversizedSections(buildSections(0, true))).toEqual([]);
+  });
+
+  it("gives every section items to expand, so none is a bare row", () => {
+    for (const section of buildSections(0, true)) {
+      expect(sectionItems(section).length).toBeGreaterThan(0);
+    }
   });
 
   it("only sets a Dispatches badge when there are pending dispatches", () => {
     const withPending = buildSections(3);
     const inventory = withPending.find((s) => s.slug === "inventory")!;
     const dispatchesItem = inventory.items.find(
-      (i) => i.label === "Dispatches",
+      (i) => i.label === "Deliveries",
     );
     expect(dispatchesItem?.badge).toBe(3);
   });
@@ -36,7 +66,7 @@ describe("buildSections", () => {
     const withNone = buildSections(0);
     const inventory = withNone.find((s) => s.slug === "inventory")!;
     const dispatchesItem = inventory.items.find(
-      (i) => i.label === "Dispatches",
+      (i) => i.label === "Deliveries",
     );
     expect(dispatchesItem?.badge).toBeUndefined();
   });
@@ -44,10 +74,10 @@ describe("buildSections", () => {
   it("always includes every non-conditional top-level section", () => {
     const slugs = buildSections(0).map((s) => s.slug);
     expect(slugs).toEqual([
+      "business",
       "inventory",
-      "expenses",
-      "reports",
       "marketing",
+      "getting-paid",
       "delivery-payments",
       "website",
       "account",

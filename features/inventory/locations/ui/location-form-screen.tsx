@@ -5,21 +5,30 @@ import {
   StyleSheet,
   TextInput,
   ScrollView,
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { Toggle } from "@/shared/ui/toggle";
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
+import { HeaderWash } from "@/shared/ui/header-wash";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useContentWidth } from "@/shared/ui/content-container";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import {
   useCreateLocation,
   useUpdateLocation,
+  useGetLocations,
   codeify,
 } from "../hooks/use-locations";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { InventoryLocation, LocationPayload } from "../types/location.type";
-import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 const TYPES = [
   { value: "warehouse" as const, label: "Warehouse", icon: "box" },
@@ -27,9 +36,8 @@ const TYPES = [
 ];
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
-  location?: InventoryLocation | null; // null = create, set = edit
+  /** Omit to create; pass an id to edit. */
+  locationId?: string;
 };
 
 const EMPTY = {
@@ -44,26 +52,60 @@ const EMPTY = {
   isActive: true,
 };
 
-export function LocationSheet({ open, onClose, location }: Props) {
+/**
+ * Resolves the record before the form mounts, so the form can seed its
+ * state from it rather than syncing twelve fields in on open.
+ */
+export function LocationFormScreen({ locationId }: Props) {
+  const isEdit = !!locationId;
+  const { data: locations = [], isLoading } = useGetLocations();
+  const location = useMemo(
+    () => (isEdit ? locations.find((l: InventoryLocation) => l.id === locationId) : undefined),
+    [locations, locationId, isEdit],
+  );
+
+  if (isEdit && !location) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <HeaderWash />
+        <WashHeader title="Location" onBack={() => router.back()} />
+        <View style={styles.placeholder}>
+          {isLoading ? (
+            <ActivityIndicator color={Colors.primary} />
+          ) : (
+            <Text style={styles.placeholderText}>
+              That location no longer exists.
+            </Text>
+          )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  return <LocationForm locationId={locationId} location={location} />;
+}
+
+function LocationForm({
+  locationId,
+  location,
+}: {
+  locationId?: string;
+  location?: InventoryLocation;
+}) {
+  const contentWidth = useContentWidth();
+  const onClose = () => router.back();
   const { activeStoreId } = useStoreScope();
-  const isEdit = Boolean(location);
+  const isEdit = !!locationId;
   const createMutation = useCreateLocation();
-  const updateMutation = useUpdateLocation(location?.id ?? "");
+  const updateMutation = useUpdateLocation(locationId ?? "");
 
-  const [form, setForm] = useState(EMPTY);
-  const [error, setError] = useState<string | null>(null);
-
-  const set = (key: keyof typeof EMPTY, value: any) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setError(null);
-  };
-
-  useEffect(() => {
-    if (open) {
-      if (location) {
-        setForm({
+  // Seeded from the record rather than synced in by an effect — the
+  // screen only mounts once it is loaded.
+  const [form, setForm] = useState(
+    location
+      ? {
           name: location.name ?? "",
-          type: location.type ?? "warehouse",
+          type: location.type ?? ("warehouse" as const),
           addressLine1: location.addressLine1 ?? "",
           addressLine2: location.addressLine2 ?? "",
           city: location.city ?? "",
@@ -71,13 +113,15 @@ export function LocationSheet({ open, onClose, location }: Props) {
           postalCode: location.postalCode ?? "",
           country: location.country ?? "",
           isActive: location.isActive ?? true,
-        });
-      } else {
-        setForm(EMPTY);
-      }
-      setError(null);
-    }
-  }, [open, location]);
+        }
+      : EMPTY,
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const set = (key: keyof typeof EMPTY, value: any) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setError(null);
+  };
 
   const autoCode = codeify(form.name);
 
@@ -119,22 +163,17 @@ export function LocationSheet({ open, onClose, location }: Props) {
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      keyboardAvoiding
-      padded={false}
-      showHandle={true}
-      sheetStyle={{ maxHeight: "92%" }}
-    >
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>
-          {isEdit ? "Edit Location" : "New Location"}
-        </Text>
-        <Pressable onPress={onClose} hitSlop={8}>
-          <Feather name="x" size={22} color={Colors.placeholder} />
-        </Pressable>
-      </View>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <HeaderWash />
+      <View style={[styles.contentColumn, contentWidth]}>
+        <WashHeader
+          title={isEdit ? "Edit Location" : "New Location"}
+          onBack={onClose}
+        />
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          style={styles.flex}
+        >
 
       <ScrollView
         style={styles.body}
@@ -142,7 +181,7 @@ export function LocationSheet({ open, onClose, location }: Props) {
         showsVerticalScrollIndicator={false}
       >
         {/* Name */}
-        <Text style={styles.label}>Name *</Text>
+        <Text style={styles.label}>Name<RequiredMark /></Text>
         <TextInput
           style={styles.input}
           value={form.name}
@@ -287,11 +326,28 @@ export function LocationSheet({ open, onClose, location }: Props) {
 
         <View style={{ height: 32 }} />
       </ScrollView>
-    </SheetModal>
+        </KeyboardAvoidingView>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  contentColumn: { flex: 1 },
+  flex: { flex: 1 },
+  placeholder: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 24,
+  },
+  placeholderText: {
+    fontSize: 14,
+    color: Colors.foregroundMuted,
+    textAlign: "center",
+  },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,

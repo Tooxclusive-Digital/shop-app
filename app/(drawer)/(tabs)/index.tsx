@@ -23,9 +23,12 @@ import { HomeSummaryCards } from "@/features/analytics/home/ui/home-summary-card
 import { HomeQuickLinks } from "@/features/analytics/home/ui/home-quick-links";
 import { PlanStatusBanner } from "@/features/subscriptions/ui/plan-status-banner";
 import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checklist";
-import { UnlockInsightsBanner } from "@/features/subscriptions/ui/unlock-insights-banner";
 import { TipsCarousel } from "@/features/content/ui/tips-carousel";
-import { ZuriIntroBanner } from "@/features/zuri/ui/zuri-intro-banner";
+import { UpcomingBookingsCard } from "@/features/booking/appointments/ui/upcoming-bookings-card";
+import {
+  usePlanFeature,
+  useBookingsEnabled,
+} from "@/features/subscriptions/hooks/use-plan-feature";
 
 // Mirrors admin web's overview-dashboard greeting (website-overview-client.tsx)
 // — same time-of-day copy, no name interpolation there either.
@@ -50,6 +53,14 @@ export default function HomeScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
+
+  // Quick actions are commerce-shaped — orders, dispatch, quotes — so a
+  // booking merchant is offered four pills that don't describe their day.
+  // Same condition the Calendar tab uses (see (tabs)/_layout.tsx), so the
+  // two stay in agreement about what kind of business this is.
+  const { hasAccess: hasBookings } = usePlanFeature("bookings");
+  const { bookingsEnabled } = useBookingsEnabled();
+  const showQuickLinks = !(hasBookings && bookingsEnabled);
 
   const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
     "analytics:date-preset",
@@ -125,19 +136,25 @@ export default function HomeScreen() {
                 hideCompareMode
               />
             </View>
-            <HomeSummaryCards data={summary} isLoading={summaryLoading} />
+            <HomeSummaryCards
+              data={summary}
+              isLoading={summaryLoading}
+              forBookings={!showQuickLinks}
+            />
           </View>
 
-          <HomeQuickLinks
-            recentOrdersCount={summary?.recentOrdersCount ?? 0}
-            ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
-            dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
-            newQuotesCount={summary?.newQuotesCount ?? 0}
-          />
+          {showQuickLinks && (
+            <HomeQuickLinks
+              recentOrdersCount={summary?.recentOrdersCount ?? 0}
+              ordersOnHoldCount={summary?.ordersOnHoldCount ?? 0}
+              dispatchRequestsCount={summary?.dispatchRequestsCount ?? 0}
+              newQuotesCount={summary?.newQuotesCount ?? 0}
+            />
+          )}
 
-          <UnlockInsightsBanner />
-
-          <ZuriIntroBanner />
+          {/* Bookings merchants get what is actually coming up in place
+              of the commerce quick actions hidden above. */}
+          {!showQuickLinks && <UpcomingBookingsCard />}
 
           <TipsCarousel />
         </View>
