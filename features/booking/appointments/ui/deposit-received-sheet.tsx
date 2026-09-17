@@ -28,7 +28,7 @@ type Props = {
 
 // Mirrors admin's deposit-confirmation dialog (appointment-detail-sheet.tsx)
 // — same fields (method + optional reference), same endpoint. Built as a
-// nested SheetModal rather than inline in AppointmentDetailSheet, matching
+// nested SheetModal rather than inline in the detail screen, matching
 // how record-payment-sheet.tsx is its own component for the same reason
 // (its own local form state, opened from a parent screen).
 export function DepositReceivedSheet({

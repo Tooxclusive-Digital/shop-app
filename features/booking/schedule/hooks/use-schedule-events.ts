@@ -12,6 +12,9 @@ function appointmentToEvent(a: Appointment): ScheduleEvent {
     endAt: a.endAt,
     status: a.status,
     appointmentId: a.id,
+    serviceId: a.serviceId,
+    priceMinor: a.priceMinor,
+    currency: a.currency,
   };
 }
 

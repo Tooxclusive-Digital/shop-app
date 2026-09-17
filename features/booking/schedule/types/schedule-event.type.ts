@@ -12,4 +12,11 @@ export type ScheduleEvent = {
   endAt: string;
   status: string;
   appointmentId?: string; // present when source === "appointment"
+  /** Resolved to a name by the grids, which already hold the service
+   * list — carrying the id keeps this shape free of a service lookup. */
+  serviceId?: string;
+  /** Smallest currency unit, or null where the service is custom-priced
+   * and no amount was agreed at booking time. */
+  priceMinor?: number | null;
+  currency?: string;
 };

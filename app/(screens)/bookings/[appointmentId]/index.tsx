@@ -1,15 +1,14 @@
-import { useLocalSearchParams, router } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useAppointment } from "@/features/booking/appointments/hooks/use-appointments";
-import { AppointmentDetailSheet } from "@/features/booking/appointments/ui/appointment-detail-sheet";
+import { AppointmentDetailScreen } from "@/features/booking/appointments/ui/appointment-detail-screen";
 
 /**
- * A booking's detail view is a modal sheet (AppointmentDetailSheet),
- * normally opened from local state on the calendar tab
- * (schedule-calendar-screen.tsx's viewingAppointmentId). This route
- * exists so a push notification (new_booking_request, new_booking,
- * booking_cancelled, deposit_received) can deep-link straight to one
- * specific appointment without needing the calendar screen's own state —
- * useAppointment fetches by id independently of whatever's loaded there.
+ * A booking's detail view.
+ *
+ * Reached from the calendar, from the upcoming-bookings card, and from a
+ * push notification (new_booking_request, new_booking, booking_cancelled,
+ * deposit_received) deep-linking to one appointment — useAppointment
+ * fetches by id, so no caller has to have it loaded already.
  */
 export default function BookingDetailPage() {
   const { appointmentId } = useLocalSearchParams<{ appointmentId: string }>();
@@ -20,9 +19,7 @@ export default function BookingDetailPage() {
   } = useAppointment(appointmentId ?? null);
 
   return (
-    <AppointmentDetailSheet
-      open
-      onClose={() => router.back()}
+    <AppointmentDetailScreen
       appointment={appointment}
       isLoading={isLoading}
       isError={isError}
