@@ -18,7 +18,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCreateCustomer } from "../hooks/use-customers";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 /**
  * Customer and address in one screen, saved in one request.

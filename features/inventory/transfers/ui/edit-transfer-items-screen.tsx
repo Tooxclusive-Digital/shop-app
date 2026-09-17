@@ -18,7 +18,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { useUpdateTransferItems } from "../hooks/use-transfers";
 import type { TransferListItem } from "../types/transfer.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 /** A shortage the server rejected the save for, per variant. */
 type StockError = {
@@ -173,6 +173,10 @@ export function EditTransferItemsScreen({
   return (
     <View style={styles.root}>
       <KeyboardAwareScrollView
+          // Clears the pinned footer below this scroll, not just the
+          // keyboard — the default 24 would scroll a field to just above
+          // the keyboard and leave it behind the footer bar.
+          bottomOffset={108}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >

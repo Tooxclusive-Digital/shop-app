@@ -29,7 +29,7 @@ import {
 } from "../hooks/use-bundles";
 import { ProductPickerSheet } from "./product-picker-sheet";
 import type { BundleComponentProduct, PlanLimitErrorBody } from "../types/bundle.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   mode: "create" | "edit";

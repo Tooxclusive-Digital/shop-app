@@ -42,7 +42,7 @@ import type {
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 // ── Discount form sheet ──────────────────────────────────────────────────────
 

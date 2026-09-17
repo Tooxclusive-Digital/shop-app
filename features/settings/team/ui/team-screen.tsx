@@ -31,10 +31,8 @@ import {
 import { useStores } from "@/shared/hooks/use-stores";
 import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 // Role names can come back as raw slugs (e.g. "warehouse_manager") rather
 // than display-ready strings — replace separators with spaces and title-

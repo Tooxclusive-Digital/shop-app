@@ -30,7 +30,7 @@ import { STATUS_LABEL } from "../types/product.type";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Toggle } from "@/shared/ui/toggle";
 import { ProductActionsMenuSheet } from "./product-actions-menu-sheet";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (

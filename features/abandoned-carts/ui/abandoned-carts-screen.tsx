@@ -33,7 +33,7 @@ import {
 import { AbandonedCartRow } from "./abandoned-cart-row";
 import type { AbandonedCart } from "../types/abandoned-cart.type";
 import { EmptyState } from "@/shared/ui/empty-state";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function fmt(iso: string | null | undefined) {
   if (!iso) return "—";

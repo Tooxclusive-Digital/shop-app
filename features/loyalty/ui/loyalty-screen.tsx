@@ -29,10 +29,8 @@ import {
   useUpsertLoyaltySettings,
 } from "../hooks/use-loyalty";
 import type { LoyaltySettings , TopCustomer } from "../types/loyalty.type";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function initials(first: string | null, last: string | null) {
   return [first?.[0], last?.[0]].filter(Boolean).join("").toUpperCase() || "?";

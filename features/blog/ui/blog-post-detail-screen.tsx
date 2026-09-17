@@ -23,7 +23,7 @@ import { useGetBlogPost, useDeleteBlogPost } from "../hooks/use-blog-posts";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { stripHtml } from "@/shared/utils/strip-html";
 import { BlogPostActionsMenuSheet } from "./blog-post-actions-menu-sheet";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (

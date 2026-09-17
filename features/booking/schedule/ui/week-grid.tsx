@@ -7,7 +7,7 @@ import {
   getDay,
   format,
 } from "date-fns";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { Colors } from "@/shared/constants/colors";
 import { chipColorFor } from "@/features/booking/appointments/config/status-colors";
 import { useServices } from "@/features/booking/services/hooks/use-services";

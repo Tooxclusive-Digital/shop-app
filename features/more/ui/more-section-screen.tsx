@@ -10,7 +10,7 @@ import { buildSections, filterSections } from "../data/more-sections";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { MoreSectionCard } from "./more-section-card";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 export function MoreSectionScreen({ slug }: { slug: string }) {
   const contentWidth = useContentWidth();

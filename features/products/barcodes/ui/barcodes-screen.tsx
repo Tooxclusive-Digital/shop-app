@@ -16,7 +16,7 @@ import {
   useBulkGenerateForStore,
   useGenerateLabelsPdf,
 } from "../hooks/use-barcode-generation";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import type {
   BarcodeFormat,
   BulkGenerateBarcodesResult,

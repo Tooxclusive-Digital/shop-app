@@ -29,7 +29,7 @@ import {
   type BankAccount,
 } from "../hooks/use-bank-accounts";
 import { BankPickerSheet } from "./bank-picker-sheet";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const ACCOUNT_NUMBER_LENGTH = 10;
 

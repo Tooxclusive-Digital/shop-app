@@ -21,7 +21,7 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function getInitials(firstName?: string, lastName?: string, email?: string) {
   if (firstName && lastName)

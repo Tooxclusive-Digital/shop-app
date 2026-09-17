@@ -18,10 +18,8 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { useGetCompany, useUpdateBillingEmail } from "../hooks/use-business";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type InfoRowProps = {
   icon: React.ComponentProps<typeof Feather>["name"];

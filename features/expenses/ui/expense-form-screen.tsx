@@ -31,7 +31,7 @@ import {
   useUploadReceipt,
 } from "../hooks/use-expenses";
 import type { Expense, ExpenseInput } from "../types/expense.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 /** Today as YYYY-MM-DD in the device's own timezone — a merchant
  *  recording today's spending should not be shown yesterday because UTC
