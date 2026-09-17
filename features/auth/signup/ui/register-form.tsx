@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   View,
   Text,
@@ -19,20 +18,32 @@ import { useRegister } from "../model/use-register";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { FormError } from "@/shared/ui/form-error";
+import { DropdownButton } from "@/shared/ui/dropdown-button";
+import { RequiredMark } from "@/shared/ui/required-mark";
+import { MARKET_COUNTRIES } from "@/shared/constants/market-countries";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
 
 type RegisterFormValues = z.infer<typeof RegisterSchema>;
 
+/**
+ * Mirrors the backend's COMPANY_USE_CASES. Labels kept short — they sit
+ * in a dropdown trigger, and the value strings are what the API expects.
+ */
+const USE_CASES = [
+  { value: "online-store", label: "Online store" },
+  { value: "booking", label: "Bookings" },
+  { value: "catalog", label: "Catalogue" },
+  { value: "subscriptions", label: "Subscriptions" },
+] as const;
+
 export default function RegisterForm() {
   const router = useRouter();
   const { register, error, loading } = useRegister();
-  const [stage, setStage] = useState<0 | 1>(0);
 
   const {
     control,
     handleSubmit,
-    trigger,
     formState: { errors },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(RegisterSchema),
@@ -41,23 +52,12 @@ export default function RegisterForm() {
       lastName: "",
       email: "",
       companyName: "",
+      country: "Nigeria",
       password: "",
-      passwordConfirmation: "",
       terms: true,
       allowMarketingEmails: true,
     },
   });
-
-  const handleNext = async () => {
-    const valid = await trigger([
-      "firstName",
-      "lastName",
-      "email",
-      "companyName",
-      "terms",
-    ]);
-    if (valid) setStage(1);
-  };
 
   const onSubmit = async (values: RegisterFormValues) => {
     await register(values);
@@ -84,7 +84,7 @@ export default function RegisterForm() {
             hitSlop={8}
           >
             <Feather
-              name="chevron-left"
+              name="arrow-left"
               size={20}
               color={Colors.foregroundMuted}
             />
@@ -95,56 +95,51 @@ export default function RegisterForm() {
         <View style={styles.header}>
           <Text style={styles.title}>Create your account</Text>
           <Text style={styles.subtitle}>
-            {stage === 0
-              ? "Start your free trial. No credit card required."
-              : "Choose a secure password for your account."}
+            Start your free trial. No credit card required.
           </Text>
         </View>
 
-        <View style={styles.progressTrack}>
-          <View
-            style={[
-              styles.progressFill,
-              { width: stage === 0 ? "50%" : "100%" },
-            ]}
-          />
-        </View>
-
-        {stage === 0 ? (
-          <View style={styles.form}>
-            <Controller
-              control={control}
-              name="firstName"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="First Name"
-                  required
-                  placeholder="Jane"
-                  autoCapitalize="words"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  error={errors.firstName?.message}
+        <View style={styles.form}>
+            {/* Paired: both are short, and a full-width row each pushed
+                the rest of a now-single-stage form below the fold. */}
+            <View style={styles.row}>
+              <View style={styles.rowItem}>
+                <Controller
+                  control={control}
+                  name="firstName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="First Name"
+                      required
+                      placeholder="Jane"
+                      autoCapitalize="words"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      error={errors.firstName?.message}
+                    />
+                  )}
                 />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="lastName"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Last Name"
-                  required
-                  placeholder="Doe"
-                  autoCapitalize="words"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  error={errors.lastName?.message}
+              </View>
+              <View style={styles.rowItem}>
+                <Controller
+                  control={control}
+                  name="lastName"
+                  render={({ field: { onChange, onBlur, value } }) => (
+                    <Input
+                      label="Last Name"
+                      required
+                      placeholder="Doe"
+                      autoCapitalize="words"
+                      onBlur={onBlur}
+                      onChangeText={onChange}
+                      value={value}
+                      error={errors.lastName?.message}
+                    />
+                  )}
                 />
-              )}
-            />
+              </View>
+            </View>
 
             <Controller
               control={control}
@@ -182,6 +177,83 @@ export default function RegisterForm() {
                 />
               )}
             />
+
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { onChange, onBlur, value } }) => (
+                <Input
+                  label="Password"
+                  required
+                  leftIcon="lock"
+                  placeholder="••••••••"
+                  isPassword
+                  onBlur={onBlur}
+                  onChangeText={onChange}
+                  value={value}
+                  error={errors.password?.message}
+                />
+              )}
+            />
+
+            {/* Paired: two dropdowns of similar weight, and neither
+                label needs a full row. */}
+            <View style={styles.row}>
+              <View style={styles.rowItem}>
+                <Controller
+                  control={control}
+                  name="country"
+                  render={({ field: { onChange, value } }) => (
+                    <View>
+                      <Text style={styles.fieldLabel}>
+                        Country<RequiredMark />
+                      </Text>
+                      <DropdownButton
+                        label="Select a country"
+                        value={value}
+                        options={MARKET_COUNTRIES.map((c) => ({
+                          label: c.label,
+                          value: c.value,
+                        }))}
+                        onChange={onChange}
+                      />
+                      {errors.country && (
+                        <FormError message={errors.country.message!} />
+                      )}
+                    </View>
+                  )}
+                />
+              </View>
+              <View style={styles.rowItem}>
+                {/* Required: a 'booking' answer grants the bookings
+                    entitlement, which is what surfaces the Calendar and
+                    Services tabs. A skipped answer would leave a services
+                    merchant without the feature they signed up for. */}
+                <Controller
+                  control={control}
+                  name="useCase"
+                  render={({ field: { onChange, value } }) => (
+                    <View>
+                      <Text style={styles.fieldLabel}>
+                        What will you use this for?<RequiredMark />
+                      </Text>
+                      <DropdownButton
+                        label="Choose one"
+                        value={value ?? ""}
+                        options={USE_CASES.map((u) => ({
+                          label: u.label,
+                          value: u.value,
+                        }))}
+                        onChange={onChange}
+                      />
+                      {errors.useCase && (
+                        <FormError message={errors.useCase.message!} />
+                      )}
+                    </View>
+                  )}
+                />
+              </View>
+            </View>
 
             <Controller
               control={control}
@@ -243,66 +315,16 @@ export default function RegisterForm() {
               )}
             />
 
-            <Button onPress={handleNext}>Next</Button>
-          </View>
-        ) : (
-          <View style={styles.form}>
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Password"
-                  required
-                  leftIcon="lock"
-                  placeholder="••••••••"
-                  isPassword
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  error={errors.password?.message}
-                />
-              )}
-            />
-
-            <Controller
-              control={control}
-              name="passwordConfirmation"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <Input
-                  label="Confirm Password"
-                  required
-                  leftIcon="lock"
-                  placeholder="••••••••"
-                  isPassword
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                  error={errors.passwordConfirmation?.message}
-                />
-              )}
-            />
-
             {error && <FormError message={error} />}
 
-            <View style={styles.stageActions}>
-              <Button
-                variant="outline"
-                onPress={() => setStage(0)}
-                style={styles.backStageBtn}
-              >
-                Back
-              </Button>
-              <Button
-                onPress={handleSubmit(onSubmit)}
-                loading={loading}
-                style={styles.submitBtn}
-              >
-                Start free trial
-              </Button>
-            </View>
+            <Button
+              onPress={handleSubmit(onSubmit)}
+              loading={loading}
+              style={styles.submitBtn}
+            >
+              Start free trial
+            </Button>
           </View>
-        )}
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
@@ -351,21 +373,11 @@ const styles = StyleSheet.create({
     color: "#8888a0",
     textAlign: "center",
   },
-  progressTrack: {
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: Colors.border,
-    overflow: "hidden",
-    marginBottom: 24,
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: Colors.primary,
-    borderRadius: 3,
-  },
   form: {
     gap: 16,
   },
+  row: { flexDirection: "row", gap: 12 },
+  rowItem: { flex: 1 },
   checkRow: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -396,10 +408,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     textDecorationLine: "underline",
   },
-  stageActions: {
-    flexDirection: "row",
-    gap: 12,
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: "500",
+    color: Colors.foreground,
+    marginBottom: 6,
   },
-  backStageBtn: { flex: 1 },
-  submitBtn: { flex: 2 },
+  submitBtn: { marginTop: 4 },
 });
