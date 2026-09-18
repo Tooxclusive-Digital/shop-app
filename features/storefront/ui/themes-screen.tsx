@@ -23,7 +23,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonBox } from "@/shared/ui/skeleton";
 import type { ThemeGalleryItem } from "../types/storefront.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const DEFAULT_THEME_ID = "019bacc9-5933-7f51-bb6c-df5ab583c255";
 

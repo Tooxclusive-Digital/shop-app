@@ -36,7 +36,7 @@ import type { Tax, TaxActiveFilter } from "../types/tax.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 // ── Tax form sheet ───────────────────────────────────────────────────────────
 

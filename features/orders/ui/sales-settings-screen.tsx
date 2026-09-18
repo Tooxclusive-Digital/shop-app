@@ -11,7 +11,7 @@ import {
   useGetCompanySettingBoolean,
   useSetCompanySettingBoolean,
 } from "@/shared/hooks/use-company-setting";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 // Must match backend's INVOICING_ENABLED_SETTING_KEY
 // (src/domains/billing/invoice/invoicing-enabled.ts).

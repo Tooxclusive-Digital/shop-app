@@ -32,7 +32,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { Service, ServicePricingType } from "../types/service.type";
 import type { MediaFile } from "@/features/media/types/media.type";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   /** Omit to create; pass an id to edit. */

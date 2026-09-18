@@ -38,7 +38,7 @@ import type {
   CampaignTemplateType,
 } from "../types/campaign.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const TOTAL_STEPS = 5;
 

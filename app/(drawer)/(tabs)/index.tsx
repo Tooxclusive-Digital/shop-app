@@ -4,7 +4,7 @@ import {
   StyleSheet,
   RefreshControl,
 } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { useState, useCallback, useMemo } from "react";
 import { Header } from "@/shared/ui/header";
 import { HeaderWash } from "@/shared/ui/header-wash";

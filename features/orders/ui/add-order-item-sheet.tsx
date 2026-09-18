@@ -19,10 +19,8 @@ import { Colors } from "@/shared/constants/colors";
 import { useBarcodeLookup } from "@/features/products/hooks/use-barcode-lookup";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   open: boolean;

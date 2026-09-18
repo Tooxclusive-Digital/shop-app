@@ -15,6 +15,13 @@ module.exports = ({ config }) => ({
   ...appJson.expo,
   android: {
     ...appJson.expo.android,
+    // Android's own version track. iOS shipped 1.0.0 → 1.0.1 → 1.1.0 on
+    // the App Store; Android has never been released, so its first Play
+    // Store build starts at 1.0.0 rather than inheriting iOS's 1.1.0.
+    //
+    // Bump THIS for Android releases and `expo.version` in app.json for
+    // iOS. Bumping only app.json now leaves Android on a stale version.
+    version: "1.0.0",
     googleServicesFile:
       process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
   },
