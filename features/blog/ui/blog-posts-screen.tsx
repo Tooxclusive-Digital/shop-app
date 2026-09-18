@@ -87,7 +87,6 @@ export function BlogPostsScreen() {
   const { activeStoreId } = useStoreScope();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const debouncedSearch = useDebounceValue(search, 400);
@@ -187,7 +186,11 @@ export function BlogPostsScreen() {
               }
               primaryAction={
                 !search && canCreatePost
-                  ? { label: "Create Post", onPress: () => setCreateOpen(true) }
+                  ? {
+                      label: "Create Post",
+                      onPress: () =>
+                        router.push("/(screens)/blog/create" as any),
+                    }
                   : undefined
               }
             />
