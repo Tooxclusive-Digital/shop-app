@@ -6,7 +6,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { PlansScreenInner } from "./plans-screen";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 // Shared body for every hard, company-wide lockout destination (trial
 // ended, lapsed self-serve subscription) — same plan picker, same escape

@@ -9,7 +9,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const STATUS_CONFIG = {
   pending: { label: "Pending", bg: "transparent", color: Colors.warning },

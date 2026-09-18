@@ -17,10 +17,8 @@ import { Input } from "@/shared/ui/input";
 import { FormError } from "@/shared/ui/form-error";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type LoginFormValues = z.infer<typeof loginSchema>;
 

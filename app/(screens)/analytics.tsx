@@ -35,7 +35,7 @@ import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-c
 import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
 import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
 import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type AnalyticsSection =
   | "sales"

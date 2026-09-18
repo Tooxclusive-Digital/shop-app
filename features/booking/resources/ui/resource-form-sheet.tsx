@@ -17,10 +17,8 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { BookingResourceWithServices } from "../types/resource.type";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   open: boolean;

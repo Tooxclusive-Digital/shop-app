@@ -24,7 +24,7 @@ import {
 import { AddressForm } from "./address-form";
 import { format } from "date-fns";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (

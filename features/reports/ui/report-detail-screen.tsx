@@ -26,7 +26,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useExportReport, useReportData } from "../hooks/use-reports";
 import type { ReportColumn, ReportRow } from "../types/report-data.type";
 import type { ReportDefinition } from "../types/report.type";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 /**
  * A table stops being readable past about three columns on a phone.

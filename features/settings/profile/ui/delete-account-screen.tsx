@@ -21,7 +21,7 @@ import { useDeleteAccount } from "../hooks/use-delete-account";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 export function DeleteAccountScreen() {
   const contentWidth = useContentWidth();

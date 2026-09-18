@@ -34,10 +34,8 @@ import {
   usePublishedStorefrontOverride,
   useStoreThemeStatus,
 } from "../hooks/use-storefront";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type FormState = {
   logoUrl: string;

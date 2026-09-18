@@ -13,7 +13,7 @@ import { useResource } from "@/features/booking/resources/hooks/use-resources";
 import { WeeklyHoursEditor } from "@/features/booking/resources/ui/weekly-hours-editor";
 import { DateOverridesList } from "@/features/booking/resources/ui/date-overrides-list";
 import { Colors } from "@/shared/constants/colors";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 function AvailabilityContent({ resourceId }: { resourceId: string }) {
   const { data: resource } = useResource(resourceId);

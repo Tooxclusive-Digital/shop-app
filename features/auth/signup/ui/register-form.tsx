@@ -20,10 +20,8 @@ import { RequiredMark } from "@/shared/ui/required-mark";
 import { MARKET_COUNTRIES } from "@/shared/constants/market-countries";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
-import {
-  KeyboardAvoidingView,
-  KeyboardAwareScrollView,
-} from "react-native-keyboard-controller";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type RegisterFormValues = z.infer<typeof RegisterSchema>;
 

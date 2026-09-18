@@ -24,7 +24,7 @@ import { chipColorFor, statusLabel } from "../config/status-colors";
 import { DepositReceivedSheet } from "./deposit-received-sheet";
 import { RescheduleAppointmentSheet } from "./reschedule-appointment-sheet";
 import { AppointmentActionsMenuSheet } from "./appointment-actions-menu-sheet";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   appointment: Appointment | null;

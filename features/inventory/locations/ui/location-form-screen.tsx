@@ -26,7 +26,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { InventoryLocation, LocationPayload } from "../types/location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const TYPES = [
   { value: "warehouse" as const, label: "Warehouse", icon: "box" },

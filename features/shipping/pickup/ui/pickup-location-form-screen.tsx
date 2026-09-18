@@ -28,7 +28,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { PickupLocation } from "../types/pickup-location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type Props = {
   /** Omit to create; pass an id to edit. */

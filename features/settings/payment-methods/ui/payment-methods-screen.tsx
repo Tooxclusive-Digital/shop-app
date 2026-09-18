@@ -39,7 +39,7 @@ import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
 import { StripeConnectCard } from "./stripe-connect-card";
 import { PaystackCard } from "./paystack-card";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type MethodTab = "manual" | "online";
 
