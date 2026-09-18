@@ -1,12 +1,9 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   Linking,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -23,6 +20,10 @@ import { RequiredMark } from "@/shared/ui/required-mark";
 import { MARKET_COUNTRIES } from "@/shared/constants/market-countries";
 import { Fonts } from "@/shared/constants/fonts";
 import { Colors } from "@/shared/constants/colors";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type RegisterFormValues = z.infer<typeof RegisterSchema>;
 
@@ -66,9 +67,9 @@ export default function RegisterForm() {
   return (
     <KeyboardAvoidingView
       style={styles.scroll}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
     >
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -326,7 +327,7 @@ export default function RegisterForm() {
             </Button>
           </View>
       </View>
-    </ScrollView>
+    </KeyboardAwareScrollView>
     </KeyboardAvoidingView>
   );
 }

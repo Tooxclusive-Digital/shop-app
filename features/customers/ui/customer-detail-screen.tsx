@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   RefreshControl,
@@ -25,6 +24,7 @@ import {
 import { AddressForm } from "./address-form";
 import { format } from "date-fns";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -83,14 +83,14 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
         />
 
         {isLoading ? (
-          <ScrollView
+          <KeyboardAwareScrollView
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
           >
             <SkeletonProfileCard />
             <SkeletonDetailCard rows={5} />
             <SkeletonDetailCard rows={3} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         ) : !customer ? (
           <View style={styles.loadingBox}>
             <Feather name="users" size={48} color={Colors.border} />
@@ -100,7 +100,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
             </Pressable>
           </View>
         ) : (
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
@@ -300,7 +300,7 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
             </View>
 
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         )}
 
         {customer && (

@@ -3,7 +3,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,6 +18,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { useUpdateTransferItems } from "../hooks/use-transfers";
 import type { TransferListItem } from "../types/transfer.type";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /** A shortage the server rejected the save for, per variant. */
 type StockError = {
@@ -172,7 +172,7 @@ export function EditTransferItemsScreen({
 
   return (
     <View style={styles.root}>
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -289,7 +289,7 @@ export function EditTransferItemsScreen({
         </Button>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       {/* Pinned, so the count and the action stay visible while the list
           is scrolled. */}

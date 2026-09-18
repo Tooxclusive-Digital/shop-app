@@ -2,12 +2,9 @@ import { useEffect, useState } from "react";
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,6 +27,10 @@ import { Fonts } from "@/shared/constants/fonts";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { MARKET_COUNTRIES, currencyForCountry } from "@/shared/constants/market-countries";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 const BASE_DOMAIN = "salescenta.com";
 const TOTAL_STEPS = 3;
@@ -224,9 +225,9 @@ export default function SetupClient() {
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
-      <ScrollView
+      <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -525,7 +526,7 @@ export default function SetupClient() {
             </View>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

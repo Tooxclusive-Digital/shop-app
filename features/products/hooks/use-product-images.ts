@@ -84,20 +84,20 @@ export function useUploadProductImages() {
   const upload = async (
     images: LocalImage[],
     productName: string,
-  ): Promise<Array<{ key: string; url: string; fileName: string; mimeType: string; altText: string; position: number }>> => {
+  ): Promise<{ key: string; url: string; fileName: string; mimeType: string; altText: string; position: number }[]> => {
     if (!images.length) return [];
 
     // Library picks are copied server-side into a product-owned key —
     // deleting the library original can never break the product. Device
     // picks go through presign + PUT as before. Order/positions preserved.
-    const dtoByIndex: Array<{
+    const dtoByIndex: ({
       key: string;
       url: string;
       fileName: string;
       mimeType: string;
       altText: string;
       position: number;
-    } | null> = images.map(() => null);
+    } | null)[] = images.map(() => null);
 
     const libraryEntries = images
       .map((img, idx) => ({ img, idx }))

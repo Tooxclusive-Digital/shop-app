@@ -3,11 +3,10 @@ import {
   Text,
   TextInput,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   firstName: string;
@@ -28,7 +27,7 @@ export function ProfileEditForm({
 }: Props) {
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       style={styles.flex}
     >
       <View style={styles.form}>

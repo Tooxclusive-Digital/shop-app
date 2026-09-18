@@ -1,10 +1,10 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   RefreshControl,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useState, useCallback, useMemo } from "react";
 import { Header } from "@/shared/ui/header";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -91,7 +91,7 @@ export default function HomeScreen() {
 
       <Header transparent />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
@@ -160,7 +160,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.bottomPad} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

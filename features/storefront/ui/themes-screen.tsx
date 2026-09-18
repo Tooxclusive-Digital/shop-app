@@ -2,7 +2,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Image,
   Pressable,
   RefreshControl,
@@ -24,6 +23,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { Colors } from "@/shared/constants/colors";
 import { SkeletonBox } from "@/shared/ui/skeleton";
 import type { ThemeGalleryItem } from "../types/storefront.type";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const DEFAULT_THEME_ID = "019bacc9-5933-7f51-bb6c-df5ab583c255";
 
@@ -170,7 +170,7 @@ function ThemesScreenInner() {
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader title="Themes" />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
@@ -225,7 +225,7 @@ function ThemesScreenInner() {
         </View>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

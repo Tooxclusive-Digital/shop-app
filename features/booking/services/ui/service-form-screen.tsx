@@ -4,13 +4,10 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   FlatList,
   Image,
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
@@ -35,6 +32,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import type { Service, ServicePricingType } from "../types/service.type";
 import type { MediaFile } from "@/features/media/types/media.type";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   /** Omit to create; pass an id to edit. */
@@ -241,11 +239,7 @@ function ServiceForm({
           title={isEdit ? "Edit Service" : "New Service"}
           onBack={onClose}
         />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.flex}
-        >
-            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
               {/* Dashed upload box with Change/Remove, matching blog
                   covers and collections — this used to be a small grey
                   button with an unconfirmed ✕ overlay, the only image
@@ -584,8 +578,7 @@ function ServiceForm({
               </Button>
 
               <View style={{ height: 40 }} />
-            </ScrollView>
-        </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
       </View>
 
       {/* An ordinary sheet now, rather than the form swapping its whole

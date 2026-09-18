@@ -5,9 +5,9 @@ import {
   Pressable,
   TextInput,
   StyleSheet,
-  ScrollView,
   ActivityIndicator,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -104,7 +104,7 @@ export function SearchScreen() {
           />
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.results}
           contentContainerStyle={styles.resultsContent}
           keyboardShouldPersistTaps="handled"
@@ -178,7 +178,7 @@ export function SearchScreen() {
                 );
               },
             )}
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

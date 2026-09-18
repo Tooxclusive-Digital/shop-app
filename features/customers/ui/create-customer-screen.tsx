@@ -4,9 +4,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
@@ -21,6 +18,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCreateCustomer } from "../hooks/use-customers";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /**
  * Customer and address in one screen, saved in one request.
@@ -132,12 +130,7 @@ export function CreateCustomerScreen() {
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="New Customer" onBack={() => router.back()} />
-
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.flex}
-        >
-          <ScrollView
+          <KeyboardAwareScrollView
             style={styles.body}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.bodyContent}
@@ -288,8 +281,7 @@ export function CreateCustomerScreen() {
             >
               Create customer
             </Button>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

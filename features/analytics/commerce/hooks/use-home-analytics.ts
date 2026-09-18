@@ -72,11 +72,11 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
       return {
         // From commerce/admin/overview
         grossCards: commerce.grossCards,
-        salesTimeseries: commerce.salesTimeseries as Array<{
+        salesTimeseries: commerce.salesTimeseries as {
           t: string;
           orders: number;
           salesMinor: number;
-        }>,
+        }[],
         latestPayments: commerce.latestPayments,
         recentOrders: commerce.recentOrders,
         topProducts: commerce.topProducts,
@@ -96,7 +96,7 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
 
         // From extended/admin/overview
         salesCards: extended?.salesCards,
-        abcClassification: extended?.abcClassification as Array<{
+        abcClassification: extended?.abcClassification as {
           productId: string;
           variantId: string | null;
           productName: string | null;
@@ -105,8 +105,8 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
           quantity: number;
           revenueShare: number;
           tier: "A" | "B" | "C";
-        }>,
-        sellThrough: extended?.sellThrough as Array<{
+        }[],
+        sellThrough: extended?.sellThrough as {
           variantId: string;
           productName: string | null;
           variantTitle: string | null;
@@ -114,14 +114,14 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
           unitsSold: number;
           unitsAvailable: number;
           sellThroughRate: number;
-        }>,
-        newVsReturning: extended?.newVsReturning as Array<{
+        }[],
+        newVsReturning: extended?.newVsReturning as {
           period: string;
           newCustomers: number;
           returningCustomers: number;
           newRevenue: number;
           returningRevenue: number;
-        }>,
+        }[],
         fulfillment: extended?.fulfillment as {
           avgFulfillmentHours: {
             current: number;

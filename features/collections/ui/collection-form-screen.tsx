@@ -5,10 +5,7 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -28,6 +25,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   /** Omit to create; pass an id to edit. */
@@ -157,11 +155,7 @@ function CollectionForm({
           title={isEdit ? "Edit Collection" : "New Collection"}
           onBack={onClose}
         />
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.flex}
-        >
-            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
               {/* Basic info */}
               <Text style={styles.sectionLabel}>Basic Information</Text>
 
@@ -276,8 +270,7 @@ function CollectionForm({
               </Button>
 
               <View style={{ height: 40 }} />
-            </ScrollView>
-        </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
       </View>
 
       {/* An ordinary sheet, rather than the form swapping its whole body

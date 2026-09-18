@@ -1,11 +1,11 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   RefreshControl,
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useState, useCallback } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -362,7 +362,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
           />
 
           {isLoading ? (
-            <ScrollView
+            <KeyboardAwareScrollView
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
             >
@@ -378,7 +378,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
               <SkeletonDetailCard rows={4} />
               <SkeletonDetailCard rows={3} />
-            </ScrollView>
+            </KeyboardAwareScrollView>
           ) : !order ? (
             <View style={styles.loadingBox}>
               <Feather name="file-text" size={48} color={Colors.border} />
@@ -391,7 +391,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               </Pressable>
             </View>
           ) : (
-            <ScrollView
+            <KeyboardAwareScrollView
               style={styles.scroll}
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
@@ -440,7 +440,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               )}
 
               <View style={{ height: 40 }} />
-            </ScrollView>
+            </KeyboardAwareScrollView>
           )}
 
           {order && (

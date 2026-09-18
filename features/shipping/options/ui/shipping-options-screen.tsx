@@ -5,7 +5,6 @@ import {
   FlatList,
   StyleSheet,
   TextInput,
-  ScrollView,
   Alert,
   RefreshControl,
 } from "react-native";
@@ -34,6 +33,7 @@ import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 // ── States input (free text) ────────────────────────────────────────────────
 // No fixed states list — merchants can operate in any country/region, so
@@ -180,7 +180,7 @@ function OptionSheet({
             </Pressable>
           </View>
 
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
             <Text style={styles.fieldLabel}>Name<RequiredMark /></Text>
             <TextInput
               style={styles.input}
@@ -244,7 +244,7 @@ function OptionSheet({
               {mode === "edit" ? "Save Changes" : "Add Option"}
             </Button>
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </SheetModal>
     </>
   );

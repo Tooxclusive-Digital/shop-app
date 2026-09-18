@@ -1,10 +1,10 @@
 import {
+  ScrollView,
   View,
   Text,
   Image,
   Pressable,
   StyleSheet,
-  ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";

@@ -4,7 +4,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  ScrollView,
   ActivityIndicator,
   FlatList,
 } from "react-native";
@@ -29,6 +28,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { PickupLocation } from "../types/pickup-location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   /** Omit to create; pass an id to edit. */
@@ -200,7 +200,7 @@ function PickupLocationForm({
         />
 
 
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
             <Text style={styles.label}>Name<RequiredMark /></Text>
             <TextInput
               style={styles.input}
@@ -305,7 +305,7 @@ function PickupLocationForm({
             </Button>
 
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
       </View>
 
       {/* An ordinary sheet now, rather than the form swapping its whole

@@ -2,7 +2,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   Alert,
   Image,
@@ -31,6 +30,7 @@ import { STATUS_LABEL } from "../types/product.type";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Toggle } from "@/shared/ui/toggle";
 import { ProductActionsMenuSheet } from "./product-actions-menu-sheet";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -102,11 +102,11 @@ export function ProductDetailScreen({ productId }: Props) {
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title="" />
 
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
+          <KeyboardAwareScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
             <SkeletonProfileCard />
             <SkeletonDetailCard rows={4} />
             <SkeletonDetailCard rows={3} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     );
@@ -190,7 +190,7 @@ export function ProductDetailScreen({ productId }: Props) {
           }
         />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -352,7 +352,7 @@ export function ProductDetailScreen({ productId }: Props) {
           </View>
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
 
         <ProductActionsMenuSheet
           open={moreMenuOpen}

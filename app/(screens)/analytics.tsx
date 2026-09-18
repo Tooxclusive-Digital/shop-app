@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -35,6 +35,7 @@ import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-c
 import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
 import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
 import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type AnalyticsSection =
   | "sales"
@@ -139,7 +140,7 @@ function AnalyticsScreenContent() {
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader title="Analytics" />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
@@ -382,7 +383,7 @@ function AnalyticsScreenContent() {
         )}
 
         <View style={styles.bottomPad} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );
