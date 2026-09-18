@@ -2,7 +2,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   Linking,
   LayoutAnimation,
@@ -16,6 +15,7 @@ import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 if (Platform.OS === "android") {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
@@ -108,7 +108,7 @@ export function HelpScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader title="Help & Support" />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
@@ -152,7 +152,7 @@ export function HelpScreen() {
         </View>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

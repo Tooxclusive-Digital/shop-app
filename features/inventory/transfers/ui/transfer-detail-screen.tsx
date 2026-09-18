@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, Pressable } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
@@ -9,6 +9,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 const STATUS_CONFIG = {
   pending: { label: "Pending", bg: "transparent", color: Colors.warning },
@@ -101,7 +102,7 @@ export function TransferDetailScreen({ transfer }: Props) {
         }
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentWidth]}
         showsVerticalScrollIndicator={false}
@@ -219,7 +220,7 @@ export function TransferDetailScreen({ transfer }: Props) {
         </View>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <UpdateTransferStatusSheet
         open={statusSheetOpen}

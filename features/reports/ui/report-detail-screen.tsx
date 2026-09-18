@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -27,6 +26,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useExportReport, useReportData } from "../hooks/use-reports";
 import type { ReportColumn, ReportRow } from "../types/report-data.type";
 import type { ReportDefinition } from "../types/report.type";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 /**
  * A table stops being readable past about three columns on a phone.
@@ -131,7 +131,7 @@ export function ReportDetailScreen({ report }: { report: ReportDefinition }) {
         }
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardAwareScrollView contentContainerStyle={styles.content}>
         <Text style={styles.description}>{report.description}</Text>
         {report.basis ? (
           <Text style={styles.basis}>Measured on {report.basis}</Text>
@@ -190,7 +190,7 @@ export function ReportDetailScreen({ report }: { report: ReportDefinition }) {
         ) : null}
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <SheetModal visible={exportOpen} onClose={() => setExportOpen(false)}>
         <Text style={styles.sheetTitle}>Export</Text>

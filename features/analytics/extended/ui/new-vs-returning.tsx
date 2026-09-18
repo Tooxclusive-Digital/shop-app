@@ -1,7 +1,7 @@
 import {
+  ScrollView,
   View,
   Text,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
 } from "react-native";

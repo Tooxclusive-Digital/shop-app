@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Alert, StyleSheet } from "react-native";
+import { View, Text, Alert, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -6,6 +6,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { PlansScreenInner } from "./plans-screen";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 // Shared body for every hard, company-wide lockout destination (trial
 // ended, lapsed self-serve subscription) — same plan picker, same escape
@@ -57,7 +58,7 @@ export function LockoutPlansScreen({
           </Text>
         </View>
 
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[
             styles.content,
             { paddingBottom: insets.bottom + 24 },
@@ -71,7 +72,7 @@ export function LockoutPlansScreen({
           <Text style={styles.subtitle}>{subtitle}</Text>
 
           <PlansScreenInner embedded />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

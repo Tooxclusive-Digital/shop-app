@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import {
   startOfWeek,
   addDays,
@@ -7,6 +7,7 @@ import {
   getDay,
   format,
 } from "date-fns";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Colors } from "@/shared/constants/colors";
 import { chipColorFor } from "@/features/booking/appointments/config/status-colors";
 import { useServices } from "@/features/booking/services/hooks/use-services";
@@ -209,7 +210,7 @@ export const WeekGrid = memo(function WeekGrid({
         })}
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingTop: GRID_TOP_PADDING,
@@ -325,7 +326,7 @@ export const WeekGrid = memo(function WeekGrid({
             );
           })}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 });

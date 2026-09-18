@@ -5,7 +5,6 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
-  ScrollView,
   Alert,
   ActivityIndicator,
 } from "react-native";
@@ -22,6 +21,7 @@ import { useDeleteAccount } from "../hooks/use-delete-account";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 export function DeleteAccountScreen() {
   const contentWidth = useContentWidth();
@@ -78,7 +78,7 @@ export function DeleteAccountScreen() {
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="Delete Account" />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -134,7 +134,7 @@ export function DeleteAccountScreen() {
           </Pressable>
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </View>
     </SafeAreaView>
   );

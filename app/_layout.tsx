@@ -12,6 +12,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform, View } from "react-native";
 import "react-native-reanimated";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
@@ -156,6 +157,13 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="dark" />
+      {/* Wraps the whole tree so KeyboardAvoidingView works on Android.
+          Expo draws edge-to-edge from SDK 54, which stops the OS
+          resizing the window for the keyboard — so RN's own
+          KeyboardAvoidingView had nothing to react to there and the
+          keyboard simply covered the field. This reads the keyboard
+          directly rather than relying on a window resize. */}
+      <KeyboardProvider>
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
@@ -188,6 +196,7 @@ export default function RootLayout() {
           </StoreScopeProvider>
         </PersistQueryClientProvider>
       </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

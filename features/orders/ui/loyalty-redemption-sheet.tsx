@@ -5,8 +5,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -19,6 +17,7 @@ import {
 } from "@/features/loyalty/hooks/use-loyalty";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type Props = {
   open: boolean;

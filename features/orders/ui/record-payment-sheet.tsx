@@ -5,8 +5,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
 } from "react-native";
 import { useState } from "react";
@@ -16,6 +14,7 @@ import { Button } from "@/shared/ui/button";
 import { useRecordOrderPayment } from "../hooks/use-orders";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 
 type PaymentMethod = "bank_transfer" | "cash" | "card_manual" | "other";
 

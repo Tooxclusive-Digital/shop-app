@@ -5,7 +5,6 @@ import {
   Image,
   Pressable,
   StyleSheet,
-  ScrollView,
   RefreshControl,
   Alert,
   Platform,
@@ -40,6 +39,7 @@ import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
 import { StripeConnectCard } from "./stripe-connect-card";
 import { PaystackCard } from "./paystack-card";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type MethodTab = "manual" | "online";
 
@@ -309,7 +309,7 @@ export function PaymentMethodsScreen() {
             RowComponent={() => <SkeletonListRow lines={2} />}
           />
         ) : (
-          <ScrollView
+          <KeyboardAwareScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
             refreshControl={
@@ -364,7 +364,7 @@ export function PaymentMethodsScreen() {
             </View>
 
             <View style={{ height: 40 }} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         )}
 
         <PaymentMethodConfigSheet

@@ -25,7 +25,7 @@ export type BlogPost = {
   seoDescription: string | null;
   createdAt: string;
   updatedAt: string;
-  products?: Array<{ productId: string; sortOrder: number }>;
+  products?: { productId: string; sortOrder: number }[];
 };
 
 export type CreateBlogPostPayload = {

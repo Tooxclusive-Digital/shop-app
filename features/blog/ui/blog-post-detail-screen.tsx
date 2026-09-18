@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
   Pressable,
   Alert,
@@ -24,6 +23,7 @@ import { useGetBlogPost, useDeleteBlogPost } from "../hooks/use-blog-posts";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { stripHtml } from "@/shared/utils/strip-html";
 import { BlogPostActionsMenuSheet } from "./blog-post-actions-menu-sheet";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -125,10 +125,10 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
 
 
       {isLoading ? (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent}>
           <SkeletonDetailCard rows={5} />
           <SkeletonDetailCard rows={3} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       ) : !post ? (
         <View style={styles.centered}>
           <Feather name="book-open" size={48} color={Colors.border} />
@@ -138,7 +138,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
           </Pressable>
         </View>
       ) : (
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -270,7 +270,7 @@ export function BlogPostDetailScreen({ postId }: { postId: string }) {
         </View>
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
       )}
 
       {post && (

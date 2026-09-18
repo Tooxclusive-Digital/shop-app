@@ -1,8 +1,8 @@
 import {
+  ScrollView,
   View,
   Text,
   Pressable,
-  ScrollView,
   StyleSheet,
   useWindowDimensions,
   PanResponder,

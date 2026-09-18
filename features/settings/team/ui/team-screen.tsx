@@ -4,13 +4,10 @@ import {
   Modal,
   Pressable,
   FlatList,
-  ScrollView,
   StyleSheet,
   TextInput,
   RefreshControl,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { useCallback, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,6 +31,10 @@ import {
 import { useStores } from "@/shared/hooks/use-stores";
 import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 // Role names can come back as raw slugs (e.g. "warehouse_manager") rather
 // than display-ready strings — replace separators with spaces and title-
@@ -147,9 +148,9 @@ function InviteSheet({
 
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
         >
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.sheetScroll}
           contentContainerStyle={styles.sheetBody}
           showsVerticalScrollIndicator={false}
@@ -225,7 +226,7 @@ function InviteSheet({
           >
             Send invite
           </Button>
-        </ScrollView>
+        </KeyboardAwareScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>

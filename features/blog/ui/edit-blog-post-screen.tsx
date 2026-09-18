@@ -3,12 +3,9 @@ import {
   Text,
   StyleSheet,
   TextInput,
-  ScrollView,
   Pressable,
   Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { Toggle } from "@/shared/ui/toggle";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -29,6 +26,10 @@ import { BlogCoverImage } from "./blog-cover-image";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import {
+  KeyboardAvoidingView,
+  KeyboardAwareScrollView,
+} from "react-native-keyboard-controller";
 
 type Props = { postId: string };
 
@@ -91,10 +92,10 @@ export function EditBlogPostScreen({ postId }: Props) {
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader title="Edit Post" />
 
-          <ScrollView contentContainerStyle={styles.scrollContent}>
+          <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent}>
             <SkeletonDetailCard rows={4} />
             <SkeletonDetailCard rows={3} />
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     );
@@ -102,7 +103,7 @@ export function EditBlogPostScreen({ postId }: Props) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      behavior="padding"
       style={styles.flex}
     >
       <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -127,7 +128,7 @@ export function EditBlogPostScreen({ postId }: Props) {
           }
         />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -292,7 +293,7 @@ export function EditBlogPostScreen({ postId }: Props) {
           </Button>
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );

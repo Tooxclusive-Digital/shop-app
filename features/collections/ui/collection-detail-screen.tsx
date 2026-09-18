@@ -2,7 +2,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   Pressable,
   Alert,
 } from "react-native";
@@ -27,6 +26,7 @@ import {
   SkeletonListRow,
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   collectionId: string;
@@ -81,7 +81,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader title="Collection" />
-        <ScrollView
+        <KeyboardAwareScrollView
           contentContainerStyle={[styles.content, contentWidth]}
           showsVerticalScrollIndicator={false}
         >
@@ -111,7 +111,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
               RowComponent={() => <SkeletonListRow hasAvatar lines={2} />}
             />
           </View>
-        </ScrollView>
+        </KeyboardAwareScrollView>
         </View>
       </SafeAreaView>
     );
@@ -163,7 +163,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
         }
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -238,7 +238,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
         />
 
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
     </SafeAreaView>
   );

@@ -6,7 +6,6 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-  ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState } from "react";
@@ -25,6 +24,7 @@ import { chipColorFor, statusLabel } from "../config/status-colors";
 import { DepositReceivedSheet } from "./deposit-received-sheet";
 import { RescheduleAppointmentSheet } from "./reschedule-appointment-sheet";
 import { AppointmentActionsMenuSheet } from "./appointment-actions-menu-sheet";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Props = {
   appointment: Appointment | null;
@@ -191,7 +191,7 @@ export function AppointmentDetailScreen({
           }
         />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -389,7 +389,7 @@ export function AppointmentDetailScreen({
         )}
       </View>
       </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
       </View>
 
       <DepositReceivedSheet

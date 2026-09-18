@@ -5,7 +5,6 @@ import {
   FlatList,
   StyleSheet,
   TextInput,
-  ScrollView,
   Alert,
   RefreshControl,
 } from "react-native";
@@ -37,6 +36,7 @@ import type { Tax, TaxActiveFilter } from "../types/tax.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 // ── Tax form sheet ───────────────────────────────────────────────────────────
 
@@ -136,7 +136,7 @@ function TaxSheet({
         </Pressable>
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
         style={styles.body}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
@@ -269,7 +269,7 @@ function TaxSheet({
           {mode === "edit" ? "Save Changes" : "Add Tax Rate"}
         </Button>
         <View style={{ height: 40 }} />
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </SheetModal>
   );
 }

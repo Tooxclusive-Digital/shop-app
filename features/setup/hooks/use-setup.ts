@@ -17,7 +17,7 @@ export type SetupCreateStorePayload = {
 
 export type SetupCreateStoreResponse = {
   store: { id: string; name: string; slug: string };
-  domains: Array<{ id: string; domain: string; isPrimary: boolean }>;
+  domains: { id: string; domain: string; isPrimary: boolean }[];
 };
 
 export function useCreateStoreWithDomains() {

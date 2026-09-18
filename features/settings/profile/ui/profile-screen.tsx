@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, StyleSheet, Alert, Pressable } from "react-native";
+import { View, Text, StyleSheet, Alert, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
 import { router } from "expo-router";
@@ -21,6 +21,7 @@ import { useAuthStore } from "@/shared/store/auth-store";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 function getInitials(firstName?: string, lastName?: string, email?: string) {
   if (firstName && lastName)
@@ -155,7 +156,7 @@ export function ProfileScreen() {
       {isLoading ? (
         <ProfileSkeleton />
       ) : (
-        <ScrollView
+        <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -213,7 +214,7 @@ export function ProfileScreen() {
           )}
 
           <View style={{ height: 40 }} />
-        </ScrollView>
+        </KeyboardAwareScrollView>
       )}
       </View>
     </SafeAreaView>
