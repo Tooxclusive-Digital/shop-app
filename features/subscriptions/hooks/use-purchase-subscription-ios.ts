@@ -6,14 +6,12 @@ import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 /**
- * iOS's purchase flow is the inverse of Android/Paystack's: StoreKit
- * charges the user client-side first, then this hook tells the backend
- * "here's the signed transaction, activate it" — one collapsed step, no
- * separate initiate/redirect/poll like use-paystack-checkout.ts. Kept as
- * its own hook rather than unified with use-initiate-subscription-mobile /
- * use-verify-subscription-mobile — those stay Android-only, untouched;
- * the flows are too structurally different to share without obscuring
- * both. See APPLE_IAP_PLAN.md Phase 4.
+ * StoreKit charges the user client-side first, then this hook tells the
+ * backend "here's the signed transaction, activate it" — one collapsed
+ * step. This is the app's only in-app purchase path: Android has no
+ * purchase flow at all (Play Billing is not implemented, and the former
+ * Paystack checkout was removed), so plan changes there happen on the
+ * web. See APPLE_IAP_PLAN.md Phase 4.
  */
 type Options = {
   /**
