@@ -23,9 +23,6 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useBillingSummary } from "../hooks/use-billing-summary";
 import { usePlans } from "../hooks/use-plans";
-import { useInitiateSubscriptionMobile } from "../hooks/use-initiate-subscription-mobile";
-import { useVerifySubscriptionMobile } from "../hooks/use-verify-subscription-mobile";
-import { openPaystackCheckout } from "../hooks/use-paystack-checkout";
 import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
 import { useAppleDisplayPrices } from "../hooks/use-apple-display-prices";
 import {
@@ -77,8 +74,6 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
   const { data: billing } = useBillingSummary();
   const { data: plans = [], isLoading } = usePlans();
   const appleDisplayPrices = useAppleDisplayPrices(plans);
-  const initiateSubscription = useInitiateSubscriptionMobile();
-  const verifySubscription = useVerifySubscriptionMobile();
   const {
     purchase: purchaseIOS,
     restore: restoreIOS,
@@ -180,7 +175,7 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
 
     // iOS must go through StoreKit — Guideline 3.1.1 requires digital
     // subscriptions be sold via Apple's own in-app purchase, not an
-    // external checkout. Android keeps the existing Paystack flow.
+    // external checkout. Android has no in-app path at all (see below).
     if (Platform.OS === "ios") {
       // Tapping a lower tier than the current plan isn't blocked (a
       // merchant may genuinely want to downgrade), but StoreKit charges
@@ -215,55 +210,19 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
       return;
     }
 
-    setUpgrading(true);
-    try {
-      const { reference, authorizationUrl } =
-        await initiateSubscription.mutateAsync({
-          planId: selectedPlan.id,
-          billingCycle,
-        });
-
-      // Paystack's own hosted checkout, opened in an in-app browser sheet
-      // (not a WebView) — see use-paystack-checkout.ts for why. Polls
-      // verify in the background and closes the sheet itself once
-      // confirmed, since Paystack's callback_url redirect isn't reliable.
-      const outcome = await openPaystackCheckout(
-        authorizationUrl,
-        reference,
-        async (ref) => {
-          try {
-            await verifySubscription.mutateAsync(ref);
-            return true;
-          } catch {
-            return false;
-          }
-        },
-      );
-      if (outcome.type !== "success") {
-        // Not necessarily an abandoned checkout: the charge may have gone
-        // through and simply not be confirmable yet (Paystack's webhook can
-        // lag, and bank transfer/USSD settle minutes later). Say so rather
-        // than closing silently, which previously left a merchant who had
-        // genuinely paid staring at an unchanged plan.
-        Alert.alert(
-          "Payment not confirmed",
-          "If you completed the payment, it can take a moment to arrive. Pull to refresh on Billing to check again.",
-        );
-        return;
-      }
-
-      Alert.alert("Success", `You're now on ${selectedPlan.name}!`);
-    } catch (e: any) {
-      const backendMessage: string | undefined = getApiErrorMessage(e);
-      Alert.alert(
-        "Error",
-        backendMessage ?? `Failed to start checkout for ${selectedPlan.name}`,
-      );
-    } finally {
-      setUpgrading(false);
-    }
+    // Android has no in-app purchase path. Play policy requires digital
+    // subscriptions be sold through Play Billing, which is not implemented
+    // yet, and linking out to our own checkout needs an eligibility-gated
+    // programme we are not enrolled in — so the honest thing is to say
+    // where plans can be changed rather than open a checkout we would have
+    // to refund. No URL or button: an in-app link is the part the policy
+    // restricts, while naming the web account is not.
+    Alert.alert(
+      "Manage your plan on the web",
+      "Plan changes aren't available in the Android app yet. Sign in to your SalesCenta account on a computer to upgrade or change your plan.",
+      [{ text: "OK" }],
+    );
   };
-
   // Embedded mode (e.g. TrialEndedScreen/SubscriptionLapsedScreen) renders
   // inside the caller's own ScrollView — nesting a scrollable inside a
   // scrollable is fragile on RN, so this becomes a plain View and lets
