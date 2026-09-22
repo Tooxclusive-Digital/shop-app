@@ -22,6 +22,7 @@ function routes(storeId: string) {
     publishDraft: `/api/storefront-config/admin/stores/${storeId}/override/publish`,
     themeStatus: `/api/storefront-config/admin/stores/${storeId}/theme-status`,
     resolvedConfig: `/api/storefront-config/admin/stores/${storeId}/config?mode=draft`,
+    previewToken: `/api/storefront-config/admin/stores/${storeId}/preview-token`,
   };
 }
 
@@ -55,6 +56,30 @@ export function useStoreThemeStatus() {
     enabled: enabled && !!activeStoreId,
     queryFn: async (): Promise<StoreThemeStatus> => {
       const res = await axios.get(routes(activeStoreId!).themeStatus);
+      return res.data?.data ?? res.data;
+    },
+  });
+}
+
+/**
+ * A short-lived token that lets a draft (unpublished) storefront render
+ * for this one visit — appended to the live store URL as
+ * ?preview_token=... Mirrors admin's useDraftPreviewToken exactly, same
+ * endpoint: a merchant's edits only take effect on the live site after
+ * Publish, so without this there's no way to see draft changes short of
+ * publishing them first.
+ *
+ * A mutation, not a query, same as admin — each call mints a fresh
+ * token rather than reusing a cached one, since the preview is
+ * opened once per tap, not read repeatedly.
+ */
+export function useDraftPreviewToken() {
+  const axios = useAxiosAuth();
+  const { activeStoreId } = useStoreScope();
+
+  return useMutation({
+    mutationFn: async (): Promise<{ token: string }> => {
+      const res = await axios.get(routes(activeStoreId!).previewToken);
       return res.data?.data ?? res.data;
     },
   });

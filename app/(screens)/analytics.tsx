@@ -35,6 +35,7 @@ import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-c
 import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
 import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
 import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
+import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 type AnalyticsSection =
@@ -346,37 +347,13 @@ function AnalyticsScreenContent() {
               subtitle="Based on time between order placed and fulfilled"
             />
             <PlanGate feature="analyticsDeep">
-              {isLoading ? (
-                <SkeletonList />
-              ) : !data?.fulfillment ? (
+              {!isLoading && !data?.fulfillment ? (
                 <EmptyState text="No fulfillment data for this period." />
               ) : (
-                <View style={styles.statsGrid}>
-                  {[
-                    {
-                      label: "Avg Fulfillment Time",
-                      value:
-                        data.fulfillment.avgFulfillmentHours.current < 24
-                          ? `${data.fulfillment.avgFulfillmentHours.current.toFixed(1)}h`
-                          : `${(data.fulfillment.avgFulfillmentHours.current / 24).toFixed(1)}d`,
-                    },
-                    {
-                      label: "On-Time Rate",
-                      value: `${(data.fulfillment.onTimeRate.current * 100).toFixed(1)}%`,
-                    },
-                    {
-                      label: "Orders Fulfilled",
-                      value: new Intl.NumberFormat().format(
-                        data.fulfillment.totalFulfilled.current,
-                      ),
-                    },
-                  ].map((s) => (
-                    <View key={s.label} style={styles.statCard}>
-                      <Text style={styles.statLabel}>{s.label}</Text>
-                      <Text style={styles.statValue}>{s.value}</Text>
-                    </View>
-                  ))}
-                </View>
+                <FulfillmentCards
+                  data={data?.fulfillment}
+                  isLoading={isLoading}
+                />
               )}
             </PlanGate>
           </View>
@@ -488,24 +465,6 @@ const styles = StyleSheet.create({
     width: 30,
     textAlign: "right",
   },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    minWidth: "45%",
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 14,
-    gap: 6,
-  },
-  statLabel: { fontSize: 11, color: "#8888a0", fontWeight: "500" },
-  statValue: { fontSize: 20, fontWeight: "600", color: "#1a1a2e" },
   empty: { paddingHorizontal: 16, paddingVertical: 20 },
   emptyText: { fontSize: 13, color: "#8888a0" },
   skeletonRow: { height: 44, backgroundColor: "#f4f4f8", borderRadius: 10 },

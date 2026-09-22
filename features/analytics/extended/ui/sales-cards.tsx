@@ -87,14 +87,19 @@ function MetricCard({
   iconBg,
   invertGood,
 }: CardConfig) {
+  // Tints the CARD, not the icon tile — see admin's statCardBg/
+  // statCardIconTile split (analytics-overview-cards.tsx). A tinted
+  // tile on the card's own plain white body was the only thing
+  // carrying colour before; the wash now lives on the card and the
+  // tile stays plain white, matching Home's summary cards.
   return (
-    <Card style={styles.card} padded={false}>
+    <Card style={[styles.card, { backgroundColor: iconBg }]} padded={false}>
       <View style={styles.cardInner}>
         {/* Two levels, not three: the period ("Last 30 days") was identical on
             every card and already stated by the range selector above, so the
             delta moves up here and that row disappears. */}
         <View style={styles.cardTop}>
-          <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
+          <View style={styles.iconBadge}>
             <Feather name={iconName as any} size={12} color={iconColor} />
           </View>
           <Text style={styles.cardLabel} numberOfLines={1}>
@@ -272,6 +277,9 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
+    // Plain white, not tinted — the card body carries the tint now (see
+    // MetricCard's comment above).
+    backgroundColor: Colors.card,
   },
   cardLabel: {
     fontSize: 11,

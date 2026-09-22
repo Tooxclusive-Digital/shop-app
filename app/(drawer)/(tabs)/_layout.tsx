@@ -30,16 +30,19 @@ const BASE_TAB_CONFIG = [
   { name: "analytics", icon: "bar-chart", iconOutline: "bar-chart" },
 ];
 
-// A bookings merchant's day is the calendar and the services they offer,
-// so those lead — and Analytics gives up its slot, since the dock is a
-// fixed floating bar sized for exactly 5 icons. Customers and Analytics
-// stay reachable from the drawer rather than disappearing — see
-// features/drawer/ui/drawer-content.tsx.
+// A bookings merchant's day is the calendar, the services they offer and
+// the people they serve, so those lead. The dock is a fixed floating bar
+// sized for exactly 5 icons, so Analytics and Products give up their
+// slots: a salon looks up a client far more often than it edits a retail
+// product, and many bookings businesses sell nothing at all. Both stay
+// reachable from the drawer rather than disappearing — see
+// features/more/data/more-sections.ts, which adds them back for exactly
+// this case.
 const BOOKINGS_TAB_CONFIG = [
   { name: "index", icon: "grid", iconOutline: "grid" },
   { name: "calendar", icon: "calendar", iconOutline: "calendar" },
   { name: "services", icon: "scissors", iconOutline: "scissors" },
-  { name: "products", icon: "box", iconOutline: "box" },
+  { name: "customers", icon: "users", iconOutline: "users" },
   { name: "orders", icon: "shopping-cart", iconOutline: "shopping-cart" },
 ];
 

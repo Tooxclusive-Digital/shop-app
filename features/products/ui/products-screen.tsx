@@ -64,7 +64,20 @@ const PRODUCT_SORT_OPTIONS: { label: string; value: ProductSort }[] = [
 export function ProductsScreen() {
   const { activeStoreId } = useStoreScope();
   const tabBarHeight = useTabBarHeight();
-  const navigation = useNavigation("/(drawer)");
+  // This screen renders in two places: the Products tab, which sits
+  // inside the drawer navigator, and /(screens)/products, which does not
+  // — that is how a bookings merchant reaches it after Products gave up
+  // its tab slot (see (tabs)/_layout.tsx). useNavigation("/(drawer)")
+  // throws outside the drawer, so walk up from this screen's own
+  // navigator instead: getParent() returns undefined rather than
+  // throwing, and the menu button only renders when a drawer is there to
+  // open. A pushed screen has the back arrow instead, so nothing is lost.
+  const navigation = useNavigation();
+  // The drawer sets no navigator id (see (drawer)/_layout.tsx), so it is
+  // identified by the one method only a drawer has rather than by name.
+  const openDrawer = (
+    navigation.getParent() as unknown as { openDrawer?: () => void } | undefined
+  )?.openDrawer;
   const [search, setSearch] = useState("");
   // Defaults to "active"/Published — the list a merchant checks day to
   // day is what's live on the storefront, not drafts/archived clutter.
@@ -175,12 +188,21 @@ export function ProductsScreen() {
             the row below, left-aligned. */}
         <View style={styles.header}>
           <View style={styles.headerTitleGroup}>
+            {/* The header is this screen's own, not a navigator's, so
+                nothing else provides a way out: pushed from the drawer
+                there is no tab bar to escape to, and no back arrow
+                unless this draws one. Same slot either way — the drawer
+                menu when there is a drawer, back when it was pushed. */}
             <Pressable
               style={styles.headerMenuBtn}
               hitSlop={8}
-              onPress={() => (navigation as any).openDrawer()}
+              onPress={openDrawer ?? (() => router.back())}
             >
-              <Feather name="menu" size={22} color={Colors.foreground} />
+              <Feather
+                name={openDrawer ? "menu" : "arrow-left"}
+                size={22}
+                color={Colors.foreground}
+              />
             </Pressable>
             <Text style={styles.headerTitle}>Product</Text>
           </View>

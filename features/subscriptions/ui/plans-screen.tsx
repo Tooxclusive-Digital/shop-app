@@ -252,7 +252,15 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
     }
   };
 
-  const isCurrentSelected = !!selectedPlan && currentPlanName === selectedPlan.name;
+  // A plan is only "current" at the cycle it is actually billed on. Name
+  // alone said Growth-monthly and Growth-yearly were the same thing, so
+  // switching the toggle to yearly still read "Current plan" with the
+  // button disabled — a merchant on monthly had no way to move to annual
+  // from this screen at all.
+  const isCurrentSelected =
+    !!selectedPlan &&
+    currentPlanName === selectedPlan.name &&
+    subscription?.billingCycle === billingCycle;
   const ctaLabel = !selectedPlan
     ? ""
     : isCurrentSelected

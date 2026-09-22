@@ -11,6 +11,11 @@ export type PlanFeatureKey =
   | "bookings"
   | "bundles"
   | "bulkActions"
+  // The Reports hub itself, distinct from revenueReports below — see
+  // FEATURE_MIN_PLAN for why they're gated differently. Missing from
+  // this file until now, which meant the app's Reports nav item wasn't
+  // gated as Enterprise the way admin's is.
+  | "comprehensiveReports"
   | "customDomain"
   | "customOrders"
   | "customerGroups"
@@ -70,6 +75,9 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   googleAnalytics: "Starter",
   pos: "Starter",
   productReviews: "Starter",
+  // The individual report pages (reached from Expenses on a self-serve
+  // plan) still work at Starter — only the standalone hub below is
+  // Enterprise.
   revenueReports: "Starter",
   sms: "Starter",
   abandonedCarts: "Starter",
@@ -87,6 +95,10 @@ export const FEATURE_MIN_PLAN: Record<PlanFeatureKey, PlanName> = {
   // is an audit trail for staff you don't have yet on a solo/small team.
   dispatch: "Enterprise",
   staffActivityLogs: "Enterprise",
+  // The reports hub page itself — receivables, tax and payment
+  // reconciliation are desk work for a finance team, same reasoning as
+  // admin's comprehensiveReports.
+  comprehensiveReports: "Enterprise",
   apiAccess: "Enterprise",
   customDomain: "Enterprise",
   webhooks: "Enterprise",

@@ -1,13 +1,5 @@
 import { useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  StyleSheet,
-  Alert,
-  Platform,
-} from "react-native";
-import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -16,6 +8,10 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { Colors } from "@/shared/constants/colors";
 import { Toggle } from "@/shared/ui/toggle";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
+import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { useGetPlugins, useSetPlugin } from "../hooks/use-plugins";
+import { PLUGIN_DISPLAY } from "../config/plugin-display";
+import type { PluginRow } from "@/features/more/types/plugin.type";
 import {
   useGetCompanySettingBoolean,
   useSetCompanySettingBoolean,
@@ -25,25 +21,98 @@ import {
   useConnectGoogleCalendar,
   useSetGoogleCalendarEnabled,
   useDisconnectGoogleCalendar,
-} from "../hooks/use-google-calendar-connection";
+} from "@/features/booking/integrations/hooks/use-google-calendar-connection";
 
 // Must match backend's REQUIRE_MERCHANT_APPROVAL_SETTING_KEY
 // (src/domains/booking/services/appointments.service.ts).
 const REQUIRE_MERCHANT_APPROVAL_KEY = "booking.require_merchant_approval";
 
-// Single-card screen rather than a general "Integrations" list — there's
-// only one booking integration today. Follows the visual language of
-// features/settings/payment-methods/ui/payment-methods-screen.tsx's
-// MethodCard (icon, connected/not-connected badge, toggle, action button)
-// without that screen's category grouping/multi-provider config sheet,
-// which this doesn't need.
-export function BookingIntegrationsScreen() {
+function PluginCard({
+  plugin,
+  onToggle,
+  isPending,
+}: {
+  plugin: PluginRow;
+  onToggle: (enabled: boolean) => void;
+  isPending: boolean;
+}) {
+  const display = PLUGIN_DISPLAY[plugin.key];
+  const locked = plugin.enabled && !plugin.canDisable;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <View style={styles.cardIconWrap}>
+          <Feather name={display.icon} size={26} color={display.color} />
+        </View>
+
+        <View style={styles.cardInfo}>
+          <View style={styles.cardNameRow}>
+            <Text style={styles.cardName}>{plugin.label}</Text>
+            {locked && (
+              <Pressable
+                hitSlop={8}
+                onPress={() =>
+                  Alert.alert(
+                    `${plugin.label} can't be turned off`,
+                    plugin.inUseReason ?? "In use — cannot be turned off.",
+                  )
+                }
+              >
+                <Feather name="lock" size={13} color={Colors.placeholder} />
+              </Pressable>
+            )}
+          </View>
+          <Text style={styles.cardDescription} numberOfLines={4}>
+            {plugin.description}
+          </Text>
+        </View>
+
+        <Toggle
+          value={plugin.enabled}
+          onValueChange={onToggle}
+          disabled={isPending || locked}
+        />
+      </View>
+    </View>
+  );
+}
+
+function SectionHeader({ title }: { title: string }) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionRule} />
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionRule} />
+    </View>
+  );
+}
+
+/**
+ * Turn features on and off, plus the two integrations that used to live
+ * on their own screens (BookingIntegrationsScreen, SalesSettingsScreen)
+ * — both were a single toggle each and belonged here with everything
+ * else a merchant opts into, not scattered one tap deep behind two
+ * different tabs' gear menus. Invoicing itself moved further still: it
+ * used to be its own company-setting toggle (SalesSettingsScreen); it's
+ * really the same flag as the registry's "invoicing" plugin
+ * (settingKey: billing.invoicing_enabled on the backend), so it's one
+ * card now, not two different UIs for one switch.
+ *
+ * Split into two sections, not one flat stack: Plugins are on/off
+ * switches with nothing else to configure, Integrations are actual
+ * third-party connections (Google Calendar has a connect/disconnect
+ * flow, a connected email, an error state) — a bare rule between them
+ * says so at a glance instead of Google Calendar just sitting among
+ * eight toggle cards looking out of place.
+ *
+ * Top-level in the drawer, not inside a tab's gear menu — nothing here
+ * is scoped to Products or Sales specifically any more.
+ */
+export function PluginsScreen() {
   const contentWidth = useContentWidth();
-  const { data: connection, isLoading } = useGoogleCalendarConnection();
-  const connectMutation = useConnectGoogleCalendar();
-  const setEnabledMutation = useSetGoogleCalendarEnabled();
-  const disconnectMutation = useDisconnectGoogleCalendar();
-  const [busy, setBusy] = useState(false);
+  const { data: plugins, isLoading: pluginsLoading } = useGetPlugins();
+  const setPlugin = useSetPlugin();
 
   const { data: requireApproval = false, isLoading: approvalLoading } =
     useGetCompanySettingBoolean(REQUIRE_MERCHANT_APPROVAL_KEY);
@@ -51,11 +120,18 @@ export function BookingIntegrationsScreen() {
     REQUIRE_MERCHANT_APPROVAL_KEY,
   );
 
-  const connected = !!connection?.id;
-  const isEnabled = connection?.isActive ?? false;
+  const { data: connection, isLoading: calendarLoading } =
+    useGoogleCalendarConnection();
+  const connectMutation = useConnectGoogleCalendar();
+  const setCalendarEnabled = useSetGoogleCalendarEnabled();
+  const disconnectMutation = useDisconnectGoogleCalendar();
+  const [connecting, setConnecting] = useState(false);
+
+  const calendarConnected = !!connection?.id;
+  const calendarEnabled = connection?.isActive ?? false;
 
   const handleConnect = async () => {
-    setBusy(true);
+    setConnecting(true);
     try {
       await connectMutation.mutateAsync();
     } catch (e: any) {
@@ -63,15 +139,7 @@ export function BookingIntegrationsScreen() {
         Alert.alert("Error", e?.message ?? "Failed to connect Google Calendar");
       }
     } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleToggle = async (value: boolean) => {
-    try {
-      await setEnabledMutation.mutateAsync(value);
-    } catch (e: any) {
-      Alert.alert("Error", e?.message ?? "Failed to update");
+      setConnecting(false);
     }
   };
 
@@ -90,31 +158,73 @@ export function BookingIntegrationsScreen() {
     );
   };
 
+  const isLoading = pluginsLoading || approvalLoading || calendarLoading;
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Booking Settings" />
+        <WashHeader title="Plugins & Integrations" />
 
         {isLoading ? (
-          <SkeletonList count={1} RowComponent={() => <SkeletonListRow lines={2} />} />
+          <SkeletonList
+            count={4}
+            RowComponent={() => <SkeletonListRow lines={2} />}
+          />
         ) : (
           <KeyboardAwareScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
           >
+            <Text style={styles.intro}>
+              Every plugin starts off, so your admin only shows what you
+              actually use — switch one on and it appears where it&apos;s
+              needed. Turning one off is only blocked while a customer
+              still depends on it.
+            </Text>
+
+            {(plugins ?? []).map((plugin) => (
+              <PluginCard
+                key={plugin.key}
+                plugin={plugin}
+                isPending={
+                  setPlugin.isPending && setPlugin.variables?.key === plugin.key
+                }
+                onToggle={(enabled) =>
+                  setPlugin.mutate(
+                    { key: plugin.key, enabled },
+                    {
+                      onError: (e: any) =>
+                        Alert.alert(
+                          "Error",
+                          e?.message ??
+                            `Could not turn ${plugin.label} ${enabled ? "on" : "off"}`,
+                        ),
+                    },
+                  )
+                }
+              />
+            ))}
+
+            <SectionHeader title="Integrations" />
+
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <View style={styles.cardIconWrap}>
-                  <Feather name="check-square" size={26} color={Colors.primary} />
+                  <Feather
+                    name="check-square"
+                    size={26}
+                    color={Colors.primary}
+                  />
                 </View>
 
                 <View style={styles.cardInfo}>
-                  <Text style={styles.cardName}>Require booking approval</Text>
+                  <Text style={styles.cardName}>Booking approval</Text>
                   <Text style={styles.cardDescription}>
                     New bookings confirm automatically once a slot is
-                    available. Turn this on to review and accept or decline
-                    each request yourself before the guest is asked to pay.
+                    available. Turn this on to review and accept or
+                    decline each request yourself before the guest is
+                    asked to pay.
                   </Text>
                 </View>
 
@@ -122,14 +232,6 @@ export function BookingIntegrationsScreen() {
                   value={requireApproval}
                   onValueChange={(v) => setRequireApproval.mutate(v)}
                   disabled={approvalLoading || setRequireApproval.isPending}
-                  thumbColor={
-                    Platform.OS === "android"
-                      ? requireApproval
-                        ? Colors.primary
-                        : "#f4f3f4"
-                      : undefined
-                  }
-                  ios_backgroundColor={Colors.border}
                 />
               </View>
             </View>
@@ -147,12 +249,12 @@ export function BookingIntegrationsScreen() {
                       <Text
                         style={[
                           styles.statusBadgeText,
-                          connected
+                          calendarConnected
                             ? styles.statusBadgeTextConnected
                             : styles.statusBadgeTextMuted,
                         ]}
                       >
-                        {connected ? "Connected" : "Not connected"}
+                        {calendarConnected ? "Connected" : "Not connected"}
                       </Text>
                     </View>
                   </View>
@@ -160,7 +262,7 @@ export function BookingIntegrationsScreen() {
                     New bookings, changes, and cancellations sync to your
                     calendar automatically.
                   </Text>
-                  {connected && connection?.googleAccountEmail && (
+                  {calendarConnected && connection?.googleAccountEmail && (
                     <Text style={styles.cardMeta} numberOfLines={1}>
                       {connection.googleAccountEmail}
                     </Text>
@@ -172,19 +274,11 @@ export function BookingIntegrationsScreen() {
                   )}
                 </View>
 
-                {connected && (
+                {calendarConnected && (
                   <Toggle
-                    value={isEnabled}
-                    onValueChange={handleToggle}
-                    disabled={setEnabledMutation.isPending}
-                    thumbColor={
-                      Platform.OS === "android"
-                        ? isEnabled
-                          ? Colors.primary
-                          : "#f4f3f4"
-                        : undefined
-                    }
-                    ios_backgroundColor={Colors.border}
+                    value={calendarEnabled}
+                    onValueChange={(v) => setCalendarEnabled.mutate(v)}
+                    disabled={setCalendarEnabled.isPending}
                   />
                 )}
               </View>
@@ -193,18 +287,18 @@ export function BookingIntegrationsScreen() {
                 <Pressable
                   style={styles.actionBtn}
                   onPress={handleConnect}
-                  disabled={busy || connectMutation.isPending}
+                  disabled={connecting || connectMutation.isPending}
                 >
                   <Text style={styles.actionBtnText}>
-                    {busy || connectMutation.isPending
+                    {connecting || connectMutation.isPending
                       ? "Connecting…"
-                      : connected
+                      : calendarConnected
                         ? "Reconnect"
                         : "Connect"}
                   </Text>
                 </Pressable>
 
-                {connected && (
+                {calendarConnected && (
                   <Pressable
                     style={styles.actionBtn}
                     onPress={handleDisconnect}
@@ -231,7 +325,30 @@ export function BookingIntegrationsScreen() {
 const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 16, gap: 8 },
+  content: { padding: 16, gap: 10 },
+
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 8,
+    marginBottom: 2,
+  },
+  sectionRule: { flex: 1, height: 1, backgroundColor: Colors.border },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+
+  intro: {
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    lineHeight: 18,
+    marginBottom: 4,
+  },
 
   card: {
     backgroundColor: Colors.card,
@@ -275,5 +392,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   actionBtnText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  actionBtnTextDestructive: { fontSize: 12, fontWeight: "600", color: Colors.error },
+  actionBtnTextDestructive: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.error,
+  },
 });

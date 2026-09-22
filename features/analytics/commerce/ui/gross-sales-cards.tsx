@@ -1,5 +1,6 @@
 import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { Colors } from "@/shared/constants/colors";
 import { CommerceGrossSalesCards } from "../types/commerce-analytics.type";
 
 type Delta = {
@@ -60,27 +61,34 @@ export function GrossSalesCards({
     );
   }
 
+  // Same tinted-card / white-tile split as every other stat card in
+  // Analytics (see MetricCard in sales-cards.tsx) — this one had no
+  // tile at all before, just a bare icon floating next to the label,
+  // which made it the odd one out in a screen full of matching cards.
   const cards = [
     {
       label: "Total Orders",
       value: new Intl.NumberFormat().format(data.totalOrders),
       delta: data.deltas.totalOrders,
       icon: "shopping-bag" as const,
-      iconColor: "#2563eb",
+      iconColor: Colors.chart2,
+      iconBg: Colors.infoLight,
     },
     {
       label: "Fulfilled",
       value: new Intl.NumberFormat().format(data.fulfilledOrders),
       delta: data.deltas.fulfilledOrders,
       icon: "check-circle" as const,
-      iconColor: "#16a34a",
+      iconColor: Colors.success,
+      iconBg: Colors.successLight,
     },
     {
       label: "On Hold",
       value: new Intl.NumberFormat().format(data.onHoldOrders),
       delta: data.deltas.onHoldOrders,
       icon: "pause-circle" as const,
-      iconColor: "#d97706",
+      iconColor: Colors.warning,
+      iconBg: Colors.warningLight,
       invertGood: true,
     },
   ];
@@ -92,12 +100,17 @@ export function GrossSalesCards({
       contentContainerStyle={styles.row}
     >
       {cards.map((c) => (
-        <View key={c.label} style={styles.card}>
+        <View
+          key={c.label}
+          style={[styles.card, { backgroundColor: c.iconBg }]}
+        >
           <View style={styles.cardTop}>
             <Text style={styles.cardLabel} numberOfLines={1}>
               {c.label}
             </Text>
-            <Feather name={c.icon} size={14} color={c.iconColor} />
+            <View style={styles.iconBadge}>
+              <Feather name={c.icon} size={13} color={c.iconColor} />
+            </View>
           </View>
           <Text style={styles.cardValue} numberOfLines={1}>
             {c.value}
@@ -113,10 +126,10 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: 16, gap: 10, paddingVertical: 4 },
   card: {
     width: 155,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.card,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e2e2ef",
+    borderColor: Colors.borderLight,
     padding: 12,
     gap: 4,
   },
@@ -125,9 +138,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  iconBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.card,
+  },
   cardLabel: {
     fontSize: 11,
-    color: "#8888a0",
+    color: Colors.foregroundMuted,
     fontWeight: "500",
     flex: 1,
     marginRight: 4,

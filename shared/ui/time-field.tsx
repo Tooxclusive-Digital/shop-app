@@ -1,44 +1,11 @@
-import { useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  Text,
-  View,
-  FlatList,
-  StyleSheet,
-} from "react-native";
+import { useState } from "react";
+import { Platform, Pressable, Text, StyleSheet } from "react-native";
+import { SheetModal } from "./sheet-modal";
+import DateTimePicker, {
+  DateTimePickerAndroid,
+} from "@react-native-community/datetimepicker";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { SheetModal } from "./sheet-modal";
-
-/**
- * Picks a time as "HH:mm", the only format the booking endpoints accept.
- *
- * A plain TextInput can't do this on a phone: `keyboardType="numeric"`
- * has no colon key on iOS, so a merchant literally cannot type "09:30"
- * and the backend rejects whatever they manage instead. Admin gets this
- * free from `<input type="time">`; React Native has no equivalent, so
- * the value is chosen from a list and never typed.
- *
- * Fixed 15-minute steps rather than a free wheel — opening hours land on
- * quarter-hours in practice, and a short list is faster to scan than
- * 1,440 rows.
- */
-const STEP_MINUTES = 15;
-
-function buildTimes() {
-  const times: string[] = [];
-  for (let m = 0; m < 24 * 60; m += STEP_MINUTES) {
-    const h = Math.floor(m / 60);
-    const min = m % 60;
-    times.push(
-      `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`,
-    );
-  }
-  return times;
-}
-
-const TIMES = buildTimes();
-const ROW_HEIGHT = 48;
 
 /** 24-hour "HH:mm" shown in the viewer's own convention, so a merchant
  * who thinks in am/pm isn't forced to translate. */
@@ -53,6 +20,38 @@ function formatTime(value: string) {
   });
 }
 
+/** "HH:mm" -> a Date today at that time, which is what the picker takes.
+ * An unset field opens at 09:00 rather than the current time: these are
+ * opening hours, and "now" is rarely the answer. */
+function toDate(value: string) {
+  const [h, m] = (value || "09:00").split(":").map(Number);
+  const d = new Date();
+  d.setHours(Number.isNaN(h) ? 9 : h, Number.isNaN(m) ? 0 : m, 0, 0);
+  return d;
+}
+
+/** Back to the only format the booking endpoints accept. */
+function toHHmm(date: Date) {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(
+    date.getMinutes(),
+  ).padStart(2, "0")}`;
+}
+
+/**
+ * Picks a time as "HH:mm", the only format the booking endpoints accept.
+ *
+ * A plain TextInput can't do this on a phone: `keyboardType="numeric"`
+ * has no colon key on iOS, so a merchant literally cannot type "09:30".
+ * Admin gets this free from `<input type="time">`; the OS picker is the
+ * native equivalent, and it handles am/pm/24h by locale without us
+ * maintaining a list.
+ *
+ * The two platforms need different calls, which is what this wrapper
+ * hides: Android's component form is unreliable for time, so it uses the
+ * imperative DateTimePickerAndroid.open() that puts up its own dialog,
+ * while iOS has no dialog of its own and is wrapped in a sheet here so
+ * it does not render into the surrounding layout.
+ */
 export function TimeField({
   value,
   onChange,
@@ -67,88 +66,80 @@ export function TimeField({
   disabled?: boolean;
   accessibilityLabel?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const listRef = useRef<FlatList<string>>(null);
+  const [iosOpen, setIosOpen] = useState(false);
 
-  // Where to open the list. An unset field starts at 09:00 rather than
-  // midnight, which is the far end of a 96-row list from any working hour.
-  const initialIndex = useMemo(() => {
-    const target = value || "09:00";
-    const exact = TIMES.indexOf(target);
-    if (exact >= 0) return exact;
-    // A stored time off the 15-minute grid (set before this field existed,
-    // or by admin) still opens near itself rather than at the top.
-    const [h, m] = target.split(":").map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) return 36;
-    return Math.min(
-      TIMES.length - 1,
-      Math.round((h * 60 + m) / STEP_MINUTES),
-    );
-  }, [value]);
+  const dateValue = toDate(value);
 
-  const handleSelect = (time: string) => {
-    onChange(time);
-    setOpen(false);
+  const openAndroid = () => {
+    DateTimePickerAndroid.open({
+      value: dateValue,
+      mode: "time",
+      is24Hour: true,
+      display: "clock",
+      onChange: (event, picked) => {
+        // 'dismissed' arrives with no date when the user backs out —
+        // keeping the current value rather than treating cancel as a pick.
+        if (event.type !== "set" || !picked) return;
+        onChange(toHHmm(picked));
+      },
+    });
   };
 
   return (
     <>
       <Pressable
         style={[styles.field, disabled && styles.fieldDisabled]}
-        onPress={() => !disabled && setOpen(true)}
         disabled={disabled}
-        accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
+        accessibilityRole="button"
+        onPress={() =>
+          Platform.OS === "android" ? openAndroid() : setIosOpen(true)
+        }
       >
         <Text style={value ? styles.valueText : styles.placeholderText}>
           {value ? formatTime(value) : placeholder}
         </Text>
-        <Feather name="clock" size={15} color={Colors.placeholder} />
+        <Feather name="clock" size={16} color={Colors.placeholder} />
       </Pressable>
 
-      <SheetModal
-        visible={open}
-        onClose={() => setOpen(false)}
-        padded={false}
-        sheetStyle={{ maxHeight: "70%" }}
-      >
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{placeholder}</Text>
-          <Pressable onPress={() => setOpen(false)} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
-        </View>
+      {/* iOS has no dialog of its own, and rendering the spinner inline
+          puts it in the layout flow — in a list of rows (weekly hours has
+          seven) that shoves the row's own fields apart and drops a picker
+          between them. A sheet keeps the row intact, and matches how
+          Android already behaves: its own dialog covers the screen.
 
-        <FlatList
-          ref={listRef}
-          data={TIMES}
-          keyExtractor={(t) => t}
-          initialScrollIndex={initialIndex}
-          getItemLayout={(_, index) => ({
-            length: ROW_HEIGHT,
-            offset: ROW_HEIGHT * index,
-            index,
-          })}
-          renderItem={({ item }) => {
-            const selected = item === value;
-            return (
-              <Pressable
-                style={[styles.row, selected && styles.rowSelected]}
-                onPress={() => handleSelect(item)}
-              >
-                <Text
-                  style={[styles.rowText, selected && styles.rowTextSelected]}
-                >
-                  {formatTime(item)}
-                </Text>
-                {selected && (
-                  <Feather name="check" size={18} color={Colors.primary} />
-                )}
-              </Pressable>
-            );
-          }}
-        />
-      </SheetModal>
+          Done rather than live-commit-and-close: the spinner fires
+          onChange for every value it passes through while scrolling, so
+          closing on the first one would dismiss the sheet the moment the
+          merchant started spinning. */}
+      {Platform.OS === "ios" && (
+        <SheetModal visible={iosOpen} onClose={() => setIosOpen(false)}>
+          {/* textColor and themeVariant are set explicitly because the
+              iOS picker follows the SYSTEM appearance, not the
+              app's, and this app is light-only (Colors has no dark
+              variants and nothing reads useColorScheme). On a phone set
+              to dark mode the picker drew dark-on-dark inside this white
+              sheet and read as an empty grey block. style's height is
+              needed too — the spinner collapses without one. */}
+          <DateTimePicker
+            value={dateValue}
+            mode="time"
+            display="spinner"
+            themeVariant="light"
+            textColor={Colors.foreground}
+            style={styles.iosPicker}
+            onChange={(_event, picked) => {
+              if (picked) onChange(toHHmm(picked));
+            }}
+          />
+          <Pressable
+            style={styles.doneBtn}
+            onPress={() => setIosOpen(false)}
+          >
+            <Text style={styles.doneText}>Done</Text>
+          </Pressable>
+        </SheetModal>
+      )}
     </>
   );
 }
@@ -158,37 +149,23 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 6,
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 40,
-    backgroundColor: Colors.muted,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: Colors.card,
   },
   fieldDisabled: { opacity: 0.5 },
-  valueText: { fontSize: 14, color: Colors.foreground },
-  placeholderText: { fontSize: 14, color: Colors.placeholder },
-
-  sheetHeader: {
-    flexDirection: "row",
+  iosPicker: { height: 200, alignSelf: "stretch" },
+  doneBtn: {
+    backgroundColor: Colors.primary,
+    borderRadius: 10,
+    paddingVertical: 14,
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
+    marginTop: 8,
   },
-  sheetTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
-
-  row: {
-    height: ROW_HEIGHT,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-  },
-  rowSelected: { backgroundColor: Colors.primaryLight },
-  rowText: { fontSize: 15, color: Colors.foreground },
-  rowTextSelected: { fontWeight: "600", color: Colors.primary },
+  doneText: { color: "#fff", fontSize: 15, fontWeight: "600" },
+  valueText: { fontSize: 15, color: Colors.foreground },
+  placeholderText: { fontSize: 15, color: Colors.placeholder },
 });
