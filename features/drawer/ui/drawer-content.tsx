@@ -21,6 +21,7 @@ import {
 } from "@/features/subscriptions/hooks/use-plan-feature";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
+import { useNavContext } from "@/features/more/hooks/use-nav-context";
 import {
   buildSections,
   filterSections,
@@ -61,15 +62,37 @@ export function DrawerContent(props: DrawerContentComponentProps) {
 
   const { hasAccess: hasBookings } = usePlanFeature("bookings");
   const { bookingsEnabled } = useBookingsEnabled();
-  const showCustomers = hasBookings && bookingsEnabled;
+  // Same condition the tab bar uses to swap Products out for Customers.
+  const showProducts = hasBookings && bookingsEnabled;
 
-  // Only affects two section titles — see buildSections.
+  // Feeds filterSections' plan gate, and buildSections' possessive
+  // wording — see possessive() in more-sections.ts.
   const { data: subscription } = useMySubscription();
   const isEnterprise = isEnterprisePlan(subscription?.plan?.name);
 
+  // Same call and same reasoning admin's sidebar uses (see
+  // use-nav-context.ts): plugins and per-company capabilities that
+  // decide what this list should hide, in one request rather than
+  // several. Undefined fields (still loading) mean "show it for now" —
+  // both buildSections and filterSections default that way so nothing
+  // flickers away and back as this resolves.
+  const { data: navContext } = useNavContext();
+  const pluginsOffCount = navContext
+    ? Object.values(navContext.plugins).filter((on) => on === false).length
+    : undefined;
+
   const sections = filterSections(
-    buildSections(pendingDispatches.length, showCustomers, isEnterprise),
+    buildSections(
+      pendingDispatches.length,
+      showProducts,
+      navContext?.capabilities.hasMultipleLocations,
+      isEnterprise,
+      navContext?.capabilities.hasProducts,
+      pluginsOffCount,
+    ),
     permissions,
+    subscription?.plan?.name,
+    navContext?.plugins,
   );
 
   const [openSlug, setOpenSlug] = useState<string | null>(null);

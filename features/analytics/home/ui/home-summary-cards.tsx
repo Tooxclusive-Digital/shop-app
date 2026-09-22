@@ -23,17 +23,22 @@ function Stat({
   value: string;
   iconName: string;
   iconColor: string;
+  /** Tints the CARD, not the icon tile — see admin's statCardBg/
+   * statCardIconTile split. A tinted tile sitting on the card's own
+   * plain white body was the only thing carrying colour before; now the
+   * wash lives on the card and the tile stays plain white, matching the
+   * admin dashboard's stat cards (analytics-overview-cards.tsx). */
   iconBg: string;
   deltaPct: number | null;
   isEmpty?: boolean;
 }) {
   return (
-    <Card style={styles.stat}>
+    <Card style={[styles.stat, { backgroundColor: iconBg }]}>
       <View style={styles.statHeader}>
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
+        <View style={styles.iconBadge}>
           <Feather name={iconName as any} size={12} color={iconColor} />
         </View>
       </View>
@@ -158,6 +163,10 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
+    // Plain white, not tinted — the card body now carries the tint (see
+    // Stat's iconBg comment above), so a second tinted layer here would
+    // muddy the icon rather than frame it, same fix as admin's cards.
+    backgroundColor: Colors.card,
   },
   value: {
     fontSize: 17,

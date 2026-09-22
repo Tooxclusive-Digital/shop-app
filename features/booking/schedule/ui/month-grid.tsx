@@ -22,11 +22,13 @@ import type {
 } from "@/features/booking/resources/types/resource.type";
 
 const WEEKDAY_LABELS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
-// One chip, not two: a chip is now two lines tall, and cells are already
-// compressed to fit a month into one screen. Two of them plus a "+N more"
-// line overflowed the cell — one legible booking and an honest count of
-// the rest beats two truncated ones.
-const MAX_CHIPS_PER_DAY = 1;
+// Two chips: a day with two bookings is common enough that hiding the
+// second behind "+1 more" wasted the counter on something the cell has
+// room to show. A chip is two lines tall (time above, first name below),
+// so two of them plus the "+N more" line is what DAY_CELL_HEIGHT is
+// sized for — raising this again means raising that too, or the last
+// line clips.
+const MAX_CHIPS_PER_DAY = 2;
 
 // Cells sit flush against each other (shared grid lines via each cell's
 // own border, not a gap) so the month reads as one connected grid rather
@@ -43,10 +45,12 @@ export function monthCellSize(containerWidth: number) {
 // FlatList has nothing to estimate variable-height items from before
 // they've been measured.
 const WEEKDAY_ROW_HEIGHT = 11 + 8 * 2 + 12; // fontSize + paddingVertical (top+bottom) + marginBottom
-const DAY_CELL_HEIGHT = 68; // matches styles.dayCell.minHeight — the one
-// place height could vary is chip overflow, but chips are capped at
-// MAX_CHIPS_PER_DAY + a "+N more" line, so 68px comfortably fits the
-// worst case already (confirmed against the actual rendered cell).
+const DAY_CELL_HEIGHT = 68; // matches styles.dayCell.minHeight, the floor
+// used when a cellHeight isn't passed. The paged calendar always passes
+// one — (viewport - chrome) / weekCount, so a month fills its page — and
+// that works out well above this on any phone, which is the room the two
+// chips plus "+N more" actually live in. This constant only has to keep
+// getItemLayout's estimate consistent with the unpaged fallback.
 const GRID_TOP_PADDING = 8; // styles.gridRows has no vertical padding of
 // its own; the row-to-row gap below already accounts for CELL_GAP.
 
@@ -354,13 +358,26 @@ const styles = StyleSheet.create({
   dayNumber: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   dayNumberPast: { color: Colors.placeholder },
   dayNumberToday: { color: "#fff" },
-  chipStack: { marginTop: 3, gap: 2 },
+  chipStack: { marginTop: 3, gap: 3 },
   chip: {
     borderRadius: 5,
     paddingHorizontal: 3,
-    paddingVertical: 2,
+    paddingVertical: 3,
   },
   chipTime: { fontSize: 10, fontWeight: "600", opacity: 0.75 },
   chipText: { fontSize: 10.5, fontWeight: "600" },
-  moreText: { fontSize: 9, color: Colors.foregroundMuted, paddingLeft: 2 },
+  // Sits below two stacked chips rather than one now, so it is ruled off
+  // from them: without the line the count reads as a third chip's text
+  // rather than a summary of what is hidden. The rule is inset to the
+  // chips' own edges so it reads as belonging to the stack, not as
+  // another grid line cutting the cell in half.
+  moreText: {
+    fontSize: 9,
+    color: Colors.foregroundMuted,
+    paddingLeft: 2,
+    marginTop: 3,
+    paddingTop: 3,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.border,
+  },
 });

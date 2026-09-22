@@ -6,7 +6,14 @@ export type SubscriptionStatus =
   | "cancelled"
   | "expired";
 
-export type BillingCycle = "monthly" | "annual";
+/** Mirrors backend's billing_cycle enum (enum.schema.ts) — all four, not
+ * just the two the plan toggle used to offer: a merchant on quarterly or
+ * semiannual was typed as something they are not. */
+export type BillingCycle =
+  | "monthly"
+  | "quarterly"
+  | "semiannual"
+  | "annual";
 
 export type TopupStatus = "pending" | "paid" | "failed" | "refunded";
 

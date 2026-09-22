@@ -9,17 +9,26 @@ type Props = {
   onClose: () => void;
 };
 
+// No Services row: this sheet only opens from the calendar, which is
+// bookings-only, so everyone who can reach it already has Services as a
+// tab (see (tabs)/_layout.tsx's BOOKINGS_TAB_CONFIG). Listing it here
+// sent them somewhere they had a permanent shortcut to. The
+// (screens)/bookings/services route still exists for merchants without
+// the tab — they just never see this sheet.
+//
+// No Settings row either: Require Booking Approval and Google Calendar
+// (the only two things that used to live behind it) moved onto the
+// Plugins screen, which is top-level in the drawer now — nothing
+// booking-specific is left to scope a "Settings" row to here.
 const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string }[] = [
-  { label: "Services", icon: "briefcase", route: "/(screens)/bookings/services" },
   { label: "Categories", icon: "folder", route: "/(screens)/bookings/categories" },
   { label: "Add-ons", icon: "plus-circle", route: "/(screens)/bookings/addons" },
   { label: "Staff", icon: "users", route: "/(screens)/bookings/staff" },
-  { label: "Settings", icon: "settings", route: "/(screens)/bookings/integrations" },
 ];
 
-// Entry point to the booking CRUD screens — the tab bar only has room for
-// the calendar itself (see (tabs)/_layout.tsx), so setup/management lives
-// one tap away behind this gear menu instead of its own tab.
+// Entry point to the booking setup screens — the tab bar carries the
+// day-to-day ones (calendar, services), so the things you configure once
+// live one tap away behind this gear menu instead of taking tab slots.
 export function ManageBookingSheet({ open, onClose }: Props) {
   return (
     <SheetModal visible={open} onClose={onClose}>
