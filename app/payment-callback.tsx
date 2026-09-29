@@ -7,9 +7,8 @@ import { Colors } from "@/shared/constants/colors";
  * Landing point for the `payment-callback` deep link.
  *
  * Every hosted checkout / OAuth flow in the app redirects here —
- * use-paystack-checkout.ts, use-stripe-connect.ts and
- * use-google-calendar-connection.ts all build their redirect URL from this
- * path. Until this route existed the deep link resolved to nothing, so a
+ * use-stripe-connect.ts and use-google-calendar-connection.ts both build
+ * their redirect URL from this path. Until this route existed the deep link resolved to nothing, so a
  * returning merchant could land on a blank "unmatched route" screen.
  *
  * In the normal case nobody sees this: openAuthSessionAsync intercepts the
@@ -20,11 +19,10 @@ import { Colors } from "@/shared/constants/colors";
  * the honest thing to do is send the merchant somewhere real rather than
  * leave them on a dead screen.
  *
- * It deliberately does NOT verify the payment: the reference isn't in scope
- * here, the initiating screen already verifies once its sheet closes, and
- * the backend's charge.success webhook settles the subscription server-side
- * regardless. Billing reads fresh state on mount, so redirecting there shows
- * the real outcome.
+ * It deliberately does NOT verify anything: the reference isn't in scope
+ * here, the initiating screen resolves its own flow once its sheet closes,
+ * and the backend settles server-side regardless. Billing reads fresh state
+ * on mount, so redirecting there shows the real outcome.
  */
 export default function PaymentCallbackRoute() {
   useEffect(() => {

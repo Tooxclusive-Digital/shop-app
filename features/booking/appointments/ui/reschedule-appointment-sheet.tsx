@@ -1,14 +1,12 @@
 import { View, Text, Pressable, ScrollView, StyleSheet } from "react-native";
 import { useMemo, useState } from "react";
+import { format } from "date-fns";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
-import { Toggle } from "@/shared/ui/toggle";
 import { SheetModal } from "@/shared/ui/sheet-modal";
-import {
-  useAppointmentAvailability,
-  useRescheduleAppointment,
-} from "../hooks/use-appointments";
+import { TimeField } from "@/shared/ui/time-field";
+import { useRescheduleAppointment } from "../hooks/use-appointments";
 import type { Appointment } from "../types/appointment.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
@@ -18,10 +16,9 @@ type Props = {
   appointment: Appointment;
 };
 
-// No native date-picker dependency in this app (only date-fns for
-// formatting) — a scrollable row of the next N days is the established
-// dependency-free pattern here, same spirit as admin's <input type="date">
-// but without adding a new package for one screen.
+// A scrollable row of the next N days rather than a date picker: the
+// choice is always "soon", and a strip of tappable days is faster than
+// opening a calendar to move something three days out.
 const DAYS_AHEAD = 21;
 
 function buildDayOptions() {
@@ -31,18 +28,32 @@ function buildDayOptions() {
   for (let i = 0; i < DAYS_AHEAD; i++) {
     const d = new Date(today);
     d.setDate(d.getDate() + i);
-    days.push({ iso: d.toISOString().slice(0, 10), date: d });
+    // format(), not toISOString(): d is local midnight, and toISOString()
+    // converts to UTC first, so anywhere east of UTC reads back as the
+    // previous day — in Lagos (UTC+1) tapping the 26th asked the backend
+    // for the 25th, and the appointment moved to the wrong day.
+    days.push({ iso: format(d, "yyyy-MM-dd"), date: d });
   }
   return days;
 }
 
 /**
  * Move an appointment to a new time — mirrors admin's
- * reschedule-appointment-sheet.tsx. Slots come from the same availability
- * the booking flow uses, so working hours, closures and buffers are
- * honoured rather than re-implemented. The force override exists because
- * merchants do squeeze people in — without it they'd cancel and rebook,
- * losing the deposit trail.
+ * reschedule-appointment-sheet.tsx.
+ *
+ * Picks day + clock time directly, with no availability-slot grid in
+ * between. There used to be one: it showed only in-hours slots, with a
+ * toggle to reveal a free-form time for the (common) case of squeezing
+ * someone in outside hours. In practice a merchant rescheduling already
+ * knows the time they want — showing them a grid first and making them
+ * discover the toggle to override it was a detour to the same
+ * destination, not a safer path: the backend's overlap constraint is
+ * what actually prevents double-booking, and it applies regardless of
+ * how the time was chosen. So this always sends force: true — see
+ * appointments.service.ts's reschedule() for why that is safe: without
+ * it, the backend rejects anything not exactly matching a generated
+ * slot boundary, which a free-typed time frequently would not, even
+ * when it is genuinely inside working hours.
  */
 export function RescheduleAppointmentSheet({
   open,
@@ -50,46 +61,53 @@ export function RescheduleAppointmentSheet({
   appointment,
 }: Props) {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<{
-    startAt: string;
-    resourceId: string;
-  } | null>(null);
-  const [force, setForce] = useState(false);
+  // "HH:mm", seeded from the appointment's existing time so the picker
+  // opens on something meaningful rather than "now", which is rarely the
+  // time a merchant wants and reads as a stray default.
+  const [customTime, setCustomTime] = useState(() =>
+    format(new Date(appointment.startAt), "HH:mm"),
+  );
   const [error, setError] = useState<string | null>(null);
 
   const dayOptions = useMemo(() => buildDayOptions(), []);
-
-  const { slots, isLoading: slotsLoading } = useAppointmentAvailability({
-    serviceId: appointment.serviceId,
-    date: selectedDate,
-  });
 
   const reschedule = useRescheduleAppointment(appointment.id);
 
   const handleOpen = () => {
     setSelectedDate(null);
-    setSelectedSlot(null);
-    setForce(false);
+    setCustomTime(format(new Date(appointment.startAt), "HH:mm"));
     setError(null);
   };
 
   const handleSubmit = async () => {
-    if (!selectedSlot) {
-      setError("Pick a new date and time");
+    if (!selectedDate) {
+      setError("Pick a day");
       return;
     }
+    const [y, m, d] = selectedDate.split("-").map(Number);
+    // Local, not UTC — the picker's hours and minutes are what the
+    // merchant read off the clock, and the backend takes a full ISO
+    // instant, so the offset has to be this device's own.
+    const startAt = new Date(
+      y,
+      m - 1,
+      d,
+      Number(customTime.slice(0, 2)),
+      Number(customTime.slice(3, 5)),
+      0,
+      0,
+    );
     setError(null);
     try {
       await reschedule.mutateAsync({
-        startAt: selectedSlot.startAt,
-        resourceId: selectedSlot.resourceId || undefined,
-        force,
+        startAt: startAt.toISOString(),
+        resourceId: appointment.resourceId || undefined,
+        force: true,
       });
       onClose();
     } catch (e: any) {
       setError(
-        getApiErrorMessage(e) ??
-          "Could not reschedule — please try again.",
+        getApiErrorMessage(e) ?? "Could not reschedule — please try again.",
       );
     }
   };
@@ -138,12 +156,7 @@ export function RescheduleAppointmentSheet({
               <Pressable
                 key={iso}
                 style={[styles.dayChip, active && styles.dayChipActive]}
-                onPress={() => {
-                  setSelectedDate(iso);
-                  // The chosen slot belongs to the old date, so it
-                  // cannot survive a date change.
-                  setSelectedSlot(null);
-                }}
+                onPress={() => setSelectedDate(iso)}
               >
                 <Text
                   style={[styles.dayChipDow, active && styles.dayChipTextActive]}
@@ -160,58 +173,13 @@ export function RescheduleAppointmentSheet({
           })}
         </ScrollView>
 
-        {selectedDate && (
-          <>
-            <Text style={styles.label}>New time</Text>
-            {slotsLoading ? (
-              <Text style={styles.helperText}>Loading times…</Text>
-            ) : slots.length === 0 ? (
-              <Text style={styles.helperText}>
-                No times available on this date.
-              </Text>
-            ) : (
-              <View style={styles.slotGrid}>
-                {slots.map((slot) => {
-                  const key = `${slot.startAt}|${slot.resourceId}`;
-                  const active =
-                    selectedSlot &&
-                    selectedSlot.startAt === slot.startAt &&
-                    selectedSlot.resourceId === slot.resourceId;
-                  return (
-                    <Pressable
-                      key={key}
-                      style={[styles.slotChip, active && styles.slotChipActive]}
-                      onPress={() =>
-                        setSelectedSlot({
-                          startAt: slot.startAt,
-                          resourceId: slot.resourceId,
-                        })
-                      }
-                    >
-                      <Text
-                        style={[
-                          styles.slotChipText,
-                          active && styles.slotChipTextActive,
-                        ]}
-                      >
-                        {new Date(slot.startAt).toLocaleTimeString(undefined, {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-          </>
-        )}
-
-        <View style={styles.forceRow}>
-          <Toggle value={force} onValueChange={setForce} />
-          <Text style={styles.forceLabel}>
-            Allow a time outside usual availability
-          </Text>
+        <View style={styles.customTimeWrap}>
+          <Text style={styles.label}>New time</Text>
+          <TimeField
+            value={customTime}
+            onChange={setCustomTime}
+            accessibilityLabel="New appointment time"
+          />
         </View>
 
         <Text style={styles.footNote}>
@@ -252,7 +220,6 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
-  helperText: { fontSize: 13, color: Colors.foregroundMuted },
   dayRow: { gap: 8, paddingVertical: 2 },
   dayChip: {
     width: 52,
@@ -267,20 +234,7 @@ const styles = StyleSheet.create({
   dayChipDow: { fontSize: 11, color: Colors.foregroundMuted },
   dayChipNum: { fontSize: 15, fontWeight: "700", color: Colors.foreground, marginTop: 2 },
   dayChipTextActive: { color: "#fff" },
-  slotGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  slotChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.muted,
-  },
-  slotChipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  slotChipText: { fontSize: 13, fontWeight: "600", color: Colors.foreground },
-  slotChipTextActive: { color: "#fff" },
-  forceRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 4 },
-  forceLabel: { flex: 1, fontSize: 13, color: Colors.foregroundMuted },
+  customTimeWrap: { marginTop: 4, gap: 8 },
   footNote: { fontSize: 12, color: Colors.placeholder, lineHeight: 17 },
   errorBox: {
     backgroundColor: Colors.errorLight,

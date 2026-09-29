@@ -3,30 +3,86 @@ import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
+import { usePlanFeature } from "@/features/subscriptions/hooks/use-plan-feature";
+import { useNavContext } from "@/features/more/hooks/use-nav-context";
+import type { PlanFeatureKey } from "@/features/subscriptions/config/plan-features.map";
+import type { PluginKey } from "@/features/more/types/plugin.type";
 
 type Props = {
   open: boolean;
   onClose: () => void;
 };
 
-const ITEMS: { label: string; icon: keyof typeof Feather.glyphMap; route: string }[] = [
+type Item = {
+  label: string;
+  icon: keyof typeof Feather.glyphMap;
+  route: string;
+  /** Not on the company's plan → not shown. One rule for "why isn't
+   * this here" — a plan gate reads the same as a plugin that's off. */
+  planFeature?: PlanFeatureKey;
+  /** The merchant's own on/off switch — same hide-outright rule. */
+  pluginKey?: PluginKey;
+};
+
+const ITEMS: Item[] = [
   { label: "Quotes", icon: "book-open", route: "/(screens)/quotes" },
-  { label: "Invoices", icon: "file-text", route: "/(screens)/invoices" },
+  {
+    label: "Invoices",
+    icon: "file-text",
+    route: "/(screens)/invoices",
+    planFeature: "invoicing",
+    pluginKey: "invoicing",
+  },
   { label: "Payments Received", icon: "credit-card", route: "/(screens)/payments" },
-  { label: "Abandoned Carts", icon: "shopping-cart", route: "/(screens)/abandoned-carts" },
-  { label: "Settings", icon: "settings", route: "/(screens)/sales-settings" },
+  {
+    label: "Abandoned Carts",
+    icon: "shopping-cart",
+    route: "/(screens)/abandoned-carts",
+    planFeature: "abandonedCarts",
+    pluginKey: "abandoned_carts",
+  },
 ];
 
 // Entry point to sales-adjacent screens — mirrors ManageBookingSheet /
 // ManageProductsSheet. Quotes/Invoices/Payments/Abandoned Carts used to
 // live scattered inside "More → Finance"; pulled into a hub scoped to the
 // Orders tab instead, one tap away via the gear icon.
+//
+// No Settings row: its one setting (Enable invoicing) is really the
+// same flag as the Plugins screen's "invoicing" card (settingKey:
+// billing.invoicing_enabled on the backend) — one toggle, not two UIs
+// for it. The Plugins screen is top-level in the drawer now.
 export function ManageSalesSheet({ open, onClose }: Props) {
+  // usePlanFeature reads useMySubscription internally, which is a
+  // react-query hook — both calls here share one cached request.
+  const invoicing = usePlanFeature("invoicing");
+  const abandonedCarts = usePlanFeature("abandonedCarts");
+  const planLoading = invoicing.isLoading;
+  const planAccess: Partial<Record<PlanFeatureKey, boolean>> = {
+    invoicing: invoicing.hasAccess,
+    abandonedCarts: abandonedCarts.hasAccess,
+  };
+
+  const { data: navContext } = useNavContext();
+  const plugins = navContext?.plugins;
+
+  const visible = ITEMS.filter((item) => {
+    // Neither gate hides anything while its own request is still in
+    // flight — see ManageProductsSheet for the same rule.
+    if (item.planFeature && !planLoading && !planAccess[item.planFeature]) {
+      return false;
+    }
+    if (item.pluginKey && plugins && plugins[item.pluginKey] === false) {
+      return false;
+    }
+    return true;
+  });
+
   return (
     <SheetModal visible={open} onClose={onClose}>
       <Text style={styles.title}>Manage sales</Text>
       <View style={styles.list}>
-        {ITEMS.map((item) => (
+        {visible.map((item) => (
           <Pressable
             key={item.route}
             style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}

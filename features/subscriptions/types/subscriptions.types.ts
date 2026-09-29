@@ -6,7 +6,14 @@ export type SubscriptionStatus =
   | "cancelled"
   | "expired";
 
-export type BillingCycle = "monthly" | "annual";
+/** Mirrors backend's billing_cycle enum (enum.schema.ts) — all four, not
+ * just the two the plan toggle used to offer: a merchant on quarterly or
+ * semiannual was typed as something they are not. */
+export type BillingCycle =
+  | "monthly"
+  | "quarterly"
+  | "semiannual"
+  | "annual";
 
 export type TopupStatus = "pending" | "paid" | "failed" | "refunded";
 
@@ -37,6 +44,15 @@ export type SubscriptionPlan = {
   appleQuarterlyProductId: string | null;
   appleSemiannualProductId: string | null;
   appleAnnualProductId: string | null;
+  // Google issues one shared product ID per tier — the base plan ID is
+  // what actually identifies the billing cycle (unlike Apple, which has
+  // a distinct product ID per cycle). See backend's
+  // SubscriptionPlansService.getByGoogleProductId for the same split.
+  googleProductId: string | null;
+  googleMonthlyBasePlanId: string | null;
+  googleQuarterlyBasePlanId: string | null;
+  googleSemiannualBasePlanId: string | null;
+  googleAnnualBasePlanId: string | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: string;

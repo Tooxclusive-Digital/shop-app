@@ -7,8 +7,16 @@ import { differenceInDays } from "date-fns";
 import type { CompanySubscription } from "../types/subscriptions.types";
 import { isEnterprisePlan } from "../config/plan-features.map";
 import { EnterpriseBankDetailsSheet } from "./enterprise-bank-details-sheet";
-import { priceForCycle, appleProductIdForCycle } from "../config/billing-cycle";
+import {
+  priceForCycle,
+  appleProductIdForCycle,
+  googleBasePlanIdForCycle,
+} from "../config/billing-cycle";
 import { useAppleDisplayPrices } from "../hooks/use-apple-display-prices";
+import {
+  useGoogleDisplayPrices,
+  googleDisplayPriceKey,
+} from "../hooks/use-google-display-prices";
 
 function getStatusColor(status: string) {
   switch (status) {
@@ -63,9 +71,18 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
   const applePriceId =
     Platform.OS === "ios" ? appleProductIdForCycle(plan, billingCycle) : null;
   const appleDisplayPrices = useAppleDisplayPrices(applePriceId ? [plan] : []);
-  const appleDisplayPrice = applePriceId
+  const googleBasePlanId =
+    Platform.OS === "android" ? googleBasePlanIdForCycle(plan, billingCycle) : null;
+  const googleDisplayPrices = useGoogleDisplayPrices(
+    googleBasePlanId ? [plan] : [],
+  );
+  const storeDisplayPrice = applePriceId
     ? appleDisplayPrices[applePriceId]
-    : undefined;
+    : googleBasePlanId && plan.googleProductId
+      ? googleDisplayPrices[
+          googleDisplayPriceKey(plan.googleProductId, googleBasePlanId)
+        ]
+      : undefined;
 
   return (
     <View style={styles.planCard}>
@@ -88,8 +105,8 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
       </View>
 
       <View style={styles.planPriceRow}>
-        {appleDisplayPrice ? (
-          <Text style={styles.planPrice}>{appleDisplayPrice}</Text>
+        {storeDisplayPrice ? (
+          <Text style={styles.planPrice}>{storeDisplayPrice}</Text>
         ) : (
           <Text style={styles.planPrice}>
             ₦{totalForCycle.toLocaleString()}

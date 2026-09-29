@@ -40,6 +40,10 @@ export type StoreThemeStatus = {
   themeId: string | null;
   isDefaultTheme: boolean;
   isLive: boolean;
+  /** Whether there's a saved draft worth previewing — no publish yet,
+   * or the draft was saved more recently than the last publish. Backs
+   * the "Preview draft" button's gate, same as admin's. */
+  hasDraftChanges?: boolean;
 };
 
 export type ThemeGalleryItem = {
