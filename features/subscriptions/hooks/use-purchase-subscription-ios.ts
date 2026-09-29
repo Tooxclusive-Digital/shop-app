@@ -1,19 +1,18 @@
 // features/subscriptions/hooks/use-purchase-subscription-ios.ts
 import { useCallback, useState } from "react";
+import { Platform } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIAP, getAvailablePurchases, type Purchase } from "expo-iap";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 /**
- * iOS's purchase flow is the inverse of Android/Paystack's: StoreKit
- * charges the user client-side first, then this hook tells the backend
- * "here's the signed transaction, activate it" — one collapsed step, no
- * separate initiate/redirect/poll like use-paystack-checkout.ts. Kept as
- * its own hook rather than unified with use-initiate-subscription-mobile /
- * use-verify-subscription-mobile — those stay Android-only, untouched;
- * the flows are too structurally different to share without obscuring
- * both. See APPLE_IAP_PLAN.md Phase 4.
+ * StoreKit charges the user client-side first, then this hook tells the
+ * backend "here's the signed transaction, activate it" — one collapsed
+ * step. This is the app's only in-app purchase path: Android has no
+ * purchase flow at all (Play Billing is not implemented, and the former
+ * Paystack checkout was removed), so plan changes there happen on the
+ * web. See APPLE_IAP_PLAN.md Phase 4.
  */
 type Options = {
   /**
@@ -49,6 +48,16 @@ export function usePurchaseSubscriptionIOS(options: Options = {}) {
 
   const { requestPurchase, finishTransaction } = useIAP({
     onPurchaseSuccess: async (purchase: Purchase) => {
+      // useIAP's purchase-updated listener is a single global event
+      // stream, not scoped per hook instance — both this hook and
+      // usePurchaseSubscriptionAndroid mount on every screen that
+      // imports them regardless of platform, so without this guard a
+      // real Android purchase fires onPurchaseSuccess here too and this
+      // hook wrongly posts it to the Apple confirm endpoint (its
+      // purchaseToken field is populated on both platforms in expo-iap's
+      // unified Purchase type, so there's nothing else to gate on).
+      if (Platform.OS !== "ios") return;
+
       const jws = purchase.purchaseToken;
       if (!jws) {
         setIsPurchasing(false);

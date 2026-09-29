@@ -9,23 +9,39 @@ import { useListDispatches } from "@/features/inventory/dispatches/hooks/use-dis
 import { buildSections, filterSections } from "../data/more-sections";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
+import { useNavContext } from "../hooks/use-nav-context";
 import { MoreSectionCard } from "./more-section-card";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
+// Unreached today — nothing in the app navigates to /(screens)/more/
+// [section] (the drawer opens every section inline via AccordionSection
+// instead, see drawer-content.tsx). Kept in sync with buildSections'
+// real signature anyway rather than left to bit-rot quietly, since a
+// stale positional argument here would still typecheck (a boolean
+// landing in the wrong slot) without ever failing a build.
 export function MoreSectionScreen({ slug }: { slug: string }) {
   const contentWidth = useContentWidth();
   const { permissions } = useAuthPermissions();
   const { data: pendingDispatches = [] } = useListDispatches("pending");
-
-  // Same flag the drawer passes: this screen renders section.title in its
-  // header, so without it the drawer would say "Storefront" and the
-  // screen it opens would say "My Website".
   const { data: subscription } = useMySubscription();
   const isEnterprise = isEnterprisePlan(subscription?.plan?.name);
+  const { data: navContext } = useNavContext();
+  const pluginsOffCount = navContext
+    ? Object.values(navContext.plugins).filter((on) => on === false).length
+    : undefined;
 
   const sections = filterSections(
-    buildSections(pendingDispatches.length, false, isEnterprise),
+    buildSections(
+      pendingDispatches.length,
+      false,
+      navContext?.capabilities.hasMultipleLocations,
+      isEnterprise,
+      navContext?.capabilities.hasProducts,
+      pluginsOffCount,
+    ),
     permissions,
+    subscription?.plan?.name,
+    navContext?.plugins,
   );
   const section = sections.find((s) => s.slug === slug);
 

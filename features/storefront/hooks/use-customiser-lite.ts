@@ -64,6 +64,13 @@ export function useSaveStorefrontDraft(storeId: string | null) {
       qc.invalidateQueries({
         queryKey: ["storefront", "customiser-lite", storeId],
       });
+      // Also invalidates useStoreThemeStatus's ["storefront-config",
+      // "theme-status", ...] key (prefix match) — its hasDraftChanges
+      // flag drives the Preview draft / Save draft swap in the actions
+      // bar, and without this a save leaves it stale, so the button
+      // could keep offering "Save draft" on a screen that has nothing
+      // left unsaved.
+      qc.invalidateQueries({ queryKey: ["storefront-config"] });
     },
   });
 }
@@ -82,6 +89,12 @@ export function usePublishStorefront(storeId: string | null) {
       qc.invalidateQueries({
         queryKey: ["storefront", "customiser-lite", storeId],
       });
+      // Same reasoning as useSaveStorefrontDraft above, and it matters
+      // more here: without it, hasDraftChanges stays true after a
+      // publish and the actions bar keeps offering "Preview draft" for
+      // a draft that's now identical to the live site — a stale button
+      // offering to preview nothing new.
+      qc.invalidateQueries({ queryKey: ["storefront-config"] });
       // The onboarding checklist's "online_store_customization" task is
       // keyed off publish state — invalidate here (not in
       // useSaveStorefrontDraft above) so the checklist updates as soon as

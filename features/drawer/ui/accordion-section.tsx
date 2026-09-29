@@ -28,6 +28,67 @@ export function AccordionSection({
   const groups = section.groups ?? [{ title: section.title, items: section.items }];
   const showGroupTitles = groups.length > 1;
 
+  // A route-backed section (Products) is a direct link, not an
+  // accordion — it has nothing to expand into. section.route existed on
+  // the type but was never actually read here, which meant a
+  // single-destination section always opened to an empty list instead
+  // of navigating. Locked mirrors AccordionItem's own guard, so a
+  // plan-gated route-backed section shows its lock rather than silently
+  // navigating into a screen that would 403.
+  if (section.route) {
+    // accent (Plugins today) gets the app's primary colour instead of
+    // the neutral row every other section shares, and a tinted tile
+    // behind its icon instead of a bare one — enough to make it read
+    // as "notice me" rather than one more row in the list.
+    const accented = !!section.accent && !section.locked;
+    return (
+      <Pressable
+        style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+        onPress={() => {
+          if (section.locked) return;
+          router.push(section.route as any);
+        }}
+      >
+        <View style={[styles.iconWrap, accented && styles.iconWrapAccent]}>
+          <Feather
+            name={section.icon as any}
+            size={18}
+            color={
+              section.locked
+                ? Colors.placeholder
+                : accented
+                  ? Colors.primary
+                  : Colors.foreground
+            }
+          />
+        </View>
+        <Text
+          style={[
+            styles.label,
+            section.locked && styles.itemLabelMuted,
+            accented && styles.labelAccent,
+          ]}
+        >
+          {title ?? section.title}
+        </Text>
+        {/* Plugins' "N off" count — informational, not urgent the way
+            Dispatches' pending count is, so it borrows the row's own
+            accent colour rather than the red "needs action" badge
+            elsewhere in the app. */}
+        {!section.locked && !!section.badge && (
+          <View style={styles.sectionBadge}>
+            <Text style={styles.sectionBadgeText}>
+              {section.badge > 99 ? "99+" : section.badge}
+            </Text>
+          </View>
+        )}
+        {section.locked && (
+          <Feather name="lock" size={13} color={Colors.placeholder} />
+        )}
+      </Pressable>
+    );
+  }
+
   return (
     <View>
       <Pressable
@@ -124,7 +185,31 @@ const styles = StyleSheet.create({
   },
   rowPressed: { backgroundColor: Colors.muted },
   iconWrap: { width: 22, alignItems: "center" },
+  // A tinted tile, not just a recoloured icon — the same "tile behind
+  // the icon" language used for stat cards elsewhere in the app, so
+  // Plugins reads as a distinct kind of row rather than the neutral
+  // ones around it just borrowing a colour.
+  iconWrapAccent: {
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 8,
+    paddingVertical: 4,
+  },
   label: { flex: 1, fontSize: 15, fontWeight: "500", color: Colors.foreground },
+  labelAccent: { color: Colors.primary, fontWeight: "600" },
+  sectionBadge: {
+    minWidth: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: Colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  sectionBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: Colors.primary,
+  },
   groupStack: { paddingBottom: 4, gap: 4 },
   groupTitle: {
     fontSize: 11,

@@ -22,6 +22,7 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { NavItemsEditor } from "./nav-items-editor";
+import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import {
@@ -33,6 +34,7 @@ import {
 import {
   usePublishedStorefrontOverride,
   useStoreThemeStatus,
+  useDraftPreviewToken,
 } from "../hooks/use-storefront";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
@@ -70,6 +72,14 @@ type FormState = {
   seoTitle: string;
   seoDescription: string;
   ogImageUrl: string;
+  // Product page — mirrors admin's ProductPageEditor. context
+  // (CART vs QUOTE) is deliberately not exposed here either, same
+  // reasoning as admin: QUOTE replaces add-to-cart with a quote
+  // request, so it stays a per-theme setting rather than something a
+  // merchant can flip and silently stop their own store taking orders.
+  pdpGalleryVariant: "V1" | "V2" | "V3";
+  pdpShowInfoSections: boolean;
+  pdpRecommendationsVariant: "STACKED" | "TABBED";
 };
 
 const get = (obj: unknown, path: string[]): unknown =>
@@ -82,6 +92,15 @@ const get = (obj: unknown, path: string[]): unknown =>
   );
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/** Reads an enum-like value, falling back when it isn't one of the
+ * known options — a stale/hand-edited config value shouldn't crash the
+ * form or silently render an unselected picker. */
+function oneOf<T extends string>(v: unknown, options: readonly T[], fallback: T): T {
+  return typeof v === "string" && (options as readonly string[]).includes(v)
+    ? (v as T)
+    : fallback;
+}
 
 /**
  * footer.social is stored as a {platform, href} array (matching the
@@ -100,15 +119,23 @@ function socialHref(root: unknown, platform: string): string {
   return hit ? str((hit as Record<string, unknown>).href) : "";
 }
 
+type DiagramKind =
+  | "rail"
+  | "grid"
+  | "stacked"
+  | "tabs"
+  | "galleryThumbsLeft"
+  | "galleryThumbsRight"
+  | "gallerySingle";
+
 /**
  * Tiny schematic previews so non-technical merchants pick layouts by
- * picture, not by words like "rail" or "stacked".
+ * picture, not by words like "rail" or "stacked". The three gallery
+ * kinds mirror admin's LayoutChoiceCards exactly (same shapes, same
+ * left/right mirroring) — a merchant switching between web and mobile
+ * shouldn't have to learn a second picture for the same choice.
  */
-function ChoiceDiagram({
-  kind,
-}: {
-  kind: "rail" | "grid" | "stacked" | "tabs";
-}) {
+function ChoiceDiagram({ kind }: { kind: DiagramKind }) {
   switch (kind) {
     case "rail":
       return (
@@ -145,6 +172,34 @@ function ChoiceDiagram({
           <View style={[dg.bar, { height: 16 }]} />
         </View>
       );
+    // The gallery diagrams show where the thumbnail strip sits (or
+    // whether there is one at all) rather than naming it, same as
+    // admin's own comment on this — a merchant reads a picture faster
+    // than "thumbnails left".
+    case "galleryThumbsLeft":
+      return (
+        <View style={dg.galleryRow}>
+          <View style={dg.thumbStack}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={dg.thumbDot} />
+            ))}
+          </View>
+          <View style={dg.galleryMain} />
+        </View>
+      );
+    case "galleryThumbsRight":
+      return (
+        <View style={dg.galleryRow}>
+          <View style={dg.galleryMain} />
+          <View style={dg.thumbStack}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={dg.thumbDot} />
+            ))}
+          </View>
+        </View>
+      );
+    case "gallerySingle":
+      return <View style={dg.gallerySingle} />;
   }
 }
 
@@ -156,7 +211,7 @@ function ChoiceCards<T extends string>({
   options: {
     value: T;
     label: string;
-    diagram: "rail" | "grid" | "stacked" | "tabs";
+    diagram: DiagramKind;
   }[];
   value: T;
   onChange: (v: T) => void;
@@ -228,6 +283,11 @@ const dg = StyleSheet.create({
     backgroundColor: Colors.border,
   },
   pillActive: { backgroundColor: Colors.placeholder },
+  galleryRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+  thumbStack: { gap: 3 },
+  thumbDot: { width: 8, height: 8, borderRadius: 2, backgroundColor: Colors.border },
+  galleryMain: { width: 36, height: 36, borderRadius: 4, backgroundColor: Colors.border },
+  gallerySingle: { width: 56, height: 36, borderRadius: 4, backgroundColor: Colors.border },
 });
 
 function hslToHex(h: number, s: number, l: number): string {
@@ -340,13 +400,23 @@ type HomeSection = {
   [key: string]: unknown;
 };
 
+type LiteTab = "homepage" | "product" | "footer";
+
+const LITE_TABS: SegmentedTab<LiteTab>[] = [
+  { label: "Homepage", value: "homepage" },
+  { label: "Product page", value: "product" },
+  { label: "Footer", value: "footer" },
+];
+
 function CustomiserLiteInner() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const { data, isLoading } = useStorefrontDraft(activeStoreId);
+  const siteDomain = str(get(data?.resolved, ["meta", "primaryDomain"]));
   const save = useSaveStorefrontDraft(activeStoreId);
   const publish = usePublishStorefront(activeStoreId);
   const upload = useUploadStorefrontImage();
+  const previewToken = useDraftPreviewToken();
   const { data: publishedOverride } = usePublishedStorefrontOverride();
   const { data: themeStatus } = useStoreThemeStatus();
 
@@ -355,6 +425,12 @@ function CustomiserLiteInner() {
   const [sections, setSections] = useState<HomeSection[] | null>(null);
   const [expandedSection, setExpandedSection] = useState<number | null>(null);
   const [dirty, setDirty] = useState(false);
+  // Splits what used to be one long scroll — Brand/Announcement/Hero/
+  // Homepage sections/Menu all configure the homepage and site nav,
+  // Footer/Social/Contact/SEO are all things that live in or feed the
+  // footer. Both tabs save through the same handleSave/buildSections,
+  // so switching tabs never loses an edit on the other one.
+  const [tab, setTab] = useState<LiteTab>("homepage");
 
   // Prefill from the resolved draft config once it arrives.
   useEffect(() => {
@@ -430,6 +506,19 @@ function CustomiserLiteInner() {
       seoTitle: str(get(r, ["seo", "title"])),
       seoDescription: str(get(r, ["seo", "description"])),
       ogImageUrl: str(get(r, ["seo", "ogImage", "url"])),
+      pdpGalleryVariant: oneOf(
+        get(r, ["ui", "product", "galleryVariant"]),
+        ["V1", "V2", "V3"] as const,
+        "V1",
+      ),
+      pdpShowInfoSections:
+        get(r, ["ui", "product", "productDetails", "showInfoSections"]) ===
+        true,
+      pdpRecommendationsVariant: oneOf(
+        get(r, ["ui", "product", "recommendations", "variant"]),
+        ["STACKED", "TABBED"] as const,
+        "STACKED",
+      ),
     });
     const resolvedSections = get(r, ["pages", "home", "sections"]);
     // Category sections always sit first — normalise on load so the
@@ -628,6 +717,18 @@ function CustomiserLiteInner() {
           contact: form.menuContact,
           blog: form.menuBlog,
         },
+        product: {
+          ...(o.ui?.product ?? {}),
+          galleryVariant: form.pdpGalleryVariant,
+          productDetails: {
+            ...(o.ui?.product?.productDetails ?? {}),
+            showInfoSections: form.pdpShowInfoSections,
+          },
+          recommendations: {
+            ...(o.ui?.product?.recommendations ?? {}),
+            variant: form.pdpRecommendationsVariant,
+          },
+        },
       },
       ...(form.logoUrl || form.brandColor
         ? {
@@ -778,6 +879,22 @@ function CustomiserLiteInner() {
     );
   };
 
+  // Same contract as admin's handlePreviewDraft: mint a short-lived
+  // token, append it to the live domain, open it. The preview token is
+  // what makes an unpublished draft renderable at all — the live URL on
+  // its own only ever shows what's actually published.
+  const handlePreviewDraft = async () => {
+    if (!siteDomain) return;
+    try {
+      const { token } = await previewToken.mutateAsync();
+      await Linking.openURL(
+        `https://${siteDomain}?preview_token=${encodeURIComponent(token)}`,
+      );
+    } catch (e) {
+      Alert.alert("Couldn't open preview", getApiErrorMessage(e));
+    }
+  };
+
   const busy = save.isPending || publish.isPending;
 
   const categorySwitcher = (
@@ -813,7 +930,6 @@ function CustomiserLiteInner() {
       />
     </View>
   );
-  const siteDomain = str(get(data?.resolved, ["meta", "primaryDomain"]));
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -855,44 +971,38 @@ function CustomiserLiteInner() {
             >
               {/* Status */}
               <View style={styles.statusCard}>
-                <View style={styles.statusLeft}>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      {
-                        backgroundColor: themeStatus?.isLive
-                          ? Colors.success
-                          : Colors.warning,
-                      },
-                    ]}
-                  />
-                  <View>
+                <View style={styles.statusTopRow}>
+                  <View style={styles.statusLeft}>
+                    <View
+                      style={[
+                        styles.statusDot,
+                        {
+                          backgroundColor: themeStatus?.isLive
+                            ? Colors.success
+                            : Colors.warning,
+                        },
+                      ]}
+                    />
                     <Text style={styles.statusTitle}>
                       {themeStatus?.isLive ? "Live" : "Not Published"}
                     </Text>
-                    <Text style={styles.statusDesc}>
-                      Last updated{" "}
-                      {publishedOverride?.updatedAt
-                        ? new Date(
-                            publishedOverride.updatedAt,
-                          ).toLocaleDateString()
-                        : "—"}
-                      {" · "}Last published{" "}
-                      {publishedOverride?.publishedAt
-                        ? new Date(
-                            publishedOverride.publishedAt,
-                          ).toLocaleDateString()
-                        : "Never"}
-                    </Text>
+                    {publishedOverride?.status === "draft" && (
+                      <View style={styles.draftBadge}>
+                        <Text style={styles.draftBadgeText}>
+                          Draft pending
+                        </Text>
+                      </View>
+                    )}
                   </View>
                 </View>
-                {publishedOverride?.status === "draft" && (
-                  <View style={styles.draftBadge}>
-                    <Text style={styles.draftBadgeText}>Draft pending</Text>
-                  </View>
-                )}
               </View>
 
+              <View style={styles.tabsWrapper}>
+                <SegmentedTabs tabs={LITE_TABS} value={tab} onChange={setTab} />
+              </View>
+
+              {tab === "homepage" && (
+                <>
               {/* Brand */}
               <Text style={styles.sectionLabel}>Brand</Text>
               <View style={styles.card}>
@@ -1317,7 +1427,94 @@ function CustomiserLiteInner() {
                   onChange={(next) => set({ navItems: next })}
                 />
               </View>
+                </>
+              )}
 
+              {tab === "product" && (
+                <>
+              {/* Product gallery */}
+              <Text style={styles.sectionLabel}>Product gallery</Text>
+              <View style={styles.card}>
+                <Text style={styles.hint}>
+                  How a product&apos;s photos are laid out.
+                </Text>
+                <View style={{ height: 10 }} />
+                <ChoiceCards
+                  options={[
+                    {
+                      value: "V1" as const,
+                      label: "Thumbs left",
+                      diagram: "galleryThumbsLeft",
+                    },
+                    {
+                      value: "V2" as const,
+                      label: "Thumbs right",
+                      diagram: "galleryThumbsRight",
+                    },
+                    {
+                      value: "V3" as const,
+                      label: "Single image",
+                      diagram: "gallerySingle",
+                    },
+                  ]}
+                  value={form.pdpGalleryVariant}
+                  onChange={(v) => set({ pdpGalleryVariant: v })}
+                />
+              </View>
+
+              {/* Product description */}
+              <Text style={styles.sectionLabel}>Product description</Text>
+              <View style={styles.card}>
+                <View style={styles.switchRow}>
+                  <Text style={styles.fieldLabel}>
+                    Show details beside the price
+                  </Text>
+                  <Toggle
+                    value={form.pdpShowInfoSections}
+                    onValueChange={(v) => set({ pdpShowInfoSections: v })}
+                  />
+                </View>
+                {/* Says what the OTHER state does, since a switch only
+                    labels the state it's in — the two are exclusive, the
+                    description can't appear in both places at once. */}
+                <Text style={styles.hint}>
+                  {form.pdpShowInfoSections
+                    ? "Details sit next to the price as expandable sections, and only reviews show below the gallery."
+                    : "Details and reviews share tabs below the gallery."}
+                </Text>
+              </View>
+
+              {/* Related & recently viewed */}
+              <Text style={styles.sectionLabel}>Related & recently viewed</Text>
+              <View style={styles.card}>
+                <Text style={styles.hint}>
+                  Shown at the bottom of a product page.
+                </Text>
+                <View style={{ height: 10 }} />
+                <ChoiceCards
+                  options={[
+                    {
+                      value: "STACKED" as const,
+                      label: "Own sections",
+                      diagram: "stacked",
+                    },
+                    {
+                      value: "TABBED" as const,
+                      label: "One with tabs",
+                      diagram: "tabs",
+                    },
+                  ]}
+                  value={form.pdpRecommendationsVariant}
+                  onChange={(v) => set({ pdpRecommendationsVariant: v })}
+                />
+              </View>
+
+              <View style={{ height: 20 }} />
+                </>
+              )}
+
+              {tab === "footer" && (
+                <>
               {/* Footer */}
               <Text style={styles.sectionLabel}>Footer</Text>
               <View style={styles.card}>
@@ -1510,6 +1707,8 @@ function CustomiserLiteInner() {
                   </Pressable>
                 </View>
               </View>
+                </>
+              )}
 
               <View style={{ height: 20 }} />
             </KeyboardAwareScrollView>
@@ -1589,21 +1788,50 @@ function CustomiserLiteInner() {
 
             {/* Actions */}
             <View style={styles.footerBar}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.saveBtn,
-                  (!dirty || busy) && styles.btnDisabled,
-                  pressed && { opacity: 0.85 },
-                ]}
-                onPress={handleSave}
-                disabled={!dirty || busy}
-              >
-                {save.isPending ? (
-                  <ActivityIndicator size="small" color={Colors.primary} />
-                ) : (
-                  <Text style={styles.saveBtnText}>Save draft</Text>
-                )}
-              </Pressable>
+              {/* Nothing unsaved, but a draft exists: there's nothing
+                  for Save draft to do right now (it's already saved),
+                  so the same slot offers Preview draft instead — the
+                  thing actually worth doing with a saved-but-unpublished
+                  draft. The moment an edit makes it dirty again, Save
+                  draft comes back, since previewing a draft that's
+                  about to change under it isn't useful. */}
+              {!dirty && themeStatus?.hasDraftChanges ? (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.saveBtn,
+                    styles.saveBtnRow,
+                    previewToken.isPending && styles.btnDisabled,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                  onPress={handlePreviewDraft}
+                  disabled={previewToken.isPending}
+                >
+                  {previewToken.isPending ? (
+                    <ActivityIndicator size="small" color={Colors.primary} />
+                  ) : (
+                    <>
+                      <Feather name="eye" size={15} color={Colors.primary} />
+                      <Text style={styles.saveBtnText}>Preview draft</Text>
+                    </>
+                  )}
+                </Pressable>
+              ) : (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.saveBtn,
+                    (!dirty || busy) && styles.btnDisabled,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                  onPress={handleSave}
+                  disabled={!dirty || busy}
+                >
+                  {save.isPending ? (
+                    <ActivityIndicator size="small" color={Colors.primary} />
+                  ) : (
+                    <Text style={styles.saveBtnText}>Save draft</Text>
+                  )}
+                </Pressable>
+              )}
               <Pressable
                 style={({ pressed }) => [
                   styles.publishBtn,
@@ -1657,21 +1885,19 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   loading: { paddingVertical: 48, alignItems: "center" },
   content: { paddingHorizontal: 16, paddingBottom: 16 },
+  tabsWrapper: { paddingTop: 12, paddingBottom: 4 },
   statusCard: {
     backgroundColor: Colors.card,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
     padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     marginTop: 4,
   },
-  statusLeft: { flexDirection: "row", alignItems: "center", gap: 12 },
+  statusTopRow: { flexDirection: "row", alignItems: "center" },
+  statusLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   statusTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  statusDesc: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   draftBadge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -1875,6 +2101,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   saveBtnText: { fontSize: 15, fontWeight: "600", color: Colors.primary },
+  saveBtnRow: { flexDirection: "row", gap: 8 },
   publishBtn: {
     flex: 1,
     height: 48,

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
+import type { FulfillmentStats } from "@/features/analytics/extended/types/extended-analytics.type";
 
 function useEnabled() {
   const { session } = useAuthStore();
@@ -122,23 +123,12 @@ export function useHomeAnalytics(params: HomeAnalyticsParams) {
           newRevenue: number;
           returningRevenue: number;
         }[],
-        fulfillment: extended?.fulfillment as {
-          avgFulfillmentHours: {
-            current: number;
-            previous: number;
-            changePct: number | null;
-          };
-          onTimeRate: {
-            current: number;
-            previous: number;
-            changePct: number | null;
-          };
-          totalFulfilled: {
-            current: number;
-            previous: number;
-            changePct: number | null;
-          };
-        },
+        // Was a hand-typed inline shape missing `change` (Delta has
+        // current/previous/change/changePct) — a real mismatch, invisible
+        // until a consumer actually typed against the shared Delta/
+        // FulfillmentStats types (see FulfillmentCards). Using the shared
+        // type directly instead of a second, drifted copy of it.
+        fulfillment: extended?.fulfillment as FulfillmentStats,
       };
     },
   });

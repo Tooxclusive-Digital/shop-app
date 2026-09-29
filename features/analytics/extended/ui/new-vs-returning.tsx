@@ -5,6 +5,7 @@ import {
   StyleSheet,
   useWindowDimensions,
 } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { Colors } from "@/shared/constants/colors";
@@ -14,6 +15,15 @@ const BAR_HEIGHT = 180;
 const COLORS = {
   new: Colors.primary,
   returning: Colors.info,
+};
+
+// Light backgrounds for the two series above, one per COLORS entry —
+// same role as Colors.primaryMuted/infoLight elsewhere, kept local
+// since these two specific tints (matched exactly to the bar colours
+// above) aren't reused past this screen.
+const TINTS = {
+  new: Colors.primaryMuted,
+  returning: Colors.infoLight,
 };
 
 export function NewVsReturning({
@@ -53,26 +63,40 @@ export function NewVsReturning({
   const totalRevNew = data.reduce((s, r) => s + r.newRevenue, 0);
   const totalRevReturning = data.reduce((s, r) => s + r.returningRevenue, 0);
 
+  // Icon + tinted-card pattern, matching every other stat card in
+  // Analytics (see MetricCard in sales-cards.tsx). New/returning share
+  // their colour with the bar chart directly below — "New Customers"
+  // and "New Revenue" are the same series, not two different metrics,
+  // so tying them to one colour (rather than the four separate hues
+  // admin's version uses) ties the cards to the legend underneath them.
   const summaryCards = [
     {
       label: "New Customers",
       value: new Intl.NumberFormat().format(totalNew),
+      icon: "user-plus" as const,
       color: COLORS.new,
+      tint: TINTS.new,
     },
     {
       label: "Returning",
       value: new Intl.NumberFormat().format(totalReturning),
+      icon: "users" as const,
       color: COLORS.returning,
+      tint: TINTS.returning,
     },
     {
       label: "New Revenue",
       value: fromMinor(totalRevNew),
+      icon: "dollar-sign" as const,
       color: COLORS.new,
+      tint: TINTS.new,
     },
     {
       label: "Returning Revenue",
       value: fromMinor(totalRevReturning),
+      icon: "dollar-sign" as const,
       color: COLORS.returning,
+      tint: TINTS.returning,
     },
   ];
 
@@ -89,10 +113,21 @@ export function NewVsReturning({
       {/* Summary cards */}
       <View style={styles.grid}>
         {summaryCards.map((c) => (
-          <View key={c.label} style={styles.summaryCard}>
-            <View style={[styles.summaryDot, { backgroundColor: c.color }]} />
-            <Text style={styles.summaryLabel}>{c.label}</Text>
-            <Text style={styles.summaryValue}>{c.value}</Text>
+          <View
+            key={c.label}
+            style={[styles.summaryCard, { backgroundColor: c.tint }]}
+          >
+            <View style={styles.summaryTop}>
+              <Text style={styles.summaryLabel} numberOfLines={1}>
+                {c.label}
+              </Text>
+              <View style={styles.iconBadge}>
+                <Feather name={c.icon} size={12} color={c.color} />
+              </View>
+            </View>
+            <Text style={styles.summaryValue} numberOfLines={1}>
+              {c.value}
+            </Text>
           </View>
         ))}
       </View>
@@ -197,27 +232,38 @@ const styles = StyleSheet.create({
   summaryCard: {
     flex: 1,
     minWidth: "45%",
-    backgroundColor: "#fff",
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#e2e2ef",
+    borderColor: Colors.borderLight,
     padding: 12,
-    gap: 4,
+    gap: 6,
   },
-  summaryDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  summaryTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 6,
+  },
+  iconBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    // Plain white, not tinted — the card body carries the tint (see
+    // summaryCards' comment above).
+    backgroundColor: Colors.card,
   },
   summaryLabel: {
     fontSize: 11,
-    color: "#8888a0",
+    color: Colors.foregroundMuted,
     fontWeight: "500",
+    flex: 1,
   },
   summaryValue: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1a1a2e",
+    color: Colors.foreground,
   },
   chartCard: {
     marginHorizontal: 12,
