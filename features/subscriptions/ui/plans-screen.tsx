@@ -24,7 +24,12 @@ import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useBillingSummary } from "../hooks/use-billing-summary";
 import { usePlans } from "../hooks/use-plans";
 import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
+import { usePurchaseSubscriptionAndroid } from "../hooks/use-purchase-subscription-android";
 import { useAppleDisplayPrices } from "../hooks/use-apple-display-prices";
+import {
+  useGoogleDisplayPrices,
+  googleDisplayPriceKey,
+} from "../hooks/use-google-display-prices";
 import {
   BILLING_CYCLE_ORDER,
   BILLING_CYCLES,
@@ -32,6 +37,7 @@ import {
   priceForCycle,
   savingsPercent,
   appleProductIdForCycle,
+  googleBasePlanIdForCycle,
   type MobileBillingCycle,
 } from "../config/billing-cycle";
 import type { SubscriptionPlan } from "../types/subscriptions.types";
@@ -74,6 +80,7 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
   const { data: billing } = useBillingSummary();
   const { data: plans = [], isLoading } = usePlans();
   const appleDisplayPrices = useAppleDisplayPrices(plans);
+  const googleDisplayPrices = useGoogleDisplayPrices(plans);
   const {
     purchase: purchaseIOS,
     restore: restoreIOS,
@@ -84,6 +91,19 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
     // call site (expo-iap invokes onPurchaseSuccess internally), so this
     // is the only way to tell the user their payment needs following up
     // instead of a silent uncaught-promise-rejection failure.
+    onConfirmError: (e: any) => {
+      Alert.alert(
+        "Payment received, activation pending",
+        getApiErrorMessage(e) ??
+          "Your payment went through, but we couldn't activate your plan yet. Try Restore Purchases, or contact support if this persists.",
+      );
+    },
+  });
+  const {
+    purchase: purchaseAndroid,
+    restore: restoreAndroid,
+    isRestoring: restoringAndroid,
+  } = usePurchaseSubscriptionAndroid({
     onConfirmError: (e: any) => {
       Alert.alert(
         "Payment received, activation pending",
@@ -105,8 +125,11 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
   // nothing to reconcile; a loud UI for the common no-op case would be
   // more surprising than helpful.
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
-    restoreIOS().catch(() => {});
+    if (Platform.OS === "ios") {
+      restoreIOS().catch(() => {});
+    } else if (Platform.OS === "android") {
+      restoreAndroid().catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -170,58 +193,76 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
     }
   };
 
-  const handleGetPlan = async () => {
+  // Runs the actual Play Billing purchase — mirrors
+  // purchaseSelectedPlanIOS's split from handleGetPlan for the same
+  // reason: the downgrade confirmation below needs to gate it without
+  // duplicating the requestPurchase() call itself.
+  const purchaseSelectedPlanAndroid = async () => {
     if (!selectedPlan) return;
 
-    // iOS must go through StoreKit — Guideline 3.1.1 requires digital
-    // subscriptions be sold via Apple's own in-app purchase, not an
-    // external checkout. Android has no in-app path at all (see below).
-    if (Platform.OS === "ios") {
-      // Tapping a lower tier than the current plan isn't blocked (a
-      // merchant may genuinely want to downgrade), but StoreKit charges
-      // immediately on confirm with no in-app "are you sure" step of its
-      // own — so this is the only chance to catch an accidental tap
-      // before money moves. visiblePlans is already ordered Starter ->
-      // Growth -> Pro (see the "tier above" default logic above), so a
-      // lower array index than the current plan's is a downgrade.
-      const selectedIndex = visiblePlans.findIndex((p) => p.id === selectedPlan.id);
-      const isDowngrade =
-        currentPlanIndex >= 0 && selectedIndex >= 0 && selectedIndex < currentPlanIndex;
-
-      if (isDowngrade) {
-        Alert.alert(
-          "Switch to a lower plan?",
-          `You're currently on ${currentPlanName}. Switching to ${selectedPlan.name} may remove features and lower quotas you're using today.`,
-          [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Continue",
-              style: "destructive",
-              onPress: () => {
-                purchaseSelectedPlanIOS();
-              },
-            },
-          ],
-        );
-        return;
-      }
-
-      await purchaseSelectedPlanIOS();
+    const googleProductId = selectedPlan.googleProductId;
+    const basePlanId = googleBasePlanIdForCycle(selectedPlan, billingCycle);
+    if (!googleProductId || !basePlanId) {
+      Alert.alert(
+        "Not available",
+        `${selectedPlan.name} (${BILLING_CYCLES[billingCycle].label}) isn't set up for Play Store purchase yet.`,
+      );
       return;
     }
 
-    // Android has no in-app purchase path. Play policy requires digital
-    // subscriptions be sold through Play Billing, which is not implemented
-    // yet, and linking out to our own checkout needs an eligibility-gated
-    // programme we are not enrolled in — so the honest thing is to say
-    // where plans can be changed rather than open a checkout we would have
-    // to refund. No URL or button: an in-app link is the part the policy
-    // restricts, while naming the web account is not.
-    Alert.alert(
-      "Manage your plan on the web",
-      "Plan changes aren't available in the Android app yet. Sign in to your SalesCenta account on a computer to upgrade or change your plan.",
-      [{ text: "OK" }],
-    );
+    setUpgrading(true);
+    try {
+      await purchaseAndroid(googleProductId, basePlanId);
+      Alert.alert("Success", `You're now on ${selectedPlan.name}!`);
+    } catch (e: any) {
+      // Same reasoning as iOS: a cancelled purchase sheet surfaces
+      // through onPurchaseError, not this catch — anything landing here
+      // is a genuine failure to start.
+      Alert.alert("Error", e?.message ?? "Could not start purchase — please try again.");
+    } finally {
+      setUpgrading(false);
+    }
+  };
+
+  const handleGetPlan = async () => {
+    if (!selectedPlan) return;
+
+    // Both platforms must go through their store's in-app purchase —
+    // iOS via Guideline 3.1.1, Android via Play's equivalent policy for
+    // digital subscriptions. Tapping a lower tier than the current plan
+    // isn't blocked (a merchant may genuinely want to downgrade), but
+    // both stores charge immediately on confirm with no in-app "are you
+    // sure" step of their own — so this is the only chance to catch an
+    // accidental tap before money moves. visiblePlans is already ordered
+    // Starter -> Growth -> Pro (see the "tier above" default logic
+    // above), so a lower array index than the current plan's is a
+    // downgrade.
+    const selectedIndex = visiblePlans.findIndex((p) => p.id === selectedPlan.id);
+    const isDowngrade =
+      currentPlanIndex >= 0 && selectedIndex >= 0 && selectedIndex < currentPlanIndex;
+
+    const runPurchase =
+      Platform.OS === "ios" ? purchaseSelectedPlanIOS : purchaseSelectedPlanAndroid;
+
+    if (isDowngrade) {
+      Alert.alert(
+        "Switch to a lower plan?",
+        `You're currently on ${currentPlanName}. Switching to ${selectedPlan.name} may remove features and lower quotas you're using today.`,
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Continue",
+            style: "destructive",
+            onPress: () => {
+              runPurchase();
+            },
+          },
+        ],
+      );
+      return;
+    }
+
+    await runPurchase();
   };
   // Embedded mode (e.g. TrialEndedScreen/SubscriptionLapsedScreen) renders
   // inside the caller's own ScrollView — nesting a scrollable inside a
@@ -240,12 +281,15 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
 
   const handleRestore = async () => {
     try {
-      const restored = await restoreIOS();
+      const restored =
+        Platform.OS === "ios" ? await restoreIOS() : await restoreAndroid();
       Alert.alert(
         restored ? "Restored" : "Nothing to restore",
         restored
           ? "Your purchase has been restored."
-          : "No previous purchase was found for this Apple ID.",
+          : Platform.OS === "ios"
+            ? "No previous purchase was found for this Apple ID."
+            : "No previous purchase was found for this Google account.",
       );
     } catch (e: any) {
       Alert.alert("Error", e?.message ?? "Could not restore purchases — please try again.");
@@ -317,6 +361,7 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
             isPopular={selectedPlan.name === POPULAR_PLAN}
             isCurrent={isCurrentSelected}
             appleDisplayPrices={appleDisplayPrices}
+            googleDisplayPrices={googleDisplayPrices}
           />
 
           {gains.length > 0 && nextPlan && selectedPlan.id === nextPlan.id && (
@@ -352,18 +397,17 @@ export function PlansScreenInner({ embedded = false }: { embedded?: boolean } = 
 
           {/* App Review checks for this explicitly on any app selling
               auto-renewable subscriptions via StoreKit — must be visible,
-              not buried in Settings. */}
-          {Platform.OS === "ios" && (
-            <Pressable
-              style={styles.restoreLink}
-              disabled={restoringIOS}
-              onPress={handleRestore}
-            >
-              <Text style={styles.restoreLinkText}>
-                {restoringIOS ? "Restoring…" : "Restore Purchases"}
-              </Text>
-            </Pressable>
-          )}
+              not buried in Settings. Shown on Android too, both as a
+              genuine recovery path and for parity. */}
+          <Pressable
+            style={styles.restoreLink}
+            disabled={restoringIOS || restoringAndroid}
+            onPress={handleRestore}
+          >
+            <Text style={styles.restoreLinkText}>
+              {restoringIOS || restoringAndroid ? "Restoring…" : "Restore Purchases"}
+            </Text>
+          </Pressable>
 
           {/* Apple requires Privacy Policy + Terms of Use be visible on
               any screen that sells auto-renewable subscriptions — same
@@ -442,30 +486,38 @@ function PlanCard({
   isPopular,
   isCurrent,
   appleDisplayPrices,
+  googleDisplayPrices,
 }: {
   plan: SubscriptionPlan;
   billingCycle: MobileBillingCycle;
   isPopular: boolean;
   isCurrent: boolean;
   appleDisplayPrices?: Record<string, string>;
+  googleDisplayPrices?: Record<string, string>;
 }) {
   const monthlyRate = effectiveMonthlyRate(plan, billingCycle);
   const totalForCycle = priceForCycle(plan, billingCycle);
   const saving = savingsPercent(plan, billingCycle);
   const isMultiMonth = BILLING_CYCLES[billingCycle].months > 1;
 
-  // On iOS the actual charge always goes through Apple's own localized
-  // StoreKit price, not the backend's NGN number — showing NGN there is
-  // flatly wrong for any buyer outside Nigeria. Apple's displayPrice is
-  // a pre-formatted total-for-the-cycle string (e.g. "$9.99"), so unlike
+  // On both stores the actual charge goes through their own localized
+  // price, not the backend's NGN number — showing NGN there is flatly
+  // wrong for any buyer outside Nigeria. Both displayPrice values are
+  // pre-formatted total-for-the-cycle strings (e.g. "$9.99"), so unlike
   // the NGN path we can't also derive an effective-monthly-rate or
-  // savings % from it — those sub-figures are dropped on iOS rather than
-  // computed from a string, to avoid showing a number that isn't real.
+  // savings % from them — those sub-figures are dropped when a store
+  // price is showing, to avoid computing a number that isn't real.
   const applePriceId =
     Platform.OS === "ios" ? appleProductIdForCycle(plan, billingCycle) : null;
-  const appleDisplayPrice = applePriceId
+  const googleBasePlanId =
+    Platform.OS === "android" ? googleBasePlanIdForCycle(plan, billingCycle) : null;
+  const storeDisplayPrice = applePriceId
     ? appleDisplayPrices?.[applePriceId]
-    : undefined;
+    : googleBasePlanId && plan.googleProductId
+      ? googleDisplayPrices?.[
+          googleDisplayPriceKey(plan.googleProductId, googleBasePlanId)
+        ]
+      : undefined;
 
   return (
     <View
@@ -492,9 +544,9 @@ function PlanCard({
       )}
 
       <View style={styles.priceRow}>
-        {appleDisplayPrice ? (
+        {storeDisplayPrice ? (
           <>
-            <Text style={styles.price}>{appleDisplayPrice}</Text>
+            <Text style={styles.price}>{storeDisplayPrice}</Text>
             <Text style={styles.priceSuffix}>
               /{isMultiMonth ? BILLING_CYCLES[billingCycle].label.toLowerCase() : "month"}
             </Text>
@@ -513,7 +565,7 @@ function PlanCard({
           </>
         )}
       </View>
-      {isMultiMonth && !appleDisplayPrice && (
+      {isMultiMonth && !storeDisplayPrice && (
         <Text style={styles.monthlyRateText}>
           ₦{monthlyRate.toLocaleString()}/month
           {saving > 0 && <Text style={styles.savingText}> · Save {saving}%</Text>}

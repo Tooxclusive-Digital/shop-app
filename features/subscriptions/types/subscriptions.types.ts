@@ -44,6 +44,15 @@ export type SubscriptionPlan = {
   appleQuarterlyProductId: string | null;
   appleSemiannualProductId: string | null;
   appleAnnualProductId: string | null;
+  // Google issues one shared product ID per tier — the base plan ID is
+  // what actually identifies the billing cycle (unlike Apple, which has
+  // a distinct product ID per cycle). See backend's
+  // SubscriptionPlansService.getByGoogleProductId for the same split.
+  googleProductId: string | null;
+  googleMonthlyBasePlanId: string | null;
+  googleQuarterlyBasePlanId: string | null;
+  googleSemiannualBasePlanId: string | null;
+  googleAnnualBasePlanId: string | null;
   isActive: boolean;
   sortOrder: number;
   createdAt: string;
