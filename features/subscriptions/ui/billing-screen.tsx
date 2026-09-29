@@ -8,7 +8,8 @@ import {
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useBillingSummary } from "../hooks/use-billing-summary";
 import { usePurchaseSubscriptionIOS } from "../hooks/use-purchase-subscription-ios";
-import { appleProductIdForCycle } from "../config/billing-cycle";
+import { usePurchaseSubscriptionAndroid } from "../hooks/use-purchase-subscription-android";
+import { appleProductIdForCycle, googleBasePlanIdForCycle } from "../config/billing-cycle";
 import { PlanCard } from "./plan-card";
 import { BillingHistoryMobile } from "./billing-history-mobile";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -37,6 +38,15 @@ function BillingScreenInner() {
       );
     },
   });
+  const { purchase: purchaseAndroid } = usePurchaseSubscriptionAndroid({
+    onConfirmError: (e: any) => {
+      Alert.alert(
+        "Payment received, activation pending",
+        getApiErrorMessage(e) ??
+          "Your payment went through, but we couldn't activate your plan yet. Try Restore Purchases from the Plans screen, or contact support if this persists.",
+      );
+    },
+  });
 
   const { subscription, invoices = [] } = data ?? {};
 
@@ -46,8 +56,9 @@ function BillingScreenInner() {
     // plans-screen.tsx, which has the real cycle picker. Reactivation
     // here always re-pays at the plan's current cycle, so "monthly" is
     // the only cycle this path ever needs.
+    const plan = subscription?.plan?.id === planId ? subscription.plan : null;
+
     if (Platform.OS === "ios") {
-      const plan = subscription?.plan?.id === planId ? subscription.plan : null;
       const appleProductId = plan ? appleProductIdForCycle(plan, "monthly") : null;
       if (!appleProductId) {
         Alert.alert("Not available", "This plan isn't set up for App Store purchase yet.");
@@ -60,12 +71,18 @@ function BillingScreenInner() {
       }
       return;
     }
-    // Android: no in-app purchase path — see plans-screen.tsx for why.
-    Alert.alert(
-      "Manage your plan on the web",
-      "Plan changes aren't available in the Android app yet. Sign in to your SalesCenta account on a computer to reactivate or change your plan.",
-      [{ text: "OK" }],
-    );
+
+    const googleProductId = plan?.googleProductId ?? null;
+    const googleBasePlanId = plan ? googleBasePlanIdForCycle(plan, "monthly") : null;
+    if (!googleProductId || !googleBasePlanId) {
+      Alert.alert("Not available", "This plan isn't set up for Play Store purchase yet.");
+      return;
+    }
+    try {
+      await purchaseAndroid(googleProductId, googleBasePlanId);
+    } catch (e: any) {
+      Alert.alert("Error", e?.message ?? "Could not start purchase — please try again.");
+    }
   };
 
   return (

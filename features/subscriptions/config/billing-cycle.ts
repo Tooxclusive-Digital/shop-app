@@ -49,6 +49,36 @@ export function appleProductIdForCycle(
   return plan[APPLE_PRODUCT_ID_KEY[cycle]];
 }
 
+const GOOGLE_BASE_PLAN_ID_KEY: Record<
+  MobileBillingCycle,
+  keyof Pick<
+    SubscriptionPlan,
+    | "googleMonthlyBasePlanId"
+    | "googleQuarterlyBasePlanId"
+    | "googleSemiannualBasePlanId"
+    | "googleAnnualBasePlanId"
+  >
+> = {
+  monthly: "googleMonthlyBasePlanId",
+  quarterly: "googleQuarterlyBasePlanId",
+  semiannual: "googleSemiannualBasePlanId",
+  annual: "googleAnnualBasePlanId",
+};
+
+/**
+ * The Play base plan ID for a plan at a given cycle, or null if unset.
+ * Unlike Apple, this is not itself enough to purchase — Play Billing
+ * additionally needs the offerToken for this base plan, discovered at
+ * runtime from fetchProducts()'s subscriptionOffers (see
+ * use-purchase-subscription-android.ts).
+ */
+export function googleBasePlanIdForCycle(
+  plan: SubscriptionPlan,
+  cycle: MobileBillingCycle,
+): string | null {
+  return plan[GOOGLE_BASE_PLAN_ID_KEY[cycle]];
+}
+
 /** Total price for one billing period, in NGN (major units). */
 export function priceForCycle(
   plan: SubscriptionPlan,

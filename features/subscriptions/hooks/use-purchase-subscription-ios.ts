@@ -1,5 +1,6 @@
 // features/subscriptions/hooks/use-purchase-subscription-ios.ts
 import { useCallback, useState } from "react";
+import { Platform } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIAP, getAvailablePurchases, type Purchase } from "expo-iap";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
@@ -47,6 +48,16 @@ export function usePurchaseSubscriptionIOS(options: Options = {}) {
 
   const { requestPurchase, finishTransaction } = useIAP({
     onPurchaseSuccess: async (purchase: Purchase) => {
+      // useIAP's purchase-updated listener is a single global event
+      // stream, not scoped per hook instance — both this hook and
+      // usePurchaseSubscriptionAndroid mount on every screen that
+      // imports them regardless of platform, so without this guard a
+      // real Android purchase fires onPurchaseSuccess here too and this
+      // hook wrongly posts it to the Apple confirm endpoint (its
+      // purchaseToken field is populated on both platforms in expo-iap's
+      // unified Purchase type, so there's nothing else to gate on).
+      if (Platform.OS !== "ios") return;
+
       const jws = purchase.purchaseToken;
       if (!jws) {
         setIsPurchasing(false);
