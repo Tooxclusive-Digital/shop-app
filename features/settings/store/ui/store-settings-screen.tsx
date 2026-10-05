@@ -206,7 +206,7 @@ function StoreSettingsForm({
   };
 
   const own = (store.defaultCurrency ?? "NGN").toUpperCase();
-  const example = own === "GBP" ? "$24" : "£24";
+  const example = own === "GBP" ? "$24.99" : "£24.99";
   const localeLabel =
     LOCALE_OPTIONS.find((o) => o.value === form.defaultLocale)?.label ??
     form.defaultLocale;
