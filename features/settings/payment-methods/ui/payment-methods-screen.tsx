@@ -37,17 +37,18 @@ import {
 } from "../hooks/use-payment-methods";
 import { SegmentedTabs, type SegmentedTab } from "@/shared/ui/segmented-tabs";
 import { PaymentMethodConfigSheet } from "./payment-method-config-sheet";
-import { StripeConnectCard } from "./stripe-connect-card";
+import { InternationalPaymentsCard } from "./international-payments-card";
 import { PaystackCard } from "./paystack-card";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
-type MethodTab = "manual" | "online";
+type MethodTab = "manual" | "online" | "international";
 
 // Mirrors the config's own `category` split, so a method lands on the
 // right tab purely from its definition — no second list to keep in sync.
 const TABS: SegmentedTab<MethodTab>[] = [
   { label: "Manual", value: "manual" },
   { label: "Online", value: "online" },
+  { label: "International", value: "international" },
 ];
 
 // ── Card ──────────────────────────────────────────────────────────────────────
@@ -334,11 +335,10 @@ export function PaymentMethodsScreen() {
                   />
                 );
 
-                // Stripe onboards via Connect, so it gets a connect/manage
-                // card rather than the toggle-plus-credentials-form every
-                // other method uses.
-                if (def.connectFlow) {
-                  return <StripeConnectCard key={def.key} def={def} />;
+                // SalesCenta's international payments: nothing to connect or
+                // toggle, so a status card instead of the usual toggle.
+                if (def.international) {
+                  return <InternationalPaymentsCard key={def.key} def={def} />;
                 }
 
                 // Paystack shows one of two cards depending on plan:
