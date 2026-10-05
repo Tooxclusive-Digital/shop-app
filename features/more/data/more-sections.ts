@@ -472,6 +472,16 @@ export function buildSections(
           // reasoning as admin's comprehensiveReports.
           planFeature: "comprehensiveReports",
         },
+        // Money on its way to the merchant's bank: Paystack's payouts and
+        // SalesCenta's international wallet. Named Payout like admin's
+        // sidebar row; the screen itself is titled Wallet. Beside Expenses,
+        // the other money screen that isn't a sale.
+        {
+          label: "Payout",
+          icon: "dollar-sign",
+          route: "/(screens)/wallet",
+          permissions: ["billing.payments.read"],
+        },
         {
           label: "Expenses",
           icon: "trending-down",
