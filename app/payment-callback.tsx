@@ -7,8 +7,7 @@ import { Colors } from "@/shared/constants/colors";
  * Landing point for the `payment-callback` deep link.
  *
  * Every hosted checkout / OAuth flow in the app redirects here —
- * use-stripe-connect.ts and use-google-calendar-connection.ts both build
- * their redirect URL from this path. Until this route existed the deep link resolved to nothing, so a
+ * use-google-calendar-connection.ts builds its redirect URL from this path. Until this route existed the deep link resolved to nothing, so a
  * returning merchant could land on a blank "unmatched route" screen.
  *
  * In the normal case nobody sees this: openAuthSessionAsync intercepts the
