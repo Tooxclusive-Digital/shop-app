@@ -6,7 +6,7 @@ import {
   PlusJakartaSans_700Bold,
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
-import { Redirect, Stack } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -25,6 +25,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate";
+import { AuthRedirect } from "@/shared/navigation/auth-redirect";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
 import { ScreenErrorBoundary } from "@/shared/ui/screen-error-boundary";
 import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
@@ -112,7 +113,10 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
 
-  const { hydrate, status } = useAuthStore();
+  // Selectors, not the whole store: a token refresh replaces the session,
+  // and re-rendering the root layout for it is wasted work at best.
+  const hydrate = useAuthStore((s) => s.hydrate);
+  const status = useAuthStore((s) => s.status);
 
   // A font that fails to load is not worth crashing over — text falls back
   // to the system font and everything still works. Throwing here sent the
@@ -188,10 +192,10 @@ export default function RootLayout() {
                 </Stack>
               </NavBarInset>
             </ScreenErrorBoundary>
-            {status === "unauthenticated" && (
-              <Redirect href="/(auth)/welcome" />
-            )}
-            {status === "authenticated" && <Redirect href="/(drawer)/(tabs)" />}
+            {/* Signed out -> auth screens, owner mid-setup -> setup,
+                otherwise the tabs; see AuthRedirect for why this isn't a
+                pair of <Redirect>s any more. */}
+            <AuthRedirect />
             {status === "authenticated" && <SubscriptionGate />}
           </StoreScopeProvider>
         </PersistQueryClientProvider>

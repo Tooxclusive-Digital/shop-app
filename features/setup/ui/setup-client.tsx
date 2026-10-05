@@ -9,7 +9,7 @@ import {
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useAuthStore } from "@/shared/store/auth-store";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -113,8 +113,8 @@ function Pill({
 }
 
 export default function SetupClient() {
-  const router = useRouter();
   const queryClient = useQueryClient();
+  const setOnboardingCompleted = useAuthStore((s) => s.setOnboardingCompleted);
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
@@ -207,7 +207,9 @@ export default function SetupClient() {
         // until the next full app reload.
         await queryClient.refetchQueries({ queryKey: ["stores"] });
 
-        router.replace("/(drawer)/(tabs)");
+        // AuthRedirect takes it from here: with setup done it moves the
+        // owner off this screen to the tabs.
+        await setOnboardingCompleted(true);
       } else {
         setSubmitError("Store created but could not confirm. Please try again.");
       }
