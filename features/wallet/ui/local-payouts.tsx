@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View, StyleSheet, Linking } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -5,7 +6,12 @@ import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { usePayouts, usePendingPayouts } from "../hooks/use-wallet";
 import type { DateRange } from "../config/wallet-range";
-import type { PendingPayout } from "../types/wallet.type";
+import type {
+  Payout,
+  PayoutTransaction,
+  PendingPayout,
+} from "../types/wallet.type";
+import { AwaitingPaymentSheet, PayoutDetailSheet } from "./local-details";
 import {
   BalanceCard,
   EmptyRow,
@@ -30,6 +36,10 @@ export function LocalPayouts({
   const { fromMinor } = useFormatMoney();
   const payoutsQuery = usePayouts(range);
   const { data: pending } = usePendingPayouts();
+  // Tapping a row opens its details.
+  const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
+  const [selectedPayment, setSelectedPayment] =
+    useState<PayoutTransaction | null>(null);
 
   if (payoutsQuery.isLoading) {
     return (
@@ -128,6 +138,7 @@ export function LocalPayouts({
               key={t.reference}
               title={t.orderNumber ? `Order #${t.orderNumber}` : t.reference}
               amount={fromMinor(t.merchantMinor ?? 0, awaiting.currency)}
+              onPress={() => setSelectedPayment(t)}
               meta={[
                 shortDate(t.paidAt),
                 t.channel ? capitalise(t.channel) : null,
@@ -155,11 +166,26 @@ export function LocalPayouts({
               title={shortDate(p.settlementDate)}
               amount={fromMinor(p.paidOutMinor ?? 0, p.currency)}
               status={payoutStatus(p.status)}
+              onPress={() => setSelectedPayout(p)}
               meta={`Sales ${fromMinor(p.salesMinor ?? 0, p.currency)} · fees ${fromMinor(p.feesMinor ?? 0, p.currency)}`}
             />
           ))
         )}
       </WalletSection>
+
+      {selectedPayout ? (
+        <PayoutDetailSheet
+          payout={selectedPayout}
+          onClose={() => setSelectedPayout(null)}
+        />
+      ) : null}
+      {selectedPayment && awaiting ? (
+        <AwaitingPaymentSheet
+          payment={selectedPayment}
+          currency={awaiting.currency}
+          onClose={() => setSelectedPayment(null)}
+        />
+      ) : null}
     </View>
   );
 }
