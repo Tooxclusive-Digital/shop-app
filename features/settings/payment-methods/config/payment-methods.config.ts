@@ -32,11 +32,6 @@ export type PaymentMethodConfigDef = {
    * can't be enabled or configured, so nobody saves real API keys against
    * a gateway that would fail silently at checkout. */
   comingSoon?: boolean;
-  /** Onboards via Stripe Connect rather than a credentials form: the
-   * merchant authorises us inside Stripe and never handles API keys. Such
-   * a method has no `fields` — its card renders a connect/disconnect flow
-   * instead of the config sheet. */
-  connectFlow?: boolean;
   /** Taken by SalesCenta on its own Stripe account, not the merchant's: a
    * shopper paying in another currency than the store's. Nothing to
    * connect or toggle — it's on when the store offers other currencies
@@ -138,7 +133,7 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
     icon: "dollar-sign",
     iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
     // SalesCenta takes these payments on its own Stripe account, so there's
-    // no merchant account to connect (Stripe Connect is no longer used here).
+    // no merchant account to connect.
     international: true,
     hasSettings: false,
     fields: [],
