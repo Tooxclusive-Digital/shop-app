@@ -68,6 +68,21 @@ describe("buildSections", () => {
     }
   });
 
+  it("lists Payout under Getting Paid unless it's hidden (Enterprise)", () => {
+    const labelsIn = (sections: ReturnType<typeof buildSections>) =>
+      sectionItems(sections.find((s) => s.slug === "getting-paid")!).map(
+        (i) => i.label,
+      );
+
+    expect(labelsIn(buildSections(0))).toContain("Payout");
+    expect(
+      labelsIn(buildSections(0, false, undefined, true, undefined, undefined, true)),
+    ).not.toContain("Payout");
+    // Not in Business any more.
+    const business = buildSections(0).find((s) => s.slug === "business")!;
+    expect(sectionItems(business).map((i) => i.label)).not.toContain("Payout");
+  });
+
   it("keeps every section within the scannable item limit", () => {
     // Both shapes: the bookings variant adds a Products section.
     expect(oversizedSections(buildSections(0))).toEqual([]);
