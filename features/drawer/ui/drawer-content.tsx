@@ -89,6 +89,8 @@ export function DrawerContent(props: DrawerContentComponentProps) {
       isEnterprise,
       navContext?.capabilities.hasProducts,
       pluginsOffCount,
+      // Hidden for Enterprise, and until the plan is known.
+      subscription === undefined || isEnterprise,
     ),
     permissions,
     subscription?.plan?.name,

@@ -1,6 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { MoreItemIcon } from "@/features/more/ui/more-item-icon";
 import { Colors } from "@/shared/constants/colors";
 import type { MoreItem, MoreSection } from "@/features/more/data/more-sections";
 
@@ -146,8 +147,8 @@ function AccordionItem({ item }: { item: MoreItem }) {
       }}
     >
       <View style={styles.itemIconWrap}>
-        <Feather
-          name={item.icon as any}
+        <MoreItemIcon
+          item={item}
           size={16}
           color={
             item.destructive
