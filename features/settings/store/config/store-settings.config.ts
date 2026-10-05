@@ -25,10 +25,10 @@ export const LOCALE_OPTIONS = [
 ];
 
 // What each currency adds to the official rate, as the backend applies it
-// (DISPLAY_RATE_MARGINS). Shown to the merchant so the converted prices
-// aren't a surprise.
+// (DISPLAY_RATE_MARGINS), and the .99 rounding after it. Shown to the
+// merchant so the converted prices aren't a surprise.
 export const MARGIN_NOTE =
-  "Converted at daily exchange rates, plus a margin for card and conversion costs: GBP 4%, EUR 5%, USD and CAD 5.5%.";
+  "Converted at daily exchange rates, plus a margin for card and conversion costs (GBP 4%, EUR 5%, USD and CAD 5.5%), then rounded up to a price ending in .99.";
 
 /** The currencies a store offers besides its own, as the backend reads them. */
 export function offeredCurrencies(
