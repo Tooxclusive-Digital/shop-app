@@ -58,6 +58,11 @@ export const ORDER_STATUS_CONFIG: Record<
     bg: "transparent",
     color: Colors.refundedText,
   },
+  partially_refunded: {
+    label: "Partially refunded",
+    bg: "transparent",
+    color: Colors.pendingText,
+  },
   cancelled: {
     label: "Cancelled",
     bg: "transparent",

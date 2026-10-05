@@ -40,6 +40,7 @@ export function OrderSummaryCard({
   canEditOrigin = false,
   onEditOrigin,
   paid,
+  refunded,
 }: {
   order: OrderWithItems;
   canEditOrigin?: boolean;
@@ -49,6 +50,10 @@ export function OrderSummaryCard({
    * matching admin's order-payments-card.tsx (nothing to show for an
    * order with no recorded payments yet). */
   paid?: number;
+  /** Sum of the order's refund records, in major units. order.total never
+   * changes on a refund, so this is the only place it shows — as admin's
+   * Refunded / Net rows. Hidden when nothing's been refunded. */
+  refunded?: number;
 }) {
   const { money } = useFormatMoney();
   const metaItems: { label: string; value: React.ReactNode }[] = [
@@ -121,6 +126,21 @@ export function OrderSummaryCard({
         </Text>
       </View>
 
+      {!!refunded && refunded > 0 && (
+        <>
+          <SummaryRow
+            label="Refunded"
+            value={`−${money(refunded, order.currency)}`}
+          />
+          <View style={styles.totalRow}>
+            <Text style={styles.netLabel}>Net</Text>
+            <Text style={styles.netValue}>
+              {money(Number(order.total ?? 0) - refunded, order.currency)}
+            </Text>
+          </View>
+        </>
+      )}
+
       {!!paid && paid > 0 && (
         <>
           <View style={styles.divider} />
@@ -173,4 +193,6 @@ const styles = StyleSheet.create({
   },
   totalLabel: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
   totalValue: { fontSize: 18, fontWeight: "600", color: "#1a1a2e" },
+  netLabel: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
+  netValue: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
 });

@@ -18,7 +18,12 @@ import {
   useCancelDispatch,
   useConvertToLayBuy,
   useFulfillOrder,
+  useRefundFulfilledOrder,
 } from "../hooks/use-orders";
+import { useGetOrderRefunds, useGetReturns } from "../hooks/use-returns";
+import { isOpenReturn } from "../constants/return-status";
+import { OrderReturnsCard } from "./order-returns-card";
+import { StartReturnSheet } from "./start-return-sheet";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { useManualOrders } from "../hooks/use-manual-orders";
@@ -58,7 +63,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const { permissions } = useAuthPermissions();
-  const { canUpdate, canCancel, canEditManual, canDeleteManual } =
+  const { canUpdate, canCancel, canEditManual, canDeleteManual, canRefund } =
     useOrderPermissions(permissions);
 
   const { data: order, isLoading, refetch } = useGetOrder(orderId);
@@ -77,6 +82,21 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     .filter((p) => p.status === "succeeded")
     .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0) / 100;
 
+  // Returns and refunds, as admin's order page: fetched only with the
+  // refund permission. One returns list feeds both the Returns card and
+  // whether Return/Refund are blocked by a return still in progress.
+  const { data: returns = [] } = useGetReturns(
+    canRefund ? order?.id : undefined,
+  );
+  const hasOpenReturn = returns.some((r) => isOpenReturn(r.status));
+  // order.total never changes on a refund (Refunds/ReturnsService only
+  // move status), so what's been refunded comes from the refund records.
+  const { data: refunds = [] } = useGetOrderRefunds(
+    canRefund ? order?.id : undefined,
+  );
+  const totalRefunded =
+    refunds.reduce((sum, r) => sum + (r.amountMinor ?? 0), 0) / 100;
+
   const canCheckStock =
     !!order &&
     order.channel !== "online" &&
@@ -93,6 +113,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const cancelDispatchMut = useCancelDispatch();
   const layBuyMut = useConvertToLayBuy();
   const fulfillMut = useFulfillOrder();
+  const refundMut = useRefundFulfilledOrder();
 
   const { data: mySubscription } = useMySubscription();
   const isCustomPlan = isEnterprisePlan(mySubscription?.plan?.name);
@@ -106,6 +127,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [loyaltyOpen, setLoyaltyOpen] = useState(false);
+  const [startReturnOpen, setStartReturnOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     title: string;
     description: string;
@@ -119,9 +141,15 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     refetch();
   }, [refetch]);
 
+  // partially_refunded is locked for editing like fulfilled (a return
+  // has been processed), but keeps Return for what's left — see below.
   const isLocked = order
-    ? ["fulfilled", "cancelled", "refunded"].includes(order.status)
+    ? ["fulfilled", "cancelled", "refunded", "partially_refunded"].includes(
+        order.status,
+      )
     : false;
+  const isFulfilled = order?.status === "fulfilled";
+  const isPartiallyRefunded = order?.status === "partially_refunded";
   const isPaid = order
     ? order.status === "paid" || order.status === "awaiting_dispatch"
     : false;
@@ -141,6 +169,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     label: string;
     onPress: () => void;
     destructive?: boolean;
+    disabled?: boolean;
   }[] = [];
 
   if (order) {
@@ -234,6 +263,37 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
             }),
         });
       }
+    }
+
+    // ── Return / Refund (fulfilled or partially refunded, as admin) ──
+    // Return stays available on a partially refunded order: it still has
+    // un-returned lines. Refund — the whole-order shortcut — only works on
+    // a plain fulfilled order (the backend's refundFulfilledOrder has no
+    // idea what's already been refunded line by line). Both are disabled,
+    // not hidden, while a return is in progress.
+    if ((isFulfilled || isPartiallyRefunded) && canRefund) {
+      statusActions.push({
+        label: "Return",
+        disabled: hasOpenReturn,
+        onPress: () => setStartReturnOpen(true),
+      });
+      statusActions.push({
+        label: "Refund",
+        destructive: true,
+        disabled: hasOpenReturn || !isFulfilled,
+        onPress: () =>
+          setConfirmAction({
+            title: "Refund the whole order?",
+            description:
+              "Use this only when every item is coming back with no line-by-line detail needed. It tags the order as refunded and returns everything to inventory at the original fulfillment location. It does not move any money — you'll need to refund the customer manually outside the system. For anything partial, or to exchange an item, use Return instead.",
+            confirmLabel: "Yes, refund the whole order",
+            destructive: true,
+            requireText: order.orderNumber,
+            onConfirm: async () => {
+              await refundMut.mutateAsync({ orderId: order.id });
+            },
+          }),
+      });
     }
 
     // ── Manual-order-only actions ──
@@ -412,8 +472,25 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 canEditOrigin={canUpdate && canChangeOriginLocation}
                 onEditOrigin={() => setOriginLocationOpen(true)}
                 paid={alreadyPaid}
+                refunded={totalRefunded}
               />
-              <OrderActionsCard statusActions={statusActions} />
+              <OrderActionsCard
+                statusActions={statusActions}
+                note={
+                  !canRefund
+                    ? undefined
+                    : hasOpenReturn && (isFulfilled || isPartiallyRefunded)
+                      ? "A return is already in progress — process it below before starting another."
+                      : isPartiallyRefunded
+                        ? "This order has already been partially refunded — use Return for what's left."
+                        : undefined
+                }
+              />
+              {/* Right under Actions, as admin: an open return waiting to
+                  be processed is the most actionable thing here. */}
+              {canRefund && (
+                <OrderReturnsCard orderId={order.id} returns={returns} />
+              )}
 
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>
@@ -492,6 +569,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   storeId={order.storeId ?? null}
                 />
               )}
+              <StartReturnSheet
+                open={startReturnOpen}
+                onClose={() => setStartReturnOpen(false)}
+                orderId={order.id}
+                items={order.items ?? []}
+                currency={order.currency}
+              />
               <RecordPaymentSheet
                 open={recordPaymentOpen}
                 onClose={() => setRecordPaymentOpen(false)}
