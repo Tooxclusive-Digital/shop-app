@@ -68,6 +68,21 @@ describe("buildSections", () => {
     }
   });
 
+  it("lists Payout under Getting Paid unless it's hidden (Enterprise)", () => {
+    const labelsIn = (sections: ReturnType<typeof buildSections>) =>
+      sectionItems(sections.find((s) => s.slug === "getting-paid")!).map(
+        (i) => i.label,
+      );
+
+    expect(labelsIn(buildSections(0))[0]).toBe("Payout");
+    expect(
+      labelsIn(buildSections(0, false, undefined, true, undefined, undefined, true)),
+    ).not.toContain("Payout");
+    // Not in Business any more.
+    const business = buildSections(0).find((s) => s.slug === "business")!;
+    expect(sectionItems(business).map((i) => i.label)).not.toContain("Payout");
+  });
+
   it("keeps every section within the scannable item limit", () => {
     // Both shapes: the bookings variant adds a Products section.
     expect(oversizedSections(buildSections(0))).toEqual([]);
@@ -102,10 +117,11 @@ describe("buildSections", () => {
     expect(dispatchesItem?.badge).toBeUndefined();
   });
 
-  // Business (read-only reporting) and Help (reached only when
-  // something's wrong) sit at the bottom, not the top — a merchant
-  // opening More is usually here to do something, not to read a report.
-  it("orders operational sections before Business and Help", () => {
+  // Business (read-only reporting), Store Settings and Plugins (set once,
+  // revisited occasionally) and Help (reached only when something's
+  // wrong) sit at the bottom — a merchant opening More is usually here to
+  // do something, not to read a report.
+  it("orders operational sections before Business, settings and Help", () => {
     const slugs = buildSections(0).map((s) => s.slug);
     expect(slugs).toEqual([
       "inventory",
@@ -114,8 +130,9 @@ describe("buildSections", () => {
       "delivery-payments",
       "website",
       "account",
-      "plugins",
       "business",
+      "store-settings",
+      "plugins",
       "support",
     ]);
   });
