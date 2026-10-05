@@ -18,6 +18,7 @@ import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useContentWidth } from "@/shared/ui/content-container";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -74,6 +75,21 @@ export function ExpensesScreen() {
         .some((f) => f!.toLowerCase().includes(q)),
     );
   }, [expenses, search]);
+
+  // What the month's money went on, for the summary card's band. From the
+  // loaded month (up to 100 expenses), which is the whole month for any
+  // normal business.
+  const breakdown = useMemo(() => {
+    const byCategory = new Map<string, number>();
+    let largest: Expense | null = null;
+    for (const e of expenses) {
+      const name = e.categoryName ?? "Uncategorised";
+      byCategory.set(name, (byCategory.get(name) ?? 0) + Number(e.amount));
+      if (!largest || Number(e.amount) > Number(largest.amount)) largest = e;
+    }
+    const top = [...byCategory.entries()].sort((a, b) => b[1] - a[1])[0];
+    return { top, largest };
+  }, [expenses]);
 
   const openNew = () => router.push("/(screens)/expenses/new" as any);
 
@@ -157,13 +173,35 @@ export function ExpensesScreen() {
             ListHeaderComponent={
               // The figure a merchant came for, above the detail rather
               // than a total they have to scroll to reach.
-              <View style={styles.totalCard}>
-                <Text style={styles.totalLabel}>Spent this month</Text>
-                <Text style={styles.totalValue}>{money(totalAmount)}</Text>
-                <Text style={styles.totalMeta}>
-                  across {total} {total === 1 ? "expense" : "expenses"}
-                </Text>
-              </View>
+              <SummaryHero
+                style={styles.summary}
+                lead={{
+                  label: "Spent this month",
+                  value: money(totalAmount),
+                  note: `Across ${total} ${total === 1 ? "expense" : "expenses"}`,
+                }}
+                stats={[
+                  ...(breakdown.top
+                    ? [
+                        {
+                          label: "Biggest category",
+                          value: breakdown.top[0],
+                          note: money(breakdown.top[1]),
+                        },
+                      ]
+                    : []),
+                  ...(breakdown.largest
+                    ? [
+                        {
+                          label: "Largest expense",
+                          value: money(breakdown.largest.amount),
+                          note:
+                            breakdown.largest.categoryName ?? "Uncategorised",
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             }
             ListEmptyComponent={
               <Text style={styles.noMatch}>Nothing matched “{search}”.</Text>
@@ -181,22 +219,8 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   pad: { paddingHorizontal: 16, paddingTop: 8 },
 
-  totalCard: {
-    backgroundColor: Colors.card,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 12,
-  },
-  totalLabel: { fontSize: 12, color: Colors.foregroundMuted },
-  totalValue: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: Colors.foreground,
-    marginTop: 4,
-  },
-  totalMeta: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
+  // The list already pads 16 a side.
+  summary: { marginHorizontal: 0, marginBottom: 12 },
 
   row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14 },
   rowInfo: { flex: 1, minWidth: 0 },
@@ -207,7 +231,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.foreground,
   },
-  rowAmount: { fontSize: 14, fontWeight: "700", color: Colors.foreground },
+  rowAmount: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   rowMeta: { fontSize: 12, color: Colors.placeholder, marginTop: 3 },
   rowCovers: { fontSize: 11, color: Colors.subtle, marginTop: 2 },
 

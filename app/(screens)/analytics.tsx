@@ -28,12 +28,11 @@ import {
 } from "@/features/analytics/web/hooks/use-web-insights";
 import { useDashboardOverview } from "@/features/analytics/web/hooks/use-dashboard-overview";
 import { WebsiteOverviewCards } from "@/features/analytics/web/ui/website-overview-cards";
-import { GrossSalesCards } from "@/features/analytics/commerce/ui/gross-sales-cards";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { RecentOrdersCard } from "@/features/analytics/commerce/ui/recent-orders-card";
 import { LatestPaymentsCard } from "@/features/analytics/commerce/ui/latest-payments-card";
 import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-card";
 import { SalesChart } from "@/features/analytics/extended/ui/sales-chart";
-import { SalesCards } from "@/features/analytics/extended/ui/sales-cards";
 import { ChannelBreakdown } from "@/features/analytics/extended/ui/channel-breakdown";
 import { FulfillmentCards } from "@/features/analytics/extended/ui/fulfillment-cards";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
@@ -44,6 +43,9 @@ type AnalyticsSection =
   | "products"
   | "customers"
   | "fulfillment";
+
+const fmtCount = (n?: number) =>
+  n == null ? "—" : new Intl.NumberFormat().format(n);
 
 export default function AnalyticsScreen() {
   return (
@@ -171,18 +173,42 @@ function AnalyticsScreenContent() {
         {/* Sales */}
         {activeSection === "sales" && canViewSales && (
           <View style={styles.tabContent}>
-            <View>
-              <Text style={styles.sectionLabel}>Orders</Text>
-              <GrossSalesCards data={data?.grossCards} isLoading={isLoading} />
-            </View>
-            <View>
-              <Text style={styles.sectionLabel}>Refunds</Text>
-              <SalesCards
-                data={data?.salesCards}
-                isLoading={isLoading}
-                metricKeys={["refunds", "refundRate"]}
-              />
-            </View>
+            {/* Orders and refunds as one summary (the Wallet's card): total
+                orders large, the rest in the band. Was five tiles in four
+                tints, every figure the same weight. */}
+            <SummaryHero
+              loading={isLoading || !data?.grossCards}
+              lead={{
+                label: "Total orders",
+                value: fmtCount(data?.grossCards?.totalOrders),
+                changePct: data?.grossCards?.deltas.totalOrders.changePct,
+              }}
+              stats={[
+                {
+                  label: "Fulfilled",
+                  value: fmtCount(data?.grossCards?.fulfilledOrders),
+                  changePct: data?.grossCards?.deltas.fulfilledOrders.changePct,
+                },
+                {
+                  label: "On hold",
+                  value: fmtCount(data?.grossCards?.onHoldOrders),
+                  changePct: data?.grossCards?.deltas.onHoldOrders.changePct,
+                  invertGood: true,
+                },
+                ...(data?.salesCards
+                  ? [
+                      {
+                        label: "Refunds",
+                        value: fmtCount(
+                          data.salesCards.refundedOrdersCount.current,
+                        ),
+                        note: `${(data.salesCards.refundRate.current * 100).toFixed(1)}% of orders`,
+                        invertGood: true,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
             <SalesChart />
             <ChannelBreakdown />
             <LatestPaymentsCard

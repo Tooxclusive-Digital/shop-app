@@ -111,7 +111,7 @@ export default function HomeScreen() {
           <View style={styles.greeting}>
             <Text style={styles.greetingTitle}>{greeting()}</Text>
             <Text style={styles.greetingSubtitle}>
-              Let&apos;s continue growing your business.
+              Here&apos;s what&apos;s happening in your store.
             </Text>
           </View>
 
