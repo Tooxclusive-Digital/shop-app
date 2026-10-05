@@ -38,6 +38,7 @@ export const useLogin = () => {
         user: {
           ...data.user,
           permissions: data.permissions ?? [],
+          onboardingCompleted: data.onboardingCompleted,
         },
         backendTokens: {
           ...data.backendTokens,
@@ -46,7 +47,8 @@ export const useLogin = () => {
         },
       });
 
-      router.replace("/(drawer)/(tabs)");
+      // No navigation here: AuthRedirect sends the user to setup or the
+      // tabs once the session is set.
     } catch (err: any) {
       setError(err?.message ?? "Something went wrong. Please try again.");
     } finally {
