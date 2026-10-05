@@ -5,8 +5,8 @@ import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import type { WalletEntry, WalletOverview } from "../types/wallet.type";
 import {
+  BalanceCard,
   EmptyRow,
-  FigureRow,
   WalletRow,
   WalletSection,
   payoutStatus,
@@ -89,14 +89,12 @@ export function InternationalWallet({
   error,
   onRetry,
   rangeLabel,
-  accountCard,
 }: {
   wallet: WalletOverview | undefined;
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
   rangeLabel: string;
-  accountCard: React.ReactNode;
 }) {
   const { fromMinor } = useFormatMoney();
 
@@ -129,28 +127,26 @@ export function InternationalWallet({
 
   return (
     <View style={styles.stack}>
-      <WalletSection title="Summary">
-        <FigureRow
-          label="Held"
-          value={fromMinor(balances.heldMinor, currency)}
-          note="Released 14 days after an order is fulfilled"
-        />
-        <FigureRow
-          label="Next payout"
-          value={fromMinor(
-            balances.availableMinor + balances.inPayoutMinor,
-            currency,
-          )}
-          note="SalesCenta pays out on Mondays"
-        />
-        <FigureRow
-          label="Paid to you"
-          value={fromMinor(paidInRangeMinor, currency)}
-          note={rangeLabel}
-        />
-      </WalletSection>
-
-      {accountCard}
+      <BalanceCard
+        label="Next payout"
+        value={fromMinor(
+          balances.availableMinor + balances.inPayoutMinor,
+          currency,
+        )}
+        note="SalesCenta pays out on Mondays"
+        stats={[
+          {
+            label: "Held",
+            value: fromMinor(balances.heldMinor, currency),
+            note: "14 days after fulfilment",
+          },
+          {
+            label: "Paid to you",
+            value: fromMinor(paidInRangeMinor, currency),
+            note: rangeLabel,
+          },
+        ]}
+      />
 
       <WalletSection
         title="Sales"
