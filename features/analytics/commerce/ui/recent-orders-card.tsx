@@ -3,6 +3,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { RecentOrderRow } from "../types/commerce-analytics.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
+import { Colors } from "@/shared/constants/colors";
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   paid: { bg: "transparent", color: "#16a34a" },
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
   orderNumber: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#635bff",
+    color: Colors.primary,
   },
   orderItem: {
     fontSize: 11,

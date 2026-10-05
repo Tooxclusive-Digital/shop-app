@@ -1,14 +1,20 @@
+import { useState } from "react";
 import { View, StyleSheet, Linking } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { usePayouts, usePendingPayouts } from "../hooks/use-wallet";
 import type { DateRange } from "../config/wallet-range";
-import type { PendingPayout } from "../types/wallet.type";
+import type {
+  Payout,
+  PayoutTransaction,
+  PendingPayout,
+} from "../types/wallet.type";
+import { AwaitingPaymentSheet, PayoutDetailSheet } from "./local-details";
 import {
   EmptyRow,
-  FigureRow,
   WalletRow,
   WalletSection,
   payoutStatus,
@@ -17,21 +23,23 @@ import {
 
 /**
  * The Local tab: what Paystack has paid into the merchant's bank from card
- * and bank-transfer sales, and what's still on its way. Admin's Local tab,
- * as grouped rows.
+ * and bank-transfer sales, and what's still on its way. Admin's Local tab:
+ * the figures on a balance card, then the lists as grouped rows.
  */
 export function LocalPayouts({
   range,
   rangeLabel,
-  accountCard,
 }: {
   range: DateRange;
   rangeLabel: string;
-  accountCard: React.ReactNode;
 }) {
   const { fromMinor } = useFormatMoney();
   const payoutsQuery = usePayouts(range);
   const { data: pending } = usePendingPayouts();
+  // Tapping a row opens its details.
+  const [selectedPayout, setSelectedPayout] = useState<Payout | null>(null);
+  const [selectedPayment, setSelectedPayment] =
+    useState<PayoutTransaction | null>(null);
 
   if (payoutsQuery.isLoading) {
     return (
@@ -78,7 +86,6 @@ export function LocalPayouts({
             }}
           />
         )}
-        {accountCard}
       </View>
     );
   }
@@ -95,33 +102,32 @@ export function LocalPayouts({
 
   return (
     <View style={styles.stack}>
-      <WalletSection title="Summary">
-        <FigureRow
-          label="On the way to your bank"
-          value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
-          note={
+      <SummaryHero
+        lead={{
+          label: "On the way to your bank",
+          value: fromMinor(awaiting?.totalMinor ?? 0, currency),
+          note:
             awaitingCount > 0
               ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
-              : "Nothing waiting"
-          }
-        />
-        <FigureRow
-          label="Paid out"
-          value={fromMinor(paidOutMinor, currency)}
-          note={rangeLabel}
-        />
-        <FigureRow
-          label="Last payout"
-          value={
-            lastPaid ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency) : "—"
-          }
-          note={
-            lastPaid ? shortDate(lastPaid.settlementDate) : "No payouts yet"
-          }
-        />
-      </WalletSection>
-
-      {accountCard}
+              : "Nothing waiting",
+        }}
+        stats={[
+          {
+            label: "Paid out",
+            value: fromMinor(paidOutMinor, currency),
+            note: rangeLabel,
+          },
+          {
+            label: "Last payout",
+            value: lastPaid
+              ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency)
+              : "—",
+            note: lastPaid
+              ? shortDate(lastPaid.settlementDate)
+              : "No payouts yet",
+          },
+        ]}
+      />
 
       {awaitingCount > 0 && awaiting ? (
         <WalletSection
@@ -133,6 +139,7 @@ export function LocalPayouts({
               key={t.reference}
               title={t.orderNumber ? `Order #${t.orderNumber}` : t.reference}
               amount={fromMinor(t.merchantMinor ?? 0, awaiting.currency)}
+              onPress={() => setSelectedPayment(t)}
               meta={[
                 shortDate(t.paidAt),
                 t.channel ? capitalise(t.channel) : null,
@@ -160,11 +167,26 @@ export function LocalPayouts({
               title={shortDate(p.settlementDate)}
               amount={fromMinor(p.paidOutMinor ?? 0, p.currency)}
               status={payoutStatus(p.status)}
+              onPress={() => setSelectedPayout(p)}
               meta={`Sales ${fromMinor(p.salesMinor ?? 0, p.currency)} · fees ${fromMinor(p.feesMinor ?? 0, p.currency)}`}
             />
           ))
         )}
       </WalletSection>
+
+      {selectedPayout ? (
+        <PayoutDetailSheet
+          payout={selectedPayout}
+          onClose={() => setSelectedPayout(null)}
+        />
+      ) : null}
+      {selectedPayment && awaiting ? (
+        <AwaitingPaymentSheet
+          payment={selectedPayment}
+          currency={awaiting.currency}
+          onClose={() => setSelectedPayment(null)}
+        />
+      ) : null}
     </View>
   );
 }

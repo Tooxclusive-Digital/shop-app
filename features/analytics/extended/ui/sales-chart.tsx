@@ -1,3 +1,4 @@
+import { Colors } from "@/shared/constants/colors";
 import {
   ScrollView,
   View,
@@ -23,6 +24,11 @@ import {
   type SalesChartPreset,
 } from "../../commerce/hooks/use-commerce-overview";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+
+// Brand blue for sales, a lighter brand blue for orders — charts in blue
+// shades rather than a purple and a teal from outside the palette.
+const SALES_COLOR = Colors.primary;
+const ORDERS_COLOR = "#7fa6d1";
 
 const PRESETS: { label: string; value: SalesChartPreset }[] = [
   { label: "Today", value: "today" },
@@ -139,8 +145,7 @@ export function SalesChart() {
       const yTicks = [0, 0.25, 0.5, 0.75, 1].map((pct) => ({
         y: PAD_TOP + (1 - pct) * INNER_H,
         // salesMinor is real kobo — divide by 100 before compact(), which
-        // expects major-unit values (same fix already applied in
-        // sales-cards.tsx above).
+        // expects major-unit values.
         label: compact((maxSales * pct) / 100),
       }));
 
@@ -243,8 +248,8 @@ export function SalesChart() {
           <Svg width={CHART_WIDTH} height={CHART_HEIGHT}>
             <Defs>
               <LinearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0%" stopColor="#635bff" stopOpacity={0.25} />
-                <Stop offset="100%" stopColor="#635bff" stopOpacity={0} />
+                <Stop offset="0%" stopColor={SALES_COLOR} stopOpacity={0.25} />
+                <Stop offset="100%" stopColor={SALES_COLOR} stopOpacity={0} />
               </LinearGradient>
             </Defs>
 
@@ -302,7 +307,7 @@ export function SalesChart() {
             <Path
               d={linePath}
               fill="none"
-              stroke="#635bff"
+              stroke={SALES_COLOR}
               strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -312,7 +317,7 @@ export function SalesChart() {
             <Path
               d={ordersPath}
               fill="none"
-              stroke="#0891b2"
+              stroke={ORDERS_COLOR}
               strokeWidth={1.5}
               strokeDasharray="4 3"
               strokeLinecap="round"
@@ -327,7 +332,7 @@ export function SalesChart() {
                   y1={PAD_TOP}
                   x2={activePoint.x}
                   y2={PAD_TOP + INNER_H}
-                  stroke="#635bff"
+                  stroke={SALES_COLOR}
                   strokeWidth={1}
                   strokeDasharray="3 3"
                 />
@@ -336,7 +341,7 @@ export function SalesChart() {
                 <Path
                   d={`M ${activePoint.x} ${activePoint.y} m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0`}
                   fill="#fff"
-                  stroke="#635bff"
+                  stroke={SALES_COLOR}
                   strokeWidth={2}
                 />
 
@@ -375,11 +380,11 @@ export function SalesChart() {
       {/* Legend */}
       <View style={styles.summaryRow}>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: "#635bff" }]} />
+          <View style={[styles.dot, { backgroundColor: SALES_COLOR }]} />
           <Text style={styles.legendText}>Sales</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.dot, { backgroundColor: "#0891b2" }]} />
+          <View style={[styles.dot, { backgroundColor: ORDERS_COLOR }]} />
           <Text style={styles.legendText}>Orders</Text>
         </View>
         {activePoint && (
@@ -413,7 +418,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e2e2ef",
   },
-  presetBtnActive: { backgroundColor: "#635bff", borderColor: "#635bff" },
+  presetBtnActive: { backgroundColor: SALES_COLOR, borderColor: SALES_COLOR },
   presetText: { fontSize: 12, fontWeight: "600", color: "#8888a0" },
   presetTextActive: { color: "#fff" },
   summaryRow: {
@@ -426,7 +431,7 @@ const styles = StyleSheet.create({
   legendText: { fontSize: 11, color: "#8888a0", fontWeight: "500" },
   activeValue: {
     fontSize: 12,
-    color: "#635bff",
+    color: SALES_COLOR,
     fontWeight: "600",
     marginLeft: "auto",
   },

@@ -6,7 +6,10 @@ export type OrderStatus =
   | "draft"
   | "lay_buy"
   | "awaiting_dispatch"
-  | "refunded";
+  | "refunded"
+  // Some but not all of the order's lines refunded (RefundsService /
+  // ReturnsService) — see docs/pos-gaps/refund-plan.md.
+  | "partially_refunded";
 
 export type OrderChannel = "online" | "pos" | string;
 
@@ -74,6 +77,12 @@ export type OrderItem = {
   imageUrl?: string | null;
   metadata?: any;
   isCustom?: boolean;
+  // How much of this line has been refunded / claimed by a return —
+  // what's still returnable is quantity − returnedQuantity. Returned ≠
+  // refunded: a returned unit can be exchanged instead.
+  refundedQuantity?: number;
+  refundedAmountMinor?: number;
+  returnedQuantity?: number;
 };
 
 export type OrderWithItems = Order & {

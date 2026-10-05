@@ -22,14 +22,36 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
+/** What pick mode hands back instead of adding to an order. */
+export type PickedVariant = {
+  variantId: string;
+  quantity: number;
+  productName: string | null;
+  title: string;
+  unitPrice: number | null;
+};
+
 type Props = {
   open: boolean;
   onClose: () => void;
-  orderId: string;
+  orderId?: string;
   currency?: string;
+  /** Pick mode: hand the chosen variant back instead of adding it to the
+   * order — used for a return's exchange item. */
+  onPick?: (picked: PickedVariant) => void;
+  title?: string;
+  submitLabel?: string;
 };
 
-export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
+export function AddOrderItemSheet({
+  open,
+  onClose,
+  orderId,
+  currency,
+  onPick,
+  title = "Add Item",
+  submitLabel = "Add to Order",
+}: Props) {
   const { activeStoreId } = useStoreScope();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
@@ -85,6 +107,25 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
       return;
     }
     setError(null);
+    if (onPick) {
+      const picked = variants.find((v) => v.id === selectedVariantId);
+      onPick({
+        variantId: selectedVariantId,
+        quantity: qty,
+        productName: picked?.productName ?? null,
+        title: picked?.title ?? "",
+        unitPrice:
+          picked?.suggestedUnitPrice != null
+            ? Number(picked.suggestedUnitPrice)
+            : null,
+      });
+      setSelectedVariantId(null);
+      setSearch("");
+      setQuantity("1");
+      onClose();
+      return;
+    }
+    if (!orderId) return;
     try {
       await addItem.mutateAsync({
         orderId,
@@ -125,7 +166,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
           <View style={styles.handle} />
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>Add Item</Text>
+            <Text style={styles.title}>{title}</Text>
             <Pressable onPress={onClose} hitSlop={8}>
               <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
@@ -366,7 +407,7 @@ export function AddOrderItemSheet({ open, onClose, orderId, currency }: Props) {
               loading={addItem.isPending}
               disabled={!selectedVariantId}
             >
-              Add to Order
+              {submitLabel}
             </Button>
           </View>
         </View>

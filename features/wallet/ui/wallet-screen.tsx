@@ -45,7 +45,8 @@ const TAB_NOTE: Record<Tab, string> = {
 /**
  * Money on its way to the merchant's bank, in one place, as on admin's
  * Wallet page: Local (Paystack's payouts) and International (SalesCenta's
- * wallet), one date range for both, and the payout account they pay into.
+ * wallet), one date range for both, and the payout account they pay into
+ * at the top.
  */
 function WalletScreenInner() {
   const contentWidth = useContentWidth();
@@ -57,13 +58,6 @@ function WalletScreenInner() {
   const range = useMemo(() => rangeFor(rangeDays), [rangeDays]);
   const rangeLabel = RANGE_LABEL[rangeDays];
   const walletQuery = useWalletOverview(range);
-
-  const accountCard = (
-    <PayoutAccountCard
-      account={walletQuery.data?.payoutAccount}
-      loading={walletQuery.isLoading}
-    />
-  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -98,17 +92,19 @@ function WalletScreenInner() {
             />
           }
         >
+          {/* Up top, not inside a tab: both tabs pay into this account. */}
+          <PayoutAccountCard
+            account={walletQuery.data?.payoutAccount}
+            loading={walletQuery.isLoading}
+          />
+
           <View style={styles.intro}>
             <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
             <Text style={styles.note}>{TAB_NOTE[tab]}</Text>
           </View>
 
           {tab === "local" ? (
-            <LocalPayouts
-              range={range}
-              rangeLabel={rangeLabel}
-              accountCard={accountCard}
-            />
+            <LocalPayouts range={range} rangeLabel={rangeLabel} />
           ) : (
             <InternationalWallet
               wallet={walletQuery.data}
@@ -116,7 +112,6 @@ function WalletScreenInner() {
               error={walletQuery.error}
               onRetry={() => walletQuery.refetch()}
               rangeLabel={rangeLabel}
-              accountCard={accountCard}
             />
           )}
         </ScrollView>

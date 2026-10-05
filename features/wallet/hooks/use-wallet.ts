@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { DateRange } from "../config/wallet-range";
 import type {
+  PayoutDetail,
   PayoutList,
   PendingPayout,
   WalletOverview,
@@ -25,6 +26,25 @@ export function usePayouts(range: DateRange) {
     queryFn: async () => {
       const res = await axios.get("/api/payouts", { params: range });
       return res.data.data as PayoutList;
+    },
+  });
+}
+
+/**
+ * One payout and the payments in it (admin's payout detail). The backend
+ * finds a payout by its id and settlement day, so both are needed.
+ */
+export function usePayoutDetail(payoutId?: number, date?: string | null) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: ["wallet", "payouts", "detail", payoutId, date],
+    enabled: payoutId != null && !!date,
+    retry: retryOnce,
+    queryFn: async () => {
+      const res = await axios.get(`/api/payouts/${payoutId}`, {
+        params: { date },
+      });
+      return res.data.data as PayoutDetail;
     },
   });
 }

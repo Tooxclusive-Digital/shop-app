@@ -1,82 +1,22 @@
+import { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { Colors } from "@/shared/constants/colors";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
-import type { WalletEntry, WalletOverview } from "../types/wallet.type";
+import type { WalletOverview, WalletPayout } from "../types/wallet.type";
+import { SALE_STATUS, toRows, type SaleRow } from "./international-rows";
+import {
+  SaleDetailSheet,
+  WalletPayoutDetailSheet,
+} from "./international-details";
 import {
   EmptyRow,
-  FigureRow,
   WalletRow,
   WalletSection,
   payoutStatus,
   shortDate,
 } from "./wallet-parts";
-
-type SaleStatus = "held" | "available" | "in_payout" | "paid";
-
-// Same labels as admin's International tab.
-const SALE_STATUS: Record<SaleStatus, { label: string; color: string }> = {
-  held: { label: "Held", color: Colors.cancelledText },
-  available: { label: "Next payout", color: Colors.pendingText },
-  in_payout: { label: "In a payout", color: Colors.fulfilledText },
-  paid: { label: "Paid", color: Colors.paidText },
-};
-
-const KIND_LABEL: Record<string, string> = {
-  refund: "Refund",
-  chargeback: "Chargeback",
-  chargeback_reversal: "Chargeback won",
-  adjustment: "Adjustment",
-};
-
-type SaleRow = {
-  id: string;
-  createdAt: string;
-  title: string;
-  saleMinor: number;
-  commissionMinor: number;
-  netMinor: number;
-  status: SaleStatus;
-  currency: string;
-};
-
-function rowStatus(e: WalletEntry): SaleStatus {
-  if (e.status === "available") return e.payoutId ? "in_payout" : "available";
-  return e.status;
-}
-
-// Pairs each sale with its commission (same order and payout state);
-// anything else (a refund, an adjustment) is a line of its own. As admin.
-function toRows(entries: WalletEntry[]): SaleRow[] {
-  const commissions = entries.filter((e) => e.kind === "commission");
-  const rows: SaleRow[] = [];
-  for (const e of entries) {
-    if (e.kind === "commission") continue;
-    const commission =
-      e.kind === "sale"
-        ? commissions.find(
-            (c) => c.orderId === e.orderId && c.payoutId === e.payoutId,
-          )
-        : undefined;
-    const commissionMinor = commission ? -commission.amountMinor : 0;
-    rows.push({
-      id: e.id,
-      createdAt: e.createdAt,
-      title: e.orderNumber
-        ? `Order #${e.orderNumber}`
-        : e.kind === "sale"
-          ? "Sale"
-          : (KIND_LABEL[e.kind] ?? e.kind),
-      saleMinor: e.amountMinor,
-      commissionMinor,
-      netMinor: e.amountMinor - commissionMinor,
-      status: rowStatus(e),
-      currency: e.currency,
-    });
-  }
-  return rows;
-}
 
 /**
  * The International tab: sales SalesCenta made for the merchant as the
@@ -89,16 +29,19 @@ export function InternationalWallet({
   error,
   onRetry,
   rangeLabel,
-  accountCard,
 }: {
   wallet: WalletOverview | undefined;
   isLoading: boolean;
   error: unknown;
   onRetry: () => void;
   rangeLabel: string;
-  accountCard: React.ReactNode;
 }) {
   const { fromMinor } = useFormatMoney();
+  // Tapping a row opens its details.
+  const [selectedSale, setSelectedSale] = useState<SaleRow | null>(null);
+  const [selectedPayout, setSelectedPayout] = useState<WalletPayout | null>(
+    null,
+  );
 
   if (isLoading) {
     return (
@@ -129,28 +72,28 @@ export function InternationalWallet({
 
   return (
     <View style={styles.stack}>
-      <WalletSection title="Summary">
-        <FigureRow
-          label="Held"
-          value={fromMinor(balances.heldMinor, currency)}
-          note="Released 14 days after an order is fulfilled"
-        />
-        <FigureRow
-          label="Next payout"
-          value={fromMinor(
+      <SummaryHero
+        lead={{
+          label: "Next payout",
+          value: fromMinor(
             balances.availableMinor + balances.inPayoutMinor,
             currency,
-          )}
-          note="SalesCenta pays out on Mondays"
-        />
-        <FigureRow
-          label="Paid to you"
-          value={fromMinor(paidInRangeMinor, currency)}
-          note={rangeLabel}
-        />
-      </WalletSection>
-
-      {accountCard}
+          ),
+          note: "SalesCenta pays out on Mondays",
+        }}
+        stats={[
+          {
+            label: "Held",
+            value: fromMinor(balances.heldMinor, currency),
+            note: "14 days after fulfilment",
+          },
+          {
+            label: "Paid to you",
+            value: fromMinor(paidInRangeMinor, currency),
+            note: rangeLabel,
+          },
+        ]}
+      />
 
       <WalletSection
         title="Sales"
@@ -168,6 +111,7 @@ export function InternationalWallet({
               title={r.title}
               amount={fromMinor(r.netMinor, r.currency)}
               status={SALE_STATUS[r.status]}
+              onPress={() => setSelectedSale(r)}
               meta={
                 r.commissionMinor
                   ? `${shortDate(r.createdAt)} · ${fromMinor(r.saleMinor, r.currency)} less ${fromMinor(r.commissionMinor, r.currency)} commission`
@@ -186,10 +130,25 @@ export function InternationalWallet({
               title={shortDate(p.paidAt ?? p.createdAt)}
               amount={fromMinor(p.paidOutMinor, p.currency)}
               status={payoutStatus(p.status)}
+              onPress={() => setSelectedPayout(p)}
               meta={`${p.itemCount} sale${p.itemCount === 1 ? "" : "s"} · ${fromMinor(p.commissionMinor, p.currency)} commission`}
             />
           ))}
         </WalletSection>
+      ) : null}
+
+      {selectedSale ? (
+        <SaleDetailSheet
+          row={selectedSale}
+          onClose={() => setSelectedSale(null)}
+        />
+      ) : null}
+      {selectedPayout ? (
+        <WalletPayoutDetailSheet
+          payout={selectedPayout}
+          rows={rows}
+          onClose={() => setSelectedPayout(null)}
+        />
       ) : null}
     </View>
   );
