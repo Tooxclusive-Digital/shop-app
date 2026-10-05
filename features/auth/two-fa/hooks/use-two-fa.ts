@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { router } from "expo-router";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { apiVerifyCode, apiResendCode } from "../api/two-fa.api";
 
@@ -29,6 +28,7 @@ export function useTwoFa(tempToken: string | null) {
         user: {
           ...data.user,
           permissions: data.permissions ?? [],
+          onboardingCompleted: data.onboardingCompleted,
         },
         backendTokens: {
           ...data.backendTokens,
@@ -36,7 +36,8 @@ export function useTwoFa(tempToken: string | null) {
         },
       });
 
-      router.replace("/(drawer)/(tabs)");
+      // No navigation here: AuthRedirect sends the user to setup or the
+      // tabs once the session is set.
     } catch (error: any) {
       setVerifyError(
         error?.response?.data?.error?.message ?? "Verification failed",
