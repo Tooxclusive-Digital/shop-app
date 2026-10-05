@@ -12,6 +12,7 @@ type AuthStore = {
   status: AuthStatus;
   setSession: (session: Session) => Promise<void>;
   updateTokens: (tokens: BackendTokens) => Promise<void>;
+  setOnboardingCompleted: (value: boolean) => Promise<void>;
   signOut: () => Promise<void>;
   hydrate: () => Promise<void>;
 };
@@ -58,6 +59,14 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const updated: Session = { ...current, backendTokens: tokens };
     await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(tokens));
     set({ session: updated, status: "authenticated" });
+  },
+
+  setOnboardingCompleted: async (value) => {
+    const current = get().session;
+    if (!current || current.user.onboardingCompleted === value) return;
+    const user = { ...current.user, onboardingCompleted: value };
+    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
+    set({ session: { ...current, user } });
   },
 
   signOut: async () => {
