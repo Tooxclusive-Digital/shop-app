@@ -34,6 +34,11 @@ export type PayoutList =
   | PayoutsUnavailable
   | { available: true; from: string; to: string; payouts: Payout[] };
 
+/** One Paystack payout and the payments in it, from GET /api/payouts/:id. */
+export type PayoutDetail =
+  | PayoutsUnavailable
+  | { available: true; payout: Payout; transactions: PayoutTransaction[] };
+
 export type PendingPayout =
   | PayoutsUnavailable
   | {
