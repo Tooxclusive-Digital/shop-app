@@ -334,16 +334,6 @@ export function buildSections(
       icon: "layout",
       items: [
         {
-          // The store picked in the switcher: its name, image, whether the
-          // storefront is online, and the currencies shoppers can pay in.
-          // Here, not under Account: it shapes the website, and Account was
-          // at its item limit.
-          label: "Store Settings",
-          icon: "shopping-bag",
-          route: "/(screens)/settings/store",
-          permissions: ["stores.read"],
-        },
-        {
           label: "Edit Website",
           icon: "edit-3",
           route: "/(screens)/online-store/customise",
@@ -434,34 +424,6 @@ export function buildSections(
         },
       ],
     },
-    // Single destination, not an accordion — same as Products above.
-    // Was scattered across three places (a card buried in the Products
-    // gear menu's individual items via pluginKey, Booking's own
-    // Settings screen, Sales' own Settings screen); one screen now, one
-    // door to it.
-    //
-    // Pushed down past the operational sections rather than sitting
-    // mid-list — it's reached rarely (set once, revisit occasionally),
-    // same company as Business/Help below it. accent: true marks it
-    // for a distinct visual treatment (see AccordionSection) so it
-    // still reads clearly once it's down here rather than blending in.
-    {
-      title: "Plugins & Integrations",
-      slug: "plugins",
-      icon: "toggle-right",
-      route: "/(screens)/settings/plugins",
-      items: [],
-      accent: true,
-      // Points at where the rest went: a plugin turned off doesn't
-      // show up as a locked row in its own section any more (Campaigns/
-      // Loyalty/Blog Posts just vanish from Promotions), so a merchant
-      // finding a thinner-than-expected section has a number here
-      // saying there's more, and one tap to go turn it on.
-      badge:
-        pluginsOffCount !== undefined && pluginsOffCount > 0
-          ? pluginsOffCount
-          : undefined,
-    },
     // Read-only "how's it going" screens, not something opened while
     // doing the day's work — demoted from the lead slot it used to
     // hold. A merchant tapping into More is usually here to do
@@ -496,6 +458,46 @@ export function buildSections(
           permissions: ["expenses.read"],
         },
       ],
+    },
+    // Its own row (user decision 2026-10-05), not an item inside My
+    // Website: the store picked in the switcher — its name, image, whether
+    // the storefront is online, and the currencies shoppers can pay in.
+    // Single destination, like Products and Plugins.
+    {
+      title: "Store Settings",
+      slug: "store-settings",
+      icon: "shopping-bag",
+      route: "/(screens)/settings/store",
+      permissions: ["stores.read"],
+      items: [],
+    },
+    // Single destination, not an accordion — same as Products above.
+    // Was scattered across three places (a card buried in the Products
+    // gear menu's individual items via pluginKey, Booking's own
+    // Settings screen, Sales' own Settings screen); one screen now, one
+    // door to it.
+    //
+    // Pushed down past the operational sections rather than sitting
+    // mid-list — it's reached rarely (set once, revisit occasionally),
+    // like Business and Store Settings above it. accent: true marks it
+    // for a distinct visual treatment (see AccordionSection) so it
+    // still reads clearly once it's down here rather than blending in.
+    {
+      title: "Plugins & Integrations",
+      slug: "plugins",
+      icon: "toggle-right",
+      route: "/(screens)/settings/plugins",
+      items: [],
+      accent: true,
+      // Points at where the rest went: a plugin turned off doesn't
+      // show up as a locked row in its own section any more (Campaigns/
+      // Loyalty/Blog Posts just vanish from Promotions), so a merchant
+      // finding a thinner-than-expected section has a number here
+      // saying there's more, and one tap to go turn it on.
+      badge:
+        pluginsOffCount !== undefined && pluginsOffCount > 0
+          ? pluginsOffCount
+          : undefined,
     },
     {
       // Kept top-level rather than folded into Account: support is what you

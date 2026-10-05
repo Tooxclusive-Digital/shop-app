@@ -117,10 +117,11 @@ describe("buildSections", () => {
     expect(dispatchesItem?.badge).toBeUndefined();
   });
 
-  // Business (read-only reporting) and Help (reached only when
-  // something's wrong) sit at the bottom, not the top — a merchant
-  // opening More is usually here to do something, not to read a report.
-  it("orders operational sections before Business and Help", () => {
+  // Business (read-only reporting), Store Settings and Plugins (set once,
+  // revisited occasionally) and Help (reached only when something's
+  // wrong) sit at the bottom — a merchant opening More is usually here to
+  // do something, not to read a report.
+  it("orders operational sections before Business, settings and Help", () => {
     const slugs = buildSections(0).map((s) => s.slug);
     expect(slugs).toEqual([
       "inventory",
@@ -129,8 +130,9 @@ describe("buildSections", () => {
       "delivery-payments",
       "website",
       "account",
-      "plugins",
       "business",
+      "store-settings",
+      "plugins",
       "support",
     ]);
   });
