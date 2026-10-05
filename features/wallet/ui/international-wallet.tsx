@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import type { WalletOverview, WalletPayout } from "../types/wallet.type";
@@ -10,7 +11,6 @@ import {
   WalletPayoutDetailSheet,
 } from "./international-details";
 import {
-  BalanceCard,
   EmptyRow,
   WalletRow,
   WalletSection,
@@ -72,13 +72,15 @@ export function InternationalWallet({
 
   return (
     <View style={styles.stack}>
-      <BalanceCard
-        label="Next payout"
-        value={fromMinor(
-          balances.availableMinor + balances.inPayoutMinor,
-          currency,
-        )}
-        note="SalesCenta pays out on Mondays"
+      <SummaryHero
+        lead={{
+          label: "Next payout",
+          value: fromMinor(
+            balances.availableMinor + balances.inPayoutMinor,
+            currency,
+          ),
+          note: "SalesCenta pays out on Mondays",
+        }}
         stats={[
           {
             label: "Held",

@@ -12,7 +12,9 @@ const STEP_LABELS: Record<FunnelStep["step"], string> = {
 
 // Ordinal ramp on the brand hue, light -> dark down the funnel
 // (validated against the light surface in the web build of this chart)
-const STEP_COLORS = ["#9a9afe", "#6f68fd", "#533afd", "#372a94"];
+// Brand-blue shades, lightest to darkest down the funnel — not violet,
+// which sat outside the palette.
+const STEP_COLORS = ["#9dbde3", "#5b8fcc", "#2a6db5", "#0050a3"];
 
 const PLOT_HEIGHT = 120;
 const MIN_BAR = 4;

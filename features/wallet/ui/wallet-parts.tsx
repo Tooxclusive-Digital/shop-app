@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { format } from "date-fns";
@@ -45,55 +44,6 @@ export function WalletSection({
       </View>
       {children}
     </RowCardGroup>
-  );
-}
-
-type Figure = { label: string; value: string; note?: string };
-
-/**
- * The tab's money at a glance, on the brand colour so it reads as the
- * point of the screen: one figure large (what's coming next), and the two
- * supporting figures smaller in a band underneath.
- */
-export function BalanceCard({
-  label,
-  value,
-  note,
-  stats,
-}: Figure & { stats: Figure[] }) {
-  return (
-    <View style={styles.balance}>
-      <Text style={styles.balanceLabel}>{label}</Text>
-      <Text style={styles.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-      {note ? <Text style={styles.balanceNote}>{note}</Text> : null}
-
-      <View style={styles.stats}>
-        {stats.map((s, i) => (
-          <Fragment key={s.label}>
-            {i > 0 ? <View style={styles.statDivider} /> : null}
-            <View style={styles.stat}>
-              <Text style={styles.statLabel} numberOfLines={1}>
-                {s.label}
-              </Text>
-              <Text
-                style={styles.statValue}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {s.value}
-              </Text>
-              {s.note ? (
-                <Text style={styles.statNote} numberOfLines={1}>
-                  {s.note}
-                </Text>
-              ) : null}
-            </View>
-          </Fragment>
-        ))}
-      </View>
-    </View>
   );
 }
 
@@ -196,39 +146,6 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     flexShrink: 0,
   },
-  balance: {
-    marginHorizontal: 16,
-    padding: 20,
-    gap: 4,
-    borderRadius: 18,
-    backgroundColor: Colors.primary,
-  },
-  balanceLabel: { fontSize: 13, color: "rgba(255,255,255,0.78)" },
-  balanceValue: {
-    fontSize: 32,
-    fontWeight: "600",
-    color: "#fff",
-    letterSpacing: -0.5,
-    fontVariant: ["tabular-nums"],
-  },
-  balanceNote: { fontSize: 12, color: "rgba(255,255,255,0.72)" },
-  stats: {
-    flexDirection: "row",
-    marginTop: 14,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.1)",
-  },
-  stat: { flex: 1, paddingHorizontal: 12, gap: 2 },
-  statDivider: { width: 1, backgroundColor: "rgba(255,255,255,0.18)" },
-  statLabel: { fontSize: 12, color: "rgba(255,255,255,0.72)" },
-  statValue: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#fff",
-    fontVariant: ["tabular-nums"],
-  },
-  statNote: { fontSize: 11, color: "rgba(255,255,255,0.6)" },
   meta: { fontSize: 12, color: Colors.placeholder },
   status: { fontWeight: "600" },
   emptyRow: { flexDirection: "column", alignItems: "flex-start", gap: 4 },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View, StyleSheet, Linking } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -13,7 +14,6 @@ import type {
 } from "../types/wallet.type";
 import { AwaitingPaymentSheet, PayoutDetailSheet } from "./local-details";
 import {
-  BalanceCard,
   EmptyRow,
   WalletRow,
   WalletSection,
@@ -102,14 +102,15 @@ export function LocalPayouts({
 
   return (
     <View style={styles.stack}>
-      <BalanceCard
-        label="On the way to your bank"
-        value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
-        note={
-          awaitingCount > 0
-            ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
-            : "Nothing waiting"
-        }
+      <SummaryHero
+        lead={{
+          label: "On the way to your bank",
+          value: fromMinor(awaiting?.totalMinor ?? 0, currency),
+          note:
+            awaitingCount > 0
+              ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
+              : "Nothing waiting",
+        }}
         stats={[
           {
             label: "Paid out",
