@@ -22,6 +22,9 @@ export function HomeQuickLinks({
   dispatchRequestsCount: number;
   newQuotesCount: number;
 }) {
+  // One colour, carrying one meaning: brand blue when something's waiting
+  // there, grey when not. Was a different hue per shortcut, which said
+  // nothing a label didn't.
   const links: QuickLink[] = [
     {
       label: "Orders",
@@ -34,21 +37,21 @@ export function HomeQuickLinks({
       label: "On hold",
       count: ordersOnHoldCount,
       iconName: "pause-circle",
-      iconColor: Colors.warning,
+      iconColor: Colors.primary,
       onPress: () => router.push("/(drawer)/(tabs)/orders" as any),
     },
     {
       label: "Dispatch",
       count: dispatchRequestsCount,
       iconName: "truck",
-      iconColor: Colors.chart2,
+      iconColor: Colors.primary,
       onPress: () => router.push("/(screens)/inventory/dispatches" as any),
     },
     {
       label: "Quotes",
       count: newQuotesCount,
       iconName: "file-text",
-      iconColor: Colors.success,
+      iconColor: Colors.primary,
       onPress: () => router.push("/(screens)/quotes" as any),
     },
   ];
@@ -81,9 +84,7 @@ export function HomeQuickLinks({
                   />
                 </View>
                 {!isEmpty && (
-                  <View
-                    style={[styles.countBadge, { backgroundColor: link.iconColor }]}
-                  >
+                  <View style={styles.countBadge}>
                     <Text style={styles.countBadgeText} numberOfLines={1}>
                       {link.count > 99 ? "99+" : link.count}
                     </Text>

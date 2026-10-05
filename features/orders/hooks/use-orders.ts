@@ -210,6 +210,30 @@ export function useCancelOrderWithRefund() {
   });
 }
 
+// Whole-order refund of a fulfilled order (admin's useRefundFulfilledOrder):
+// tags it refunded and returns everything to inventory. Moves no money.
+export function useRefundFulfilledOrder() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      note,
+    }: {
+      orderId: string;
+      note?: string;
+    }) => {
+      try {
+        const res = await axios.post(`/api/orders/${orderId}/refund`, { note });
+        return res.data.data;
+      } catch (err: any) {
+        throw new Error(err.response?.data?.error?.message ?? err.message);
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["orders"] }),
+  });
+}
+
 export function useDeleteManualOrder() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();

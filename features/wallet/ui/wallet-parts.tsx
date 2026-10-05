@@ -1,4 +1,5 @@
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Feather } from "@expo/vector-icons";
 import { format } from "date-fns";
 import { Colors } from "@/shared/constants/colors";
 import { RowCardGroup } from "@/shared/ui/row-card";
@@ -46,41 +47,31 @@ export function WalletSection({
   );
 }
 
-/** A figure: label and note on the left, the amount on the right. */
-export function FigureRow({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <View style={[styles.row, styles.divider]}>
-      <View style={styles.rowInfo}>
-        <Text style={styles.figureLabel}>{label}</Text>
-        {note ? <Text style={styles.meta}>{note}</Text> : null}
-      </View>
-      <Text style={styles.figureValue}>{value}</Text>
-    </View>
-  );
-}
-
 /** A list line: title and amount, then status (coloured) and details. */
 export function WalletRow({
   title,
   amount,
   status,
   meta,
+  onPress,
 }: {
   title: string;
   amount: string;
   status?: { label: string; color: string };
   meta?: string;
+  /** Opens the row's details. */
+  onPress?: () => void;
 }) {
   return (
-    <View style={[styles.row, styles.divider]}>
+    <Pressable
+      style={({ pressed }) => [
+        styles.row,
+        styles.divider,
+        pressed && onPress ? styles.pressed : null,
+      ]}
+      onPress={onPress}
+      disabled={!onPress}
+    >
       <View style={styles.rowInfo}>
         <View style={styles.topRow}>
           <Text style={styles.rowTitle} numberOfLines={1}>
@@ -98,7 +89,10 @@ export function WalletRow({
           {meta}
         </Text>
       </View>
-    </View>
+      {onPress ? (
+        <Feather name="chevron-right" size={18} color={Colors.placeholder} />
+      ) : null}
+    </Pressable>
   );
 }
 
@@ -132,6 +126,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
   },
   divider: { borderTopWidth: 1, borderTopColor: Colors.borderFaint },
+  pressed: { backgroundColor: Colors.muted },
   rowInfo: { flex: 1, gap: 3 },
   topRow: {
     flexDirection: "row",
@@ -147,13 +142,6 @@ const styles = StyleSheet.create({
   },
   rowAmount: {
     fontSize: 15,
-    fontWeight: "600",
-    color: Colors.foreground,
-    flexShrink: 0,
-  },
-  figureLabel: { fontSize: 14, color: Colors.foreground },
-  figureValue: {
-    fontSize: 17,
     fontWeight: "600",
     color: Colors.foreground,
     flexShrink: 0,

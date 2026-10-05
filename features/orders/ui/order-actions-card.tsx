@@ -13,13 +13,18 @@ type StatusAction = {
   label: string;
   onPress: () => void;
   destructive?: boolean;
+  /** Shown but not tappable — with `note` saying why (as admin does
+   * for Return/Refund while a return is open). */
+  disabled?: boolean;
 };
 
 type Props = {
   statusActions: StatusAction[];
+  /** One line under the buttons, e.g. why some are disabled. */
+  note?: string;
 };
 
-export function OrderActionsCard({ statusActions }: Props) {
+export function OrderActionsCard({ statusActions, note }: Props) {
   if (!statusActions.length) return null;
 
   return (
@@ -36,8 +41,10 @@ export function OrderActionsCard({ statusActions }: Props) {
                 style={[
                   styles.outlineBtn,
                   a.destructive && styles.destructiveBtn,
+                  a.disabled && styles.disabledBtn,
                 ]}
                 onPress={a.onPress}
+                disabled={a.disabled}
               >
                 <Text
                   style={[
@@ -50,6 +57,7 @@ export function OrderActionsCard({ statusActions }: Props) {
               </Pressable>
             ))}
           </View>
+          {note ? <Text style={styles.note}>{note}</Text> : null}
         </>
       )}
     </View>
@@ -99,4 +107,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.errorLight,
   },
   destructiveBtnText: { color: Colors.error },
+  disabledBtn: { opacity: 0.45 },
+  note: { fontSize: 12, color: Colors.foregroundMuted, lineHeight: 17 },
 });

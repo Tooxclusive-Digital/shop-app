@@ -1,13 +1,14 @@
 import { View, Text, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { WalletPayoutAccount } from "../types/wallet.type";
-import { WalletSection } from "./wallet-parts";
 
 /**
- * The account Paystack and SalesCenta both pay into. Read-only here, as on
- * admin: it's the company's payout account, changed with the other bank
- * accounts in Settings, so a payout can't be redirected from the Wallet.
+ * The account Paystack and SalesCenta both pay into, at the top of the
+ * Wallet. Read-only, as on admin: it's the company's payout account,
+ * changed with the other bank accounts in Settings, so a payout can't be
+ * redirected from here. Tinted like the app's other balance cards; amber
+ * when payouts can't reach it.
  */
 export function PayoutAccountCard({
   account,
@@ -28,63 +29,92 @@ export function PayoutAccountCard({
           : null;
 
   return (
-    <WalletSection title="Payout account">
-      {account === undefined ? (
-        <View style={[styles.row, styles.divider]}>
-          <Text style={styles.muted}>
-            {loading ? "Loading…" : "Couldn't load your payout account."}
-          </Text>
+    <View style={[styles.card, problem ? styles.cardProblem : null]}>
+      <View style={styles.top}>
+        <View style={styles.iconTile}>
+          <MaterialCommunityIcons
+            name="bank-outline"
+            size={20}
+            color={problem ? Colors.warning : Colors.primary}
+          />
         </View>
-      ) : account ? (
-        <>
-          <Line label="Bank" value={account.bankName} />
-          <Line label="Account number" value={account.accountNumber} />
-          <Line label="Account name" value={account.accountName} />
-        </>
-      ) : null}
+        <View style={styles.info}>
+          <Text style={styles.kicker}>Paid into</Text>
+          {account ? (
+            <>
+              <Text style={styles.bank} numberOfLines={1}>
+                {account.bankName}
+              </Text>
+              <Text style={styles.number}>{account.accountNumber}</Text>
+              <Text style={styles.name} numberOfLines={1}>
+                {account.accountName}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.muted}>
+              {account === null
+                ? "No payout account"
+                : loading
+                  ? "Loading…"
+                  : "Couldn't load your payout account."}
+            </Text>
+          )}
+        </View>
+      </View>
 
       {problem ? (
-        <View style={[styles.row, styles.divider, styles.problem]}>
-          <Feather name="alert-circle" size={15} color={Colors.warning} />
+        <View style={styles.problemRow}>
+          <Feather name="alert-circle" size={14} color={Colors.warning} />
           <Text style={styles.problemText}>{problem}</Text>
         </View>
       ) : null}
-    </WalletSection>
-  );
-}
-
-function Line({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={[styles.row, styles.divider]}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1}>
-        {value}
-      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-    gap: 12,
-    backgroundColor: Colors.card,
+  card: {
+    marginHorizontal: 16,
+    padding: 14,
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: Colors.primaryMuted,
+    backgroundColor: Colors.primaryLight,
   },
-  divider: { borderTopWidth: 1, borderTopColor: Colors.borderFaint },
-  label: { fontSize: 14, color: Colors.foregroundMuted },
-  value: {
-    flexShrink: 1,
+  cardProblem: { borderColor: "#fde68a", backgroundColor: Colors.warningLight },
+  top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  iconTile: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: Colors.card,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  info: { flex: 1, gap: 1 },
+  kicker: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  bank: {
+    marginTop: 2,
     fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
-    textAlign: "right",
+  },
+  number: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: Colors.foreground,
+    letterSpacing: 0.6,
     fontVariant: ["tabular-nums"],
   },
-  muted: { fontSize: 13, color: Colors.placeholder },
-  problem: { alignItems: "flex-start", justifyContent: "flex-start" },
-  problemText: { flex: 1, fontSize: 13, color: Colors.warning, lineHeight: 18 },
+  name: { fontSize: 13, color: Colors.foregroundMuted },
+  muted: { marginTop: 2, fontSize: 13, color: Colors.foregroundMuted },
+  problemRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
+  problemText: { flex: 1, fontSize: 12, color: Colors.warning, lineHeight: 17 },
 });

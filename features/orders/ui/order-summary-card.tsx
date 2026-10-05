@@ -5,6 +5,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { OrderWithItems } from "../types/order.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
+import { SummaryHero } from "@/shared/ui/summary-hero";
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
@@ -40,6 +41,7 @@ export function OrderSummaryCard({
   canEditOrigin = false,
   onEditOrigin,
   paid,
+  refunded,
 }: {
   order: OrderWithItems;
   canEditOrigin?: boolean;
@@ -49,6 +51,10 @@ export function OrderSummaryCard({
    * matching admin's order-payments-card.tsx (nothing to show for an
    * order with no recorded payments yet). */
   paid?: number;
+  /** Sum of the order's refund records, in major units. order.total never
+   * changes on a refund, so this is the only place it shows — as admin's
+   * Refunded / Net rows. Hidden when nothing's been refunded. */
+  refunded?: number;
 }) {
   const { money } = useFormatMoney();
   const metaItems: { label: string; value: React.ReactNode }[] = [
@@ -63,82 +69,106 @@ export function OrderSummaryCard({
     value: order.createdAt ? <FormattedDate date={order.createdAt} /> : "—",
   });
 
+  const total = Number(order.total ?? 0);
+  const paidSoFar = paid ?? 0;
+  const statusLabel = ORDER_STATUS_CONFIG[order.status]?.label ?? order.status;
+
   return (
-    <View style={styles.card}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>Order Summary</Text>
-        <StatusBadge status={order.status} />
-      </View>
+    <View style={styles.stack}>
+      {/* The order's money at a glance (the Wallet's card): the total
+          large, what's been paid and what's still owed in the band. The
+          card below keeps the details and how the total was reached. */}
+      <SummaryHero
+        style={styles.hero}
+        lead={{
+          label: "Order total",
+          value: money(total, order.currency),
+          note:
+            refunded && refunded > 0
+              ? `${statusLabel} · Net ${money(total - refunded, order.currency)} after refunds`
+              : statusLabel,
+        }}
+        stats={[
+          { label: "Paid", value: money(paidSoFar, order.currency) },
+          {
+            label: "Outstanding",
+            value: money(Math.max(total - paidSoFar, 0), order.currency),
+          },
+          ...(refunded && refunded > 0
+            ? [{ label: "Refunded", value: money(refunded, order.currency) }]
+            : []),
+        ]}
+      />
 
-      <View style={styles.metaGrid}>
-        {metaItems.map((m) => (
-          <View key={m.label} style={styles.metaItem}>
-            <Text style={styles.metaLabel}>{m.label}</Text>
-            <Text style={styles.metaValue}>{m.value}</Text>
-          </View>
-        ))}
+      <View style={styles.card}>
+        <View style={styles.titleRow}>
+          <Text style={styles.title}>Order Summary</Text>
+          <StatusBadge status={order.status} />
+        </View>
 
-        <View style={styles.metaItem}>
-          <Text style={styles.metaLabel}>Fulfillment location</Text>
-          <View style={styles.metaValueRow}>
-            <Text style={styles.metaValue}>
-              {order.originLocationName ?? "—"}
-            </Text>
-            {canEditOrigin && (
-              <Pressable onPress={onEditOrigin} hitSlop={8}>
-                <Feather name="edit-2" size={13} color={Colors.foregroundMuted} />
-              </Pressable>
-            )}
+        <View style={styles.metaGrid}>
+          {metaItems.map((m) => (
+            <View key={m.label} style={styles.metaItem}>
+              <Text style={styles.metaLabel}>{m.label}</Text>
+              <Text style={styles.metaValue}>{m.value}</Text>
+            </View>
+          ))}
+
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Fulfillment location</Text>
+            <View style={styles.metaValueRow}>
+              <Text style={styles.metaValue}>
+                {order.originLocationName ?? "—"}
+              </Text>
+              {canEditOrigin && (
+                <Pressable onPress={onEditOrigin} hitSlop={8}>
+                  <Feather
+                    name="edit-2"
+                    size={13}
+                    color={Colors.foregroundMuted}
+                  />
+                </Pressable>
+              )}
+            </View>
           </View>
         </View>
+
+        <View style={styles.divider} />
+
+        <SummaryRow
+          label="Subtotal"
+          value={money(Number(order.subtotal ?? 0), order.currency)}
+        />
+        <SummaryRow
+          label="Shipping"
+          value={money(Number(order.shippingTotal ?? 0), order.currency)}
+        />
+        <SummaryRow
+          label="Tax"
+          value={money(Number(order.taxTotal ?? 0), order.currency)}
+        />
+        <SummaryRow
+          label="Discount"
+          value={money(Number(order.discountTotal ?? 0), order.currency)}
+        />
+
+        <View style={styles.divider} />
+
+        <View style={styles.totalRow}>
+          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalValue}>
+            {money(Number(order.total ?? 0), order.currency)}
+          </Text>
+        </View>
       </View>
-
-      <View style={styles.divider} />
-
-      <SummaryRow
-        label="Subtotal"
-        value={money(Number(order.subtotal ?? 0), order.currency)}
-      />
-      <SummaryRow
-        label="Shipping"
-        value={money(Number(order.shippingTotal ?? 0), order.currency)}
-      />
-      <SummaryRow
-        label="Tax"
-        value={money(Number(order.taxTotal ?? 0), order.currency)}
-      />
-      <SummaryRow
-        label="Discount"
-        value={money(Number(order.discountTotal ?? 0), order.currency)}
-      />
-
-      <View style={styles.divider} />
-
-      <View style={styles.totalRow}>
-        <Text style={styles.totalLabel}>Total</Text>
-        <Text style={styles.totalValue}>
-          {money(Number(order.total ?? 0), order.currency)}
-        </Text>
-      </View>
-
-      {!!paid && paid > 0 && (
-        <>
-          <View style={styles.divider} />
-          <SummaryRow label="Paid" value={money(paid, order.currency)} />
-          <SummaryRow
-            label="Outstanding"
-            value={money(
-              Math.max(Number(order.total ?? 0) - paid, 0),
-              order.currency,
-            )}
-          />
-        </>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  stack: { gap: 12 },
+  // The screen already pads 16 a side.
+  hero: { marginHorizontal: 0 },
   card: {
     backgroundColor: "#fff",
     borderRadius: 8,
