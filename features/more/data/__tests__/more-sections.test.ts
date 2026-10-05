@@ -74,7 +74,7 @@ describe("buildSections", () => {
         (i) => i.label,
       );
 
-    expect(labelsIn(buildSections(0))).toContain("Payout");
+    expect(labelsIn(buildSections(0))[0]).toBe("Payout");
     expect(
       labelsIn(buildSections(0, false, undefined, true, undefined, undefined, true)),
     ).not.toContain("Payout");

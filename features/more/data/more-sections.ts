@@ -5,6 +5,9 @@ import type { PluginKey } from "../types/plugin.type";
 export type MoreItem = {
   label: string;
   icon: string;
+  /** Feather by default; "mci" renders `icon` from MaterialCommunityIcons,
+   * for the few Feather doesn't have (Payout's coins). */
+  iconSet?: "feather" | "mci";
   route?: string;
   comingSoon?: boolean;
   /** Set at render time when the user lacks the required permission. */
@@ -262,6 +265,20 @@ export function buildSections(
       slug: "getting-paid",
       icon: "credit-card",
       items: [
+        // First: money on its way to the merchant's bank — Paystack's
+        // payouts and SalesCenta's international wallet. Named Payout like
+        // admin's sidebar row; the screen itself is titled Wallet.
+        ...(hidesPayouts
+          ? []
+          : [
+              {
+                label: "Payout",
+                icon: "hand-coin-outline",
+                iconSet: "mci" as const,
+                route: "/(screens)/wallet",
+                permissions: ["billing.payments.read"],
+              },
+            ]),
         {
           label: "Payment Methods",
           icon: "credit-card",
@@ -277,19 +294,6 @@ export function buildSections(
           route: "/(screens)/bank-accounts",
           permissions: ["payments.read"],
         },
-        // Money on its way to the merchant's bank: Paystack's payouts and
-        // SalesCenta's international wallet. Named Payout like admin's
-        // sidebar row; the screen itself is titled Wallet.
-        ...(hidesPayouts
-          ? []
-          : [
-              {
-                label: "Payout",
-                icon: "dollar-sign",
-                route: "/(screens)/wallet",
-                permissions: ["billing.payments.read"],
-              },
-            ]),
         {
           label: "Tax Settings",
           icon: "file-text",

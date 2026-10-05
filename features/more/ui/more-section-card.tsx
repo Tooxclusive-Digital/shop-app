@@ -1,6 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { MoreItemIcon } from "./more-item-icon";
 import { Colors } from "@/shared/constants/colors";
 import type { MoreItem, MoreSection } from "../data/more-sections";
 
@@ -61,8 +62,8 @@ function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
               }}
             >
               <View style={{ width: 22, alignItems: "center" }}>
-                <Feather
-                  name={item.icon as any}
+                <MoreItemIcon
+                  item={item}
                   size={19}
                   color={
                     item.destructive
