@@ -13,6 +13,10 @@ export type SessionUser = {
   avatar?: string;
   role?: string;
   permissions?: string[];
+  /** False until the owner finishes setup (their first store). Comes from
+   *  login, 2FA and signup, and is corrected on launch from the store list
+   *  (see AuthRedirect). Undefined on sessions saved before this existed. */
+  onboardingCompleted?: boolean;
 };
 
 export type Session = {
