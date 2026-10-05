@@ -7,8 +7,8 @@ import { usePayouts, usePendingPayouts } from "../hooks/use-wallet";
 import type { DateRange } from "../config/wallet-range";
 import type { PendingPayout } from "../types/wallet.type";
 import {
+  BalanceCard,
   EmptyRow,
-  FigureRow,
   WalletRow,
   WalletSection,
   payoutStatus,
@@ -17,17 +17,15 @@ import {
 
 /**
  * The Local tab: what Paystack has paid into the merchant's bank from card
- * and bank-transfer sales, and what's still on its way. Admin's Local tab,
- * as grouped rows.
+ * and bank-transfer sales, and what's still on its way. Admin's Local tab:
+ * the figures on a balance card, then the lists as grouped rows.
  */
 export function LocalPayouts({
   range,
   rangeLabel,
-  accountCard,
 }: {
   range: DateRange;
   rangeLabel: string;
-  accountCard: React.ReactNode;
 }) {
   const { fromMinor } = useFormatMoney();
   const payoutsQuery = usePayouts(range);
@@ -78,7 +76,6 @@ export function LocalPayouts({
             }}
           />
         )}
-        {accountCard}
       </View>
     );
   }
@@ -95,33 +92,31 @@ export function LocalPayouts({
 
   return (
     <View style={styles.stack}>
-      <WalletSection title="Summary">
-        <FigureRow
-          label="On the way to your bank"
-          value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
-          note={
-            awaitingCount > 0
-              ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
-              : "Nothing waiting"
-          }
-        />
-        <FigureRow
-          label="Paid out"
-          value={fromMinor(paidOutMinor, currency)}
-          note={rangeLabel}
-        />
-        <FigureRow
-          label="Last payout"
-          value={
-            lastPaid ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency) : "—"
-          }
-          note={
-            lastPaid ? shortDate(lastPaid.settlementDate) : "No payouts yet"
-          }
-        />
-      </WalletSection>
-
-      {accountCard}
+      <BalanceCard
+        label="On the way to your bank"
+        value={fromMinor(awaiting?.totalMinor ?? 0, currency)}
+        note={
+          awaitingCount > 0
+            ? `${awaitingCount} payment${awaitingCount === 1 ? "" : "s"} awaiting payout`
+            : "Nothing waiting"
+        }
+        stats={[
+          {
+            label: "Paid out",
+            value: fromMinor(paidOutMinor, currency),
+            note: rangeLabel,
+          },
+          {
+            label: "Last payout",
+            value: lastPaid
+              ? fromMinor(lastPaid.paidOutMinor, lastPaid.currency)
+              : "—",
+            note: lastPaid
+              ? shortDate(lastPaid.settlementDate)
+              : "No payouts yet",
+          },
+        ]}
+      />
 
       {awaitingCount > 0 && awaiting ? (
         <WalletSection
