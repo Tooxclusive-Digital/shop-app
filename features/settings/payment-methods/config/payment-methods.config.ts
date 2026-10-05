@@ -16,7 +16,7 @@ export type PaymentMethodConfigDef = {
   key: string;
   label: string;
   description?: string;
-  category: "online" | "manual";
+  category: "online" | "manual" | "international";
   method: PaymentMethodType;
   provider: PaymentProvider | null;
   /** Feather icon glyph, used as a fallback when iconUrl/brandIcon isn't set. */
@@ -37,6 +37,11 @@ export type PaymentMethodConfigDef = {
    * a method has no `fields` — its card renders a connect/disconnect flow
    * instead of the config sheet. */
   connectFlow?: boolean;
+  /** Taken by SalesCenta on its own Stripe account, not the merchant's: a
+   * shopper paying in another currency than the store's. Nothing to
+   * connect or toggle — it's on when the store offers other currencies
+   * (Store Settings), so its card shows that instead. */
+  international?: boolean;
   /** Renders one of two forms depending on the merchant's plan — Enterprise
    * supplies their own gateway keys, everyone else settles through ours via
    * a subaccount. The card resolves which at runtime from the server. */
@@ -126,16 +131,15 @@ export const PAYMENT_METHODS: PaymentMethodConfigDef[] = [
     key: "stripe",
     label: "Stripe",
     description:
-      "Accept card payments worldwide. Connect your Stripe account in a few taps — no API keys to copy.",
-    category: "online",
+      "Shoppers abroad pay by card in their own currency, through SalesCenta. You're paid your naira price, less the 1% commission.",
+    category: "international",
     method: PaymentMethodType.gateway,
     provider: PaymentProvider.stripe,
     icon: "dollar-sign",
     iconUrl: "https://centa-hr.s3.amazonaws.com/019b40f4-a8f1-7b26-84d0-45069767fa8c/0x0.png",
-    // Connect replaces the old publishable/secret/webhook key form: the
-    // merchant authorises us inside Stripe's own hosted onboarding, and we
-    // store an account id instead of their credentials.
-    connectFlow: true,
+    // SalesCenta takes these payments on its own Stripe account, so there's
+    // no merchant account to connect (Stripe Connect is no longer used here).
+    international: true,
     hasSettings: false,
     fields: [],
   },

@@ -317,6 +317,16 @@ export function buildSections(
       icon: "layout",
       items: [
         {
+          // The store picked in the switcher: its name, image, whether the
+          // storefront is online, and the currencies shoppers can pay in.
+          // Here, not under Account: it shapes the website, and Account was
+          // at its item limit.
+          label: "Store Settings",
+          icon: "shopping-bag",
+          route: "/(screens)/settings/store",
+          permissions: ["stores.read"],
+        },
+        {
           label: "Edit Website",
           icon: "edit-3",
           route: "/(screens)/online-store/customise",
