@@ -120,6 +120,10 @@ export function buildSections(
    * (see MoreSection.badge). undefined (nav context still loading)
    * shows no badge rather than a wrong number for a moment. */
   pluginsOffCount?: number,
+  /** Drops Payout: Enterprise is paid out by its own Paystack account.
+   * The callers also pass true while the plan is still loading, so it
+   * never flashes up for them (as admin's hidesPayouts). */
+  hidesPayouts = false,
 ): MoreSection[] {
   // A bookings merchant who has never added a product has nothing for
   // Stock to report on — same reasoning as admin's hidesProductSide.
@@ -273,6 +277,19 @@ export function buildSections(
           route: "/(screens)/bank-accounts",
           permissions: ["payments.read"],
         },
+        // Money on its way to the merchant's bank: Paystack's payouts and
+        // SalesCenta's international wallet. Named Payout like admin's
+        // sidebar row; the screen itself is titled Wallet.
+        ...(hidesPayouts
+          ? []
+          : [
+              {
+                label: "Payout",
+                icon: "dollar-sign",
+                route: "/(screens)/wallet",
+                permissions: ["billing.payments.read"],
+              },
+            ]),
         {
           label: "Tax Settings",
           icon: "file-text",
@@ -471,16 +488,6 @@ export function buildSections(
           // reconciliation are desk work for a finance team. Same
           // reasoning as admin's comprehensiveReports.
           planFeature: "comprehensiveReports",
-        },
-        // Money on its way to the merchant's bank: Paystack's payouts and
-        // SalesCenta's international wallet. Named Payout like admin's
-        // sidebar row; the screen itself is titled Wallet. Beside Expenses,
-        // the other money screen that isn't a sale.
-        {
-          label: "Payout",
-          icon: "dollar-sign",
-          route: "/(screens)/wallet",
-          permissions: ["billing.payments.read"],
         },
         {
           label: "Expenses",
