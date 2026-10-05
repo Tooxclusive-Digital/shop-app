@@ -9,6 +9,10 @@ import { isSubscriptionUsable, isEnterprisePlan } from "../config/plan-features.
 // ALWAYS_ALLOWED_PREFIXES.
 const ALWAYS_ALLOWED_SEGMENTS = ["billing", "trial-ended", "subscription-lapsed"];
 
+// The lockout screens themselves: somewhere a merchant with a usable
+// subscription has no business being.
+const LOCKOUT_SEGMENTS = ["trial-ended", "subscription-lapsed"];
+
 /**
  * App-wide lockout redirect: runs as a sibling of the root Stack (not a
  * wrapper) and, when the company's subscription is expired/past its
@@ -31,12 +35,15 @@ const ALWAYS_ALLOWED_SEGMENTS = ["billing", "trial-ended", "subscription-lapsed"
 export function SubscriptionGate() {
   // /subscriptions/me is open to every role; billing-summary needs
   // credits.read and would 403 for staff, falsely showing "suspended".
-  const { data, isLoading, isError } = useMySubscription();
+  const { data, isSuccess, isFetching } = useMySubscription();
   const router = useRouter();
   const segments = useSegments();
 
   const usable = isSubscriptionUsable(data);
   const isAllowedRoute = ALWAYS_ALLOWED_SEGMENTS.some((seg) =>
+    segments.includes(seg as never),
+  );
+  const onLockoutScreen = LOCKOUT_SEGMENTS.some((seg) =>
     segments.includes(seg as never),
   );
   const isCustom = isEnterprisePlan(data?.plan?.name);
@@ -48,13 +55,26 @@ export function SubscriptionGate() {
       : "/(screens)/subscription-lapsed";
 
   useEffect(() => {
-    if (isLoading || isError) return;
+    // Only an answer from the server decides. "Not loading and no error"
+    // isn't one: while the persisted query cache restores on a cold start
+    // (and while offline) the query is pending with isLoading false, and
+    // this used to read that missing data as a lapsed subscription. The
+    // root layout's old always-on redirect to the tabs hid it; without
+    // that, a relaunch left everyone on the lapsed screen. Mid-refetch,
+    // wait for the fresh answer rather than act on the cached one.
+    if (!isSuccess || isFetching) return;
+
+    if (usable) {
+      // Never leave a usable account on a lockout screen — including
+      // anyone the bug above already put there.
+      if (onLockoutScreen) router.replace("/(drawer)/(tabs)");
+      return;
+    }
     if (isAllowedRoute) return;
-    if (usable) return;
 
     router.replace(redirectTo as any);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isLoading, isError, isAllowedRoute, usable, redirectTo]);
+  }, [isSuccess, isFetching, isAllowedRoute, onLockoutScreen, usable, redirectTo]);
 
   return null;
 }
