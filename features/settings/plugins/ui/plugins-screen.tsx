@@ -183,28 +183,34 @@ export function PluginsScreen() {
               still depends on it.
             </Text>
 
-            {(plugins ?? []).map((plugin) => (
-              <PluginCard
-                key={plugin.key}
-                plugin={plugin}
-                isPending={
-                  setPlugin.isPending && setPlugin.variables?.key === plugin.key
-                }
-                onToggle={(enabled) =>
-                  setPlugin.mutate(
-                    { key: plugin.key, enabled },
-                    {
-                      onError: (e: any) =>
-                        Alert.alert(
-                          "Error",
-                          e?.message ??
-                            `Could not turn ${plugin.label} ${enabled ? "on" : "off"}`,
-                        ),
-                    },
-                  )
-                }
-              />
-            ))}
+            {/* A plugin newer than this build (the backend adds them
+                before the app catches up) has no icon here: skip it
+                rather than crash the screen. */}
+            {(plugins ?? [])
+              .filter((plugin) => plugin.key in PLUGIN_DISPLAY)
+              .map((plugin) => (
+                <PluginCard
+                  key={plugin.key}
+                  plugin={plugin}
+                  isPending={
+                    setPlugin.isPending &&
+                    setPlugin.variables?.key === plugin.key
+                  }
+                  onToggle={(enabled) =>
+                    setPlugin.mutate(
+                      { key: plugin.key, enabled },
+                      {
+                        onError: (e: any) =>
+                          Alert.alert(
+                            "Error",
+                            e?.message ??
+                              `Could not turn ${plugin.label} ${enabled ? "on" : "off"}`,
+                          ),
+                      },
+                    )
+                  }
+                />
+              ))}
 
             <SectionHeader title="Integrations" />
 
@@ -221,10 +227,9 @@ export function PluginsScreen() {
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>Booking approval</Text>
                   <Text style={styles.cardDescription}>
-                    New bookings confirm automatically once a slot is
-                    available. Turn this on to review and accept or
-                    decline each request yourself before the guest is
-                    asked to pay.
+                    New bookings confirm automatically once a slot is available.
+                    Turn this on to review and accept or decline each request
+                    yourself before the guest is asked to pay.
                   </Text>
                 </View>
 
