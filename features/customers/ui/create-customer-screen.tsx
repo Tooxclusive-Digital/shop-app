@@ -38,6 +38,11 @@ export function CreateCustomerScreen() {
   const createCustomer = useCreateCustomer();
 
   const [email, setEmail] = useState("");
+  // Who invoices and quotes bill (admin #96). Left blank, the display
+  // name is the contact's name.
+  const [displayName, setDisplayName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [taxId, setTaxId] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -96,6 +101,9 @@ export function CreateCustomerScreen() {
     try {
       await createCustomer.mutateAsync({
         email: email.trim().toLowerCase(),
+        displayName: displayName.trim() || undefined,
+        companyName: companyName.trim() || undefined,
+        taxId: taxId.trim() || undefined,
         firstName: firstName.trim() || undefined,
         lastName: lastName.trim() || undefined,
         phone: phone.trim() || undefined,
@@ -104,8 +112,6 @@ export function CreateCustomerScreen() {
         address: startedAddress
           ? {
               label: "Default",
-              firstName: firstName.trim() || undefined,
-              lastName: lastName.trim() || undefined,
               line1: line1.trim(),
               line2: line2.trim() || undefined,
               city: city.trim(),
@@ -147,34 +153,68 @@ export function CreateCustomerScreen() {
               autoCorrect={false}
             />
 
-            <Text style={styles.label}>First name</Text>
+            <Text style={styles.label}>Display name</Text>
             <TextInput
               style={styles.input}
-              value={firstName}
-              onChangeText={setFirstName}
-              placeholder="Jane"
+              value={displayName}
+              onChangeText={setDisplayName}
+              placeholder="e.g. The Wheatbaker Hotel"
+              placeholderTextColor={Colors.placeholder}
+              autoCapitalize="words"
+            />
+            <Text style={styles.hint}>
+              Printed on invoices and quotes. Left blank, it&apos;s the
+              contact&apos;s name.
+            </Text>
+
+            <Text style={styles.label}>Company</Text>
+            <TextInput
+              style={styles.input}
+              value={companyName}
+              onChangeText={setCompanyName}
+              placeholder="Optional"
               placeholderTextColor={Colors.placeholder}
               autoCapitalize="words"
             />
 
-            <Text style={styles.label}>Last name</Text>
-            <TextInput
-              style={styles.input}
-              value={lastName}
-              onChangeText={setLastName}
-              placeholder="Doe"
-              placeholderTextColor={Colors.placeholder}
-              autoCapitalize="words"
-            />
+            <Text style={styles.label}>Contact person</Text>
+            <View style={styles.pair}>
+              <TextInput
+                style={[styles.input, styles.half]}
+                value={firstName}
+                onChangeText={setFirstName}
+                placeholder="First name"
+                placeholderTextColor={Colors.placeholder}
+                autoCapitalize="words"
+              />
+              <TextInput
+                style={[styles.input, styles.half]}
+                value={lastName}
+                onChangeText={setLastName}
+                placeholder="Last name"
+                placeholderTextColor={Colors.placeholder}
+                autoCapitalize="words"
+              />
+            </View>
 
             <Text style={styles.label}>Phone</Text>
             <TextInput
               style={styles.input}
               value={phone}
               onChangeText={setPhone}
-              placeholder="+44…"
+              placeholder="+234…"
               placeholderTextColor={Colors.placeholder}
               keyboardType="phone-pad"
+            />
+
+            <Text style={styles.label}>Tax ID</Text>
+            <TextInput
+              style={styles.input}
+              value={taxId}
+              onChangeText={setTaxId}
+              placeholder="Optional"
+              placeholderTextColor={Colors.placeholder}
+              autoCapitalize="characters"
             />
 
             <Pressable
@@ -293,6 +333,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { flex: 1 },
   bodyContent: { paddingHorizontal: 20, paddingBottom: 48 },
+  hint: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 6 },
+  pair: { flexDirection: "row", gap: 8 },
+  half: { flex: 1, minWidth: 0 },
   label: {
     fontSize: 12,
     fontWeight: "500",
