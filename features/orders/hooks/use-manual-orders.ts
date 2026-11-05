@@ -20,8 +20,14 @@ export type CreateManualOrderPayload = {
   channel?: ChannelValue;
   originInventoryLocationId: string;
   fulfillmentModel: "payment_first" | "stock_first";
-  skipDraft: boolean;
+  skipDraft?: boolean;
   customerId?: string | null;
+  shippingAddress?: Record<string, unknown> | null;
+  billingAddress?: Record<string, unknown> | null;
+  /** Products picked before saving, added with the order (backend #208). */
+  items?: { variantId: string; quantity: number; unitPrice?: number }[];
+  /** Lines that aren't products, added the same way. */
+  customItems?: { name: string; quantity: number; unitPrice: number }[];
 };
 
 export function useManualOrders(orderId?: string, canCheckStock = false) {

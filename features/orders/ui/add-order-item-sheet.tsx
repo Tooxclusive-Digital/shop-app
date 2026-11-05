@@ -29,6 +29,10 @@ export type PickedVariant = {
   productName: string | null;
   title: string;
   unitPrice: number | null;
+  sku?: string | null;
+  imageUrl?: string | null;
+  /** Stock where the search was scoped (locationId), when picked. */
+  available?: number;
 };
 
 type Props = {
@@ -124,6 +128,9 @@ export function AddOrderItemSheet({
           picked?.suggestedUnitPrice != null
             ? Number(picked.suggestedUnitPrice)
             : null,
+        sku: picked?.sku ?? null,
+        imageUrl: picked?.imageUrl ?? null,
+        available: picked?.available,
       });
       setSelectedVariantId(null);
       setSearch("");
