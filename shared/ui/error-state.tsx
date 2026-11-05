@@ -1,9 +1,14 @@
 import { EmptyState } from "./empty-state";
+import { accessErrorCopy } from "../api/access-error";
 
 type ErrorStateProps = {
   title?: string;
   description?: string;
   onRetry?: () => void;
+  /** The failed request's error. A 403 (no access, or not on the plan)
+   * then says so instead of blaming the connection, and offers no retry:
+   * trying again won't change the answer. */
+  error?: unknown;
 };
 
 /**
@@ -16,7 +21,18 @@ export function ErrorState({
   title = "Couldn't load this",
   description = "Check your connection and try again.",
   onRetry,
+  error,
 }: ErrorStateProps) {
+  const access = error ? accessErrorCopy(error) : null;
+  if (access) {
+    return (
+      <EmptyState
+        icon="lock"
+        title={access.title}
+        description={access.description}
+      />
+    );
+  }
   return (
     <EmptyState
       icon="alert-triangle"

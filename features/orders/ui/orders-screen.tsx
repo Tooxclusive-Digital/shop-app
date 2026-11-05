@@ -126,6 +126,7 @@ export function OrdersScreen() {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -236,6 +237,7 @@ export function OrdersScreen() {
             title="Couldn't load orders"
             description="Check your connection and try again."
             onRetry={refetch}
+            error={error}
           />
         ) : rows.length === 0 ? (
           <EmptyState

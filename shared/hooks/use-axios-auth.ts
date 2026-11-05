@@ -3,6 +3,8 @@ import { axiosInstance } from "../api/axios";
 import { useAuthStore } from "../store/auth-store";
 import { useRefreshToken } from "./use-refresh-token";
 import { Session } from "../types/session.types";
+import { queryClient } from "../api/query-client";
+import { accessErrorKind, accessErrorMessage } from "../api/access-error";
 
 // axiosInstance is a module-level singleton, but this hook used to attach
 // its interceptors inside a per-component useEffect — with 78 call sites
@@ -18,6 +20,18 @@ import { Session } from "../types/session.types";
 // current — so there's one interceptor pair for the app's lifetime.
 let latestSession: Session | null = null;
 let latestRefreshToken: (() => Promise<string | null>) | null = null;
+
+// A lockout answer usually arrives from several calls at once (a screen's
+// worth of queries). One refresh of the subscription is enough.
+let lastLockoutCheck = 0;
+function recheckSubscription() {
+  const now = Date.now();
+  if (now - lastLockoutCheck < 15_000) return;
+  lastLockoutCheck = now;
+  // SubscriptionGate reads this and sends the merchant to the right
+  // lockout screen (trial ended, lapsed, or Enterprise billing).
+  void queryClient.invalidateQueries({ queryKey: ["subscriptions", "me"] });
+}
 
 axiosInstance.interceptors.request.use(
   (config) => {
@@ -45,6 +59,20 @@ axiosInstance.interceptors.response.use(
       } catch {
         return Promise.reject(error);
       }
+    }
+
+    // 402 and 403: no pop-up here, since many are expected and handled
+    // where they happen (a plan limit on save, a list a role can't read).
+    // Two things for every screen instead:
+    // - the error says what the API said, not axios's "Request failed
+    //   with status code 403", for screens that show error.message;
+    // - a lapsed subscription refreshes the subscription, so the lockout
+    //   screen takes over rather than raw errors on every screen.
+    const kind = accessErrorKind(error);
+    if (kind) {
+      const message = accessErrorMessage(error);
+      if (message) error.message = message;
+      if (kind === "lockout") recheckSubscription();
     }
 
     return Promise.reject(error);
