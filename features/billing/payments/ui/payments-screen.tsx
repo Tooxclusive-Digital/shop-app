@@ -4,11 +4,13 @@ import {
   StyleSheet,
   RefreshControl,
   FlatList,
+  ActivityIndicator,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import { useGetPayments } from "../hooks/use-payments";
+import { useInfinitePayments } from "../hooks/use-payments";
+import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { PaymentRow } from "./payment-row";
 import { PaymentDetailSheet } from "./payment-detail-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -71,12 +73,26 @@ export function PaymentsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounceValue(search, 400);
   const params = useMemo(
-    () => ({ storeId: activeStoreId, limit: 100, offset: 0 }),
-    [activeStoreId],
+    () => ({ storeId: activeStoreId, q: debouncedSearch.trim() }),
+    [activeStoreId, debouncedSearch],
   );
 
-  const { data: payments = [], isLoading, refetch } = useGetPayments(params);
+  const {
+    data,
+    isLoading,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfinitePayments(params);
+  const payments = useMemo(
+    () => data?.pages.flatMap((p) => p.rows) ?? [],
+    [data],
+  );
+  const total = data?.pages[0]?.count ?? payments.length;
   const sections = useMemo(() => groupIntoSections(payments), [payments]);
 
   const onRefresh = useCallback(async () => {
@@ -113,7 +129,14 @@ export function PaymentsScreen() {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Payments Received" />
+        <WashHeader
+          title="Payments Received"
+          search={{
+            value: search,
+            onChange: setSearch,
+            placeholder: "Search payer, reference or number",
+          }}
+        />
 
         {isLoading ? (
           <SkeletonList
@@ -124,7 +147,11 @@ export function PaymentsScreen() {
           <EmptyState
             icon="dollar-sign"
             title="No payments found"
-            description="Payments will appear here once recorded"
+            description={
+              search
+                ? "Try a different search term"
+                : "Payments will appear here once recorded"
+            }
           />
         ) : (
           <FlatList
@@ -141,13 +168,25 @@ export function PaymentsScreen() {
             }
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
+            onEndReached={() => {
+              if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+            }}
+            onEndReachedThreshold={0.5}
             ListFooterComponent={
-              <View style={styles.endRow}>
-                <Text style={styles.endText}>
-                  {payments.length} payment{payments.length !== 1 ? "s" : ""}{" "}
-                  total
-                </Text>
-              </View>
+              isFetchingNextPage ? (
+                <ActivityIndicator
+                  style={styles.endRow}
+                  color={Colors.primary}
+                />
+              ) : (
+                <View style={styles.endRow}>
+                  <Text style={styles.endText}>
+                    {hasNextPage
+                      ? `${payments.length} of ${total} payments`
+                      : `${total} payment${total !== 1 ? "s" : ""}`}
+                  </Text>
+                </View>
+              )
             }
           />
         )}
