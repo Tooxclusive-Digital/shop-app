@@ -48,6 +48,9 @@ const EMPTY = {
   postalCode: "",
   country: "",
   isActive: true,
+  // A new warehouse ships online orders and a new shop doesn't, as the
+  // backend defaults; picking the type sets it.
+  fulfillsOnlineOrders: true,
 };
 
 /**
@@ -111,6 +114,8 @@ function LocationForm({
           postalCode: location.postalCode ?? "",
           country: location.country ?? "",
           isActive: location.isActive ?? true,
+          fulfillsOnlineOrders:
+            location.fulfillsOnlineOrders ?? location.type === "warehouse",
         }
       : EMPTY,
   );
@@ -141,6 +146,7 @@ function LocationForm({
       postalCode: form.postalCode.trim() || null,
       country: form.country.trim() || null,
       isActive: form.isActive,
+      fulfillsOnlineOrders: form.fulfillsOnlineOrders,
       ...(!isEdit && { storeId: activeStoreId }),
     };
 
@@ -200,7 +206,10 @@ function LocationForm({
                 styles.typeBtn,
                 form.type === t.value && styles.typeBtnActive,
               ]}
-              onPress={() => set("type", t.value)}
+              onPress={() => {
+                set("type", t.value);
+                set("fulfillsOnlineOrders", t.value === "warehouse");
+              }}
             >
               <Feather
                 name={t.icon as any}
@@ -300,6 +309,25 @@ function LocationForm({
           <Toggle
             value={form.isActive}
             onValueChange={(v) => set("isActive", v)}
+            thumbColor="#fff"
+          />
+        </View>
+
+        {/* As admin #137: online orders ship from the best location for
+            the customer's state (backend #174). */}
+        <View style={styles.toggleRow}>
+          <View style={styles.toggleText}>
+            <Text style={styles.toggleLabel}>Online orders</Text>
+            <Text style={styles.toggleSub}>
+              Fulfil online orders from this location. An online order ships
+              from a location in the customer&apos;s state that has everything
+              in it, otherwise from your warehouse. Set the state above so
+              orders can be matched.
+            </Text>
+          </View>
+          <Toggle
+            value={form.fulfillsOnlineOrders}
+            onValueChange={(v) => set("fulfillsOnlineOrders", v)}
             thumbColor="#fff"
           />
         </View>
@@ -431,6 +459,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   toggleLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  toggleText: { flex: 1, minWidth: 0, marginRight: 12 },
   toggleSub: { fontSize: 12, color: Colors.placeholder, marginTop: 2 },
   errorBox: {
     marginTop: 14,
