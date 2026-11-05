@@ -41,6 +41,10 @@ type Props = {
   onPick?: (picked: PickedVariant) => void;
   title?: string;
   submitLabel?: string;
+  /** The order's fulfilment location: stock shown is what's there, not
+   * the store's total across every location (admin #161). */
+  locationId?: string | null;
+  locationName?: string | null;
 };
 
 export function AddOrderItemSheet({
@@ -51,6 +55,8 @@ export function AddOrderItemSheet({
   onPick,
   title = "Add Item",
   submitLabel = "Add to Order",
+  locationId,
+  locationName,
 }: Props) {
   const { activeStoreId } = useStoreScope();
   const { width } = useWindowDimensions();
@@ -94,7 +100,7 @@ export function AddOrderItemSheet({
     isLoading: searchLoading,
     search,
     setSearch,
-  } = useVariantSearch(activeStoreId, false);
+  } = useVariantSearch(activeStoreId, false, locationId);
 
   const handleAdd = async () => {
     if (!selectedVariantId) {
@@ -166,7 +172,12 @@ export function AddOrderItemSheet({
           <View style={styles.handle} />
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>{title}</Text>
+              {!!locationName && (
+                <Text style={styles.subtitle}>Stock at {locationName}</Text>
+              )}
+            </View>
             <Pressable onPress={onClose} hitSlop={8}>
               <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
@@ -450,6 +461,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
+  headerText: { flex: 1, gap: 2 },
+  subtitle: { fontSize: 12, color: Colors.placeholder },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",

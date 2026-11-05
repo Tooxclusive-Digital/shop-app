@@ -635,6 +635,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onClose={() => setAddItemOpen(false)}
                 orderId={order.id}
                 currency={order.currency}
+                locationId={order.originInventoryLocationId}
+                locationName={order.originLocationName}
               />
               <OrderCustomItemSheet
                 open={addCustomItemOpen}

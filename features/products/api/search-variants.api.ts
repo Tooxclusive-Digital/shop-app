@@ -15,6 +15,8 @@ export async function searchStoreVariantsApi(
   axios: AxiosInstance,
   params: {
     storeId: string;
+    /** Stock shown is what's at this location, not the store's total. */
+    locationId?: string;
     search?: string;
     limit?: number;
     requireStock?: boolean;

@@ -11,6 +11,9 @@ import {
 export function useVariantSearch(
   storeId?: string | null,
   requireStock?: boolean,
+  /** Stock at this location rather than across the store (e.g. an
+   * order's fulfilment location). */
+  locationId?: string | null,
 ) {
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
@@ -24,6 +27,8 @@ export function useVariantSearch(
       "variants",
       "store",
       storeId,
+      "location",
+      locationId ?? null,
       "search",
       debouncedSearch,
       requireStock,
@@ -32,6 +37,7 @@ export function useVariantSearch(
     queryFn: () =>
       searchStoreVariantsApi(axios, {
         storeId: storeId!,
+        locationId: locationId ?? undefined,
         search: debouncedSearch,
         limit: 500,
         requireStock,
