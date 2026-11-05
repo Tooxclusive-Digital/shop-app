@@ -22,6 +22,7 @@ import {
   type CustomerAddress,
 } from "../types/admin-customer.type";
 import { AddressForm } from "./address-form";
+import { contactName, customerName, sameName } from "../lib/customer-name";
 import { format } from "date-fns";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
@@ -59,17 +60,24 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
     refetch();
   }, [refetch]);
 
-  const fullName = customer
-    ? [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "—"
-    : "—";
   // The detail endpoint returns billingEmail/loginEmail, never a plain
   // `email` — reading customer.email gave undefined everywhere.
   const email = customer ? customerEmail(customer) : "";
-  const headerTitle = customer
-    ? fullName !== "—"
-      ? fullName
-      : email
+  // The name invoices print (admin #96), with the company and the contact
+  // underneath when they say something the name doesn't.
+  const fullName = customer ? customerName({ ...customer, email }) : "—";
+  const contact = customer ? contactName(customer) : "";
+  const subline = customer
+    ? [
+        customer.companyName && !sameName(customer.companyName, fullName)
+          ? customer.companyName
+          : null,
+        contact && !sameName(contact, fullName) ? contact : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : "";
+  const headerTitle = customer ? fullName : "";
   const isSubscriber = customer?.entityType === "subscriber";
 
   return (
@@ -116,14 +124,13 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
             <View style={styles.profileCard}>
               <View style={styles.avatar}>
                 <Text style={styles.avatarText}>
-                  {(
-                    customer.firstName?.[0] ??
-                    email?.[0] ??
-                    "?"
-                  ).toUpperCase()}
+                  {(fullName !== "—" ? fullName[0] : "?").toUpperCase()}
                 </Text>
               </View>
               <Text style={styles.profileName}>{fullName}</Text>
+              {!!subline && (
+                <Text style={styles.profileEmail}>{subline}</Text>
+              )}
               <Text style={styles.profileEmail}>{email}</Text>
             </View>
 
@@ -135,11 +142,12 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                   with an Edit button hidden in a menu above it. */}
               <InfoRow label="Email" value={email} />
               <View style={styles.divider} />
-              <InfoRow
-                label="Company"
-                value={customer.addresses?.[0]?.companyName ?? "—"}
-              />
-              <View style={styles.divider} />
+              {!!customer.taxId && (
+                <>
+                  <InfoRow label="Tax ID" value={customer.taxId} />
+                  <View style={styles.divider} />
+                </>
+              )}
               <InfoRow
                 label="Created"
                 value={
@@ -217,16 +225,19 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                         />
                       )}
                     </View>
-                    <Text style={styles.addressLine}>
-                      {((addr as any).addressee ??
-                        [addr.firstName, addr.lastName]
-                          .filter(Boolean)
-                          .join(" ")) ||
-                        "—"}
-                    </Text>
-                    {(addr as any).companyName && (
-                      <Text style={styles.addressCompany}>
-                        {(addr as any).companyName}
+                    {/* Attention, as admin's address card: older
+                        addresses only have a name on the address. */}
+                    {!!(
+                      addr.addressee ||
+                      addr.firstName ||
+                      addr.lastName
+                    ) && (
+                      <Text style={styles.addressLine}>
+                        Attn:{" "}
+                        {addr.addressee ??
+                          [addr.firstName, addr.lastName]
+                            .filter(Boolean)
+                            .join(" ")}
                       </Text>
                     )}
                     {addr.line1 && (
@@ -449,9 +460,4 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   emptyText: { fontSize: 13, color: Colors.placeholder },
-  addressCompany: {
-    fontSize: 12,
-    color: Colors.placeholder,
-    fontStyle: "italic",
-  },
 });

@@ -45,14 +45,8 @@ export function AddressForm({
   const updateAddress = useUpdateCustomerAddress(customerId, address?.id);
 
   const [label, setLabel] = useState(address?.label ?? "");
-  const [addressee, setAddressee] = useState(
-    (address as any)?.addressee ?? "",
-  );
-  const [companyName, setCompanyName] = useState(
-    (address as any)?.companyName ?? "",
-  );
-  const [firstName, setFirstName] = useState(address?.firstName ?? "");
-  const [lastName, setLastName] = useState(address?.lastName ?? "");
+  // Attention: who the address is for, as admin's address form.
+  const [addressee, setAddressee] = useState(address?.addressee ?? "");
   const [line1, setLine1] = useState(address?.line1 ?? "");
   const [line2, setLine2] = useState(address?.line2 ?? "");
   const [city, setCity] = useState(address?.city ?? "");
@@ -75,19 +69,21 @@ export function AddressForm({
     }
     setError(null);
 
+    // As admin #96: an emptied field is sent as "" when editing, which
+    // the backend clears; left out, the old value stayed. A new address
+    // just leaves blanks out. The address's own name and company aren't
+    // asked for any more (the customer holds those), so they're left be.
+    const optional = (v: string) => v.trim() || (isEdit ? "" : undefined);
     const payload = {
-      label: label.trim() || undefined,
-      addressee: addressee.trim() || undefined,
-      companyName: companyName.trim() || undefined,
-      firstName: firstName.trim() || undefined,
-      lastName: lastName.trim() || undefined,
+      label: optional(label),
+      addressee: optional(addressee),
       line1: line1.trim(),
-      line2: line2.trim() || undefined,
+      line2: optional(line2),
       city: city.trim() || undefined,
-      state: state || undefined,
-      postalCode: postalCode.trim() || undefined,
+      state: optional(state),
+      postalCode: optional(postalCode),
       country: country.trim() || undefined,
-      phone: phone.trim() || undefined,
+      phone: optional(phone),
       isDefaultShipping,
       isDefaultBilling,
     };
@@ -118,8 +114,7 @@ export function AddressForm({
               autoCapitalize="words"
             />
 
-            {/* Invoice addressee */}
-            <Text style={styles.label}>Addressee</Text>
+            <Text style={styles.label}>Attention</Text>
             <TextInput
               style={styles.input}
               value={addressee}
@@ -129,43 +124,9 @@ export function AddressForm({
               autoCapitalize="words"
             />
             <Text style={styles.hint}>
-              Used as the name on invoices. Overrides first/last name if set.
+              Who it&apos;s for. The customer&apos;s name and company come
+              from their details.
             </Text>
-
-            <Text style={styles.label}>Company Name</Text>
-            <TextInput
-              style={styles.input}
-              value={companyName}
-              onChangeText={setCompanyName}
-              placeholder="e.g. Acme Corporation"
-              placeholderTextColor={Colors.placeholder}
-              autoCapitalize="words"
-            />
-
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <Text style={styles.label}>First Name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={firstName}
-                  onChangeText={setFirstName}
-                  placeholder="Jane"
-                  placeholderTextColor={Colors.placeholder}
-                  autoCapitalize="words"
-                />
-              </View>
-              <View style={styles.half}>
-                <Text style={styles.label}>Last Name</Text>
-                <TextInput
-                  style={styles.input}
-                  value={lastName}
-                  onChangeText={setLastName}
-                  placeholder="Doe"
-                  placeholderTextColor={Colors.placeholder}
-                  autoCapitalize="words"
-                />
-              </View>
-            </View>
 
             <Text style={styles.label}>Address Line 1<RequiredMark /></Text>
             <TextInput

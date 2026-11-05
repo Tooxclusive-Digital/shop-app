@@ -7,14 +7,14 @@ import { Toggle } from "@/shared/ui/toggle";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useUpdateCustomer } from "../hooks/use-customers";
 import type { CustomerDetail } from "../types/admin-customer.type";
+import { contactName } from "../lib/customer-name";
+import { RequiredMark } from "@/shared/ui/required-mark";
 
 /**
- * The customer's own details, editable in place.
- *
- * These five fields used to live behind an "Edit Details" item in the
- * header's overflow menu, which opened a sheet — the only item that menu
- * had. With the address already editable inline, a modal for the name and
- * phone directly above it was the odd one out.
+ * The customer's own details, editable in place: who invoices and quotes
+ * bill, as admin's Customer details (#96). The display name is what
+ * prints, the company prints under it when different, and first/last
+ * name are the contact person.
  *
  * Keyed by the caller on the customer id, so state seeds from the record
  * rather than being synced into it by an effect.
@@ -28,9 +28,17 @@ export function CustomerDetailsForm({
 }) {
   const updateCustomer = useUpdateCustomer(customer.id);
 
+  const [displayName, setDisplayName] = useState(
+    customer.displayName ?? contactName(customer),
+  );
+  const [companyName, setCompanyName] = useState(customer.companyName ?? "");
   const [firstName, setFirstName] = useState(customer.firstName ?? "");
   const [lastName, setLastName] = useState(customer.lastName ?? "");
+  const [billingEmail, setBillingEmail] = useState(
+    customer.billingEmail ?? "",
+  );
   const [phone, setPhone] = useState(customer.phone ?? "");
+  const [taxId, setTaxId] = useState(customer.taxId ?? "");
   const [marketingOptIn, setMarketingOptIn] = useState(
     !!customer.marketingOptIn,
   );
@@ -38,12 +46,27 @@ export function CustomerDetailsForm({
   const [error, setError] = useState<string | null>(null);
 
   const handleSave = async () => {
+    if (!displayName.trim()) {
+      setError("Enter a display name");
+      return;
+    }
+    const email = billingEmail.trim();
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Enter a valid email");
+      return;
+    }
     setError(null);
     try {
+      // A cleared optional field goes as "", which the backend clears;
+      // left out, the old value stayed.
       await updateCustomer.mutateAsync({
-        firstName: firstName.trim() || undefined,
-        lastName: lastName.trim() || undefined,
-        phone: phone.trim() || undefined,
+        displayName: displayName.trim(),
+        companyName: companyName.trim(),
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        billingEmail: email,
+        phone: phone.trim(),
+        taxId: taxId.trim(),
         marketingOptIn,
         isActive,
       });
@@ -58,24 +81,59 @@ export function CustomerDetailsForm({
 
   return (
     <View>
-      <Text style={styles.label}>First name</Text>
+      <Text style={styles.label}>
+        Display name<RequiredMark />
+      </Text>
       <TextInput
         style={styles.input}
-        value={firstName}
-        onChangeText={setFirstName}
-        placeholder="Jane"
+        value={displayName}
+        onChangeText={setDisplayName}
+        placeholder="e.g. The Wheatbaker Hotel"
+        placeholderTextColor={Colors.placeholder}
+        autoCapitalize="words"
+      />
+      <Text style={styles.hint}>Printed on invoices and quotes.</Text>
+
+      <Text style={styles.label}>Company</Text>
+      <TextInput
+        style={styles.input}
+        value={companyName}
+        onChangeText={setCompanyName}
+        placeholder="Optional"
         placeholderTextColor={Colors.placeholder}
         autoCapitalize="words"
       />
 
-      <Text style={styles.label}>Last name</Text>
+      <Text style={styles.label}>Contact person</Text>
+      <View style={styles.pair}>
+        <TextInput
+          style={[styles.input, styles.half]}
+          value={firstName}
+          onChangeText={setFirstName}
+          placeholder="First name"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="words"
+        />
+        <TextInput
+          style={[styles.input, styles.half]}
+          value={lastName}
+          onChangeText={setLastName}
+          placeholder="Last name"
+          placeholderTextColor={Colors.placeholder}
+          autoCapitalize="words"
+        />
+      </View>
+
+      <Text style={styles.label}>Email</Text>
       <TextInput
         style={styles.input}
-        value={lastName}
-        onChangeText={setLastName}
-        placeholder="Doe"
+        value={billingEmail}
+        onChangeText={setBillingEmail}
+        placeholder="billing@company.com"
         placeholderTextColor={Colors.placeholder}
-        autoCapitalize="words"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
       />
 
       <Text style={styles.label}>Phone</Text>
@@ -83,9 +141,19 @@ export function CustomerDetailsForm({
         style={styles.input}
         value={phone}
         onChangeText={setPhone}
-        placeholder="+44…"
+        placeholder="+234…"
         placeholderTextColor={Colors.placeholder}
         keyboardType="phone-pad"
+      />
+
+      <Text style={styles.label}>Tax ID</Text>
+      <TextInput
+        style={styles.input}
+        value={taxId}
+        onChangeText={setTaxId}
+        placeholder="Optional"
+        placeholderTextColor={Colors.placeholder}
+        autoCapitalize="characters"
       />
 
       <Pressable
@@ -146,6 +214,9 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     backgroundColor: Colors.muted,
   },
+  hint: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 6 },
+  pair: { flexDirection: "row", gap: 8 },
+  half: { flex: 1, minWidth: 0 },
   checkRow: {
     flexDirection: "row",
     alignItems: "center",
