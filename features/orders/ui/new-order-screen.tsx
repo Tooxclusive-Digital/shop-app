@@ -13,6 +13,7 @@ import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { useContentWidth } from "@/shared/ui/content-container";
@@ -61,39 +62,6 @@ type CustomLine = {
 
 const variantLabel = (title?: string | null) =>
   title && title !== "Default Title" ? title : null;
-
-function QtyStepper({
-  value,
-  onChange,
-  name,
-}: {
-  value: number;
-  onChange: (q: number) => void;
-  name: string;
-}) {
-  return (
-    <View style={styles.stepper}>
-      <Pressable
-        style={[styles.stepBtn, value <= 1 && styles.stepBtnDisabled]}
-        disabled={value <= 1}
-        onPress={() => onChange(value - 1)}
-        accessibilityLabel={`One fewer ${name}`}
-        hitSlop={4}
-      >
-        <Feather name="minus" size={14} color={Colors.foreground} />
-      </Pressable>
-      <Text style={styles.stepValue}>{value}</Text>
-      <Pressable
-        style={styles.stepBtn}
-        onPress={() => onChange(value + 1)}
-        accessibilityLabel={`One more ${name}`}
-        hitSlop={4}
-      >
-        <Feather name="plus" size={14} color={Colors.foreground} />
-      </Pressable>
-    </View>
-  );
-}
 
 function LineRow({
   name,
@@ -145,7 +113,11 @@ function LineRow({
         </Text>
       </View>
       <View style={styles.lineControls}>
-        <QtyStepper value={quantity} onChange={onQuantityChange} name={name} />
+        <QuantityStepper
+          value={quantity}
+          onChange={onQuantityChange}
+          itemName={name}
+        />
         <View style={styles.priceBox}>
           <Text style={styles.priceCurrency}>{currency}</Text>
           <TextInput
@@ -248,30 +220,33 @@ export function NewOrderScreen() {
     setCustomLines(fn);
   };
 
-  const addPicked = (p: PickedVariant) =>
-    updateLines((prev) => {
-      const i = prev.findIndex((l) => l.variantId === p.variantId);
-      if (i >= 0) {
-        const next = [...prev];
-        next[i] = { ...next[i], quantity: next[i].quantity + p.quantity };
-        return next;
-      }
-      const price = p.unitPrice != null ? String(p.unitPrice) : "";
-      return [
-        ...prev,
-        {
-          variantId: p.variantId,
-          productName: p.productName,
-          title: p.title,
-          sku: p.sku ?? null,
-          imageUrl: p.imageUrl ?? null,
-          available: p.available,
-          quantity: p.quantity,
-          price,
-          listPrice: price,
-        },
-      ];
-    });
+  // Picking a product already on the order adds to its quantity.
+  const addPicked = (picked: PickedVariant[]) =>
+    updateLines((prev) =>
+      picked.reduce((lines, p) => {
+        const i = lines.findIndex((l) => l.variantId === p.variantId);
+        if (i >= 0) {
+          const next = [...lines];
+          next[i] = { ...next[i], quantity: next[i].quantity + p.quantity };
+          return next;
+        }
+        const price = p.unitPrice != null ? String(p.unitPrice) : "";
+        return [
+          ...lines,
+          {
+            variantId: p.variantId,
+            productName: p.productName,
+            title: p.title,
+            sku: p.sku ?? null,
+            imageUrl: p.imageUrl ?? null,
+            available: p.available,
+            quantity: p.quantity,
+            price,
+            listPrice: price,
+          },
+        ];
+      }, prev),
+    );
 
   const changeLocation = (id: string) => {
     setLocationId(id);
@@ -419,7 +394,7 @@ export function NewOrderScreen() {
                 disabled={!origin}
               >
                 <Feather name="plus" size={15} color="#fff" />
-                <Text style={styles.addBtnPrimaryText}>Add product</Text>
+                <Text style={styles.addBtnPrimaryText}>Add products</Text>
               </Pressable>
               <Pressable
                 style={styles.addBtn}
@@ -633,7 +608,7 @@ export function NewOrderScreen() {
         locationId={origin?.locationId ?? null}
         locationName={origin?.name ?? null}
         onPick={addPicked}
-        title="Add product"
+        title="Add products"
         submitLabel="Add to order"
       />
       <OrderCustomItemSheet
@@ -723,24 +698,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingLeft: 54,
   },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 6 },
-  stepBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepBtnDisabled: { opacity: 0.4 },
-  stepValue: {
-    minWidth: 22,
-    textAlign: "center",
-    fontSize: 13.5,
-    fontWeight: "600",
-    color: Colors.foreground,
-  },
   priceBox: {
     flex: 1,
     flexDirection: "row",
@@ -755,6 +712,7 @@ const styles = StyleSheet.create({
   priceCurrency: { fontSize: 11, color: Colors.foregroundMuted },
   priceInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13.5,
     color: Colors.foreground,
     textAlign: "right",

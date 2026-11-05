@@ -20,6 +20,7 @@ import {
   useConvertQuoteToOrder,
   useDownloadQuotePdf,
   useUpdateQuote,
+  useAddQuoteItems,
 } from "../hooks/use-quotes";
 import { SendQuoteSheet } from "./send-quote-sheet";
 import { EditCustomerSheet } from "@/features/orders/ui/edit-customer-sheet";
@@ -33,7 +34,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { ConvertQuoteSheet } from "./convert-quote-sheet";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
-import { AddQuoteItemsSheet } from "./add-quote-items-sheet";
+import { AddOrderItemSheet } from "@/features/orders/ui/add-order-item-sheet";
 import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
 import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
 import { QuoteItemTaxSheet } from "./quote-item-tax-sheet";
@@ -88,6 +89,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const { permissions } = useAuthPermissions();
   const { canConvert, canUpdate } = useQuotePermissions(permissions);
   const updateQuote = useUpdateQuote();
+  const addQuoteItems = useAddQuoteItems();
   const [sendOpen, setSendOpen] = useState(false);
   const [billToOpen, setBillToOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
@@ -679,10 +681,21 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             />
           )}
 
-          <AddQuoteItemsSheet
+          <AddOrderItemSheet
             open={addItemsOpen}
             onClose={() => setAddItemsOpen(false)}
-            quoteId={quoteId}
+            currency={quote?.currency ?? undefined}
+            title="Add products"
+            submitLabel="Add to quote"
+            onPick={(picked) =>
+              addQuoteItems.mutateAsync({
+                quoteId,
+                items: picked.map((p) => ({
+                  variantId: p.variantId,
+                  quantity: p.quantity,
+                })),
+              })
+            }
           />
 
           <AddQuoteCustomItemSheet

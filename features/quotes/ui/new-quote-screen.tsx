@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { useContentWidth } from "@/shared/ui/content-container";
@@ -64,26 +65,29 @@ export function NewQuoteScreen() {
     setLines(fn);
   };
 
-  const addPicked = (p: PickedVariant) =>
-    updateLines((prev) => {
-      const i = prev.findIndex((l) => l.variantId === p.variantId);
-      if (i >= 0) {
-        const next = [...prev];
-        next[i] = { ...next[i], quantity: next[i].quantity + p.quantity };
-        return next;
-      }
-      return [
-        ...prev,
-        {
-          variantId: p.variantId,
-          productName: p.productName,
-          title: p.title,
-          imageUrl: p.imageUrl ?? null,
-          quantity: p.quantity,
-          price: p.unitPrice,
-        },
-      ];
-    });
+  // Picking a product already on the quote adds to its quantity.
+  const addPicked = (picked: PickedVariant[]) =>
+    updateLines((prev) =>
+      picked.reduce((lines, p) => {
+        const i = lines.findIndex((l) => l.variantId === p.variantId);
+        if (i >= 0) {
+          const next = [...lines];
+          next[i] = { ...next[i], quantity: next[i].quantity + p.quantity };
+          return next;
+        }
+        return [
+          ...lines,
+          {
+            variantId: p.variantId,
+            productName: p.productName,
+            title: p.title,
+            imageUrl: p.imageUrl ?? null,
+            quantity: p.quantity,
+            price: p.unitPrice,
+          },
+        ];
+      }, prev),
+    );
 
   // A linked customer fills the name and email; clearing it leaves what's
   // typed.
@@ -223,49 +227,19 @@ export function NewQuoteScreen() {
                       </Text>
                     )}
                     <View style={styles.lineControls}>
-                      <Pressable
-                        style={[
-                          styles.stepBtn,
-                          l.quantity <= 1 && styles.stepBtnDisabled,
-                        ]}
-                        disabled={l.quantity <= 1}
-                        onPress={() =>
+                      <QuantityStepper
+                        value={l.quantity}
+                        onChange={(n) =>
                           updateLines((prev) =>
                             prev.map((x) =>
                               x.variantId === l.variantId
-                                ? { ...x, quantity: x.quantity - 1 }
+                                ? { ...x, quantity: n }
                                 : x,
                             ),
                           )
                         }
-                        accessibilityLabel={`One fewer ${name}`}
-                      >
-                        <Feather
-                          name="minus"
-                          size={14}
-                          color={Colors.foreground}
-                        />
-                      </Pressable>
-                      <Text style={styles.stepValue}>{l.quantity}</Text>
-                      <Pressable
-                        style={styles.stepBtn}
-                        onPress={() =>
-                          updateLines((prev) =>
-                            prev.map((x) =>
-                              x.variantId === l.variantId
-                                ? { ...x, quantity: x.quantity + 1 }
-                                : x,
-                            ),
-                          )
-                        }
-                        accessibilityLabel={`One more ${name}`}
-                      >
-                        <Feather
-                          name="plus"
-                          size={14}
-                          color={Colors.foreground}
-                        />
-                      </Pressable>
+                        itemName={name}
+                      />
                       <Text style={styles.rate}>
                         × {l.price != null ? money(l.price, currency) : "—"}
                       </Text>
@@ -348,7 +322,7 @@ export function NewQuoteScreen() {
         onClose={() => setItemSheetOpen(false)}
         currency={currency}
         onPick={addPicked}
-        title="Add product"
+        title="Add products"
         submitLabel="Add to quote"
       />
       {customerSheetOpen && (
@@ -434,23 +408,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     marginTop: 6,
-  },
-  stepBtn: {
-    width: 26,
-    height: 26,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepBtnDisabled: { opacity: 0.4 },
-  stepValue: {
-    minWidth: 22,
-    textAlign: "center",
-    fontSize: 13.5,
-    fontWeight: "600",
-    color: Colors.foreground,
   },
   rate: { fontSize: 12.5, color: Colors.foregroundMuted, marginLeft: 4 },
   lineRight: { alignItems: "flex-end", justifyContent: "space-between" },
