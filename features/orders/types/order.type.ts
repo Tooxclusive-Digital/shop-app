@@ -34,7 +34,8 @@ export type Order = {
   channel: OrderChannel;
   currency: string;
   sourceType: string;
-  deliveryMethodType?: "shipping" | "pickup" | null;
+  /** Delivery, Pickup or In store; null until someone decides. */
+  deliveryMethodType?: "shipping" | "pickup" | "in_store" | null;
   shippingMethodLabel?: string | null;
   subtotal?: string;
   discountTotal?: string;
@@ -85,7 +86,36 @@ export type OrderItem = {
   returnedQuantity?: number;
 };
 
+/** An address shaped like the order's own (GET /orders/:id). */
+export type OrderAddress = {
+  customerAddressId?: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  address1?: string | null;
+  address2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postalCode?: string | null;
+  country?: string | null;
+};
+
+/** The order's customer, sent with the order details (backend #207). */
+export type OrderCustomer = {
+  id: string;
+  displayName?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  companyName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  defaultShippingAddress?: OrderAddress | null;
+  defaultBillingAddress?: OrderAddress | null;
+};
+
 export type OrderWithItems = Order & {
   items: OrderItem[];
   events?: OrderEvent[];
+  customer?: OrderCustomer | null;
 };

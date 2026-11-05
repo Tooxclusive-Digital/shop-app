@@ -37,6 +37,8 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { OrderSummaryCard } from "./order-summary-card";
 import { OrderActionsCard } from "./order-actions-card";
 import { OrderAddressCard } from "./order-address-card";
+import { OrderCustomerCard } from "./order-customer-card";
+import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
 import { OrderItemsList } from "./order-items-list";
 import { OrderAuditList } from "./order-audit-list";
 import { StockWarning } from "./stock-warning";
@@ -65,6 +67,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const { permissions } = useAuthPermissions();
   const { canUpdate, canCancel, canEditManual, canDeleteManual, canRefund } =
     useOrderPermissions(permissions);
+  const { canRead: canReadCustomers } = useCustomerPermissions(permissions);
 
   const { data: order, isLoading, refetch } = useGetOrder(orderId);
   const { data: loyaltySettings } = useGetLoyaltySettings();
@@ -474,6 +477,14 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 paid={alreadyPaid}
                 refunded={totalRefunded}
               />
+              {/* Who it's for, as admin: in-store and till sales often
+                  have no address, so the customer isn't in the address. */}
+              {order.customer && (
+                <OrderCustomerCard
+                  customer={order.customer}
+                  canOpenCustomer={canReadCustomers}
+                />
+              )}
               <OrderActionsCard
                 statusActions={statusActions}
                 note={
@@ -504,10 +515,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 />
               </View>
 
-              <OrderAddressCard
-                shippingAddress={order.shippingAddress}
-                billingAddress={order.billingAddress}
-              />
+              <OrderAddressCard order={order} />
 
               {(order.events?.length ?? 0) > 0 && (
                 <View style={styles.card}>
