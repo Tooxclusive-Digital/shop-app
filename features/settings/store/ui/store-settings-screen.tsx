@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -92,13 +93,33 @@ function StoreSettingsScreenInner() {
   const { activeStoreId } = useStoreScope();
   const { permissions } = useAuthPermissions();
   const canEdit = permissions.includes("stores.update");
+  const canCreate = permissions.includes("stores.create");
   const { data: store, isLoading } = useStoreDetails(activeStoreId);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Store Settings" />
+        {/* New store sits here, as on admin's Store settings (#103). */}
+        <WashHeader
+          title="Store Settings"
+          right={
+            canCreate ? (
+              <Pressable
+                style={({ pressed }) => [
+                  styles.newStoreBtn,
+                  pressed && { opacity: 0.7 },
+                ]}
+                onPress={() =>
+                  router.push("/(screens)/settings/new-store" as any)
+                }
+              >
+                <Feather name="plus" size={14} color={Colors.primary} />
+                <Text style={styles.newStoreText}>New store</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
         {isLoading || !store ? (
           <KeyboardAwareScrollView contentContainerStyle={styles.content}>
             <SkeletonDetailCard rows={2} />
@@ -431,6 +452,18 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
 
+  newStoreBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.card,
+  },
+  newStoreText: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   card: {
     backgroundColor: Colors.card,
     borderRadius: 16,
