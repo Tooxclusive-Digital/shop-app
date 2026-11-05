@@ -1,4 +1,6 @@
 import { StoreEmailRecipients } from "./store-email-recipients";
+import { StoreBookingsSection } from "./store-bookings-section";
+import { usePlanFeature } from "@/features/subscriptions/hooks/use-plan-feature";
 import { useMemo, useState } from "react";
 import {
   View,
@@ -142,6 +144,7 @@ function StoreSettingsForm({
   canEdit: boolean;
 }) {
   const update = useUpdateStore(store.id);
+  const { hasAccess: hasBookingsFeature } = usePlanFeature("bookings");
 
   const [form, setForm] = useState<Form>(() => formFromStore(store));
   const [image, setImage] = useState<{
@@ -353,6 +356,11 @@ function StoreSettingsForm({
             </View>
           )}
         </Section>
+
+        {/* Bookings are per store (admin #106), when the plan has them. */}
+        {hasBookingsFeature && (
+          <StoreBookingsSection storeId={store.id} canEdit={canEdit} />
+        )}
 
         <Section title="Store image">
           <View style={styles.imageRow}>
