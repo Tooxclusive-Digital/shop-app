@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Pressable,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { useState, useCallback } from "react";
@@ -19,7 +20,11 @@ import {
   useConvertToLayBuy,
   useFulfillOrder,
   useRefundFulfilledOrder,
+  useFulfilmentOptions,
+  useHoldOrderStock,
+  useReleaseOrderStock,
 } from "../hooks/use-orders";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useGetOrderRefunds, useGetReturns } from "../hooks/use-returns";
 import { isOpenReturn } from "../constants/return-status";
 import { OrderReturnsCard } from "./order-returns-card";
@@ -173,6 +178,50 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // only its fee follows totalsLocked (as admin).
   const canEditDelivery = canUpdate && order?.status !== "cancelled";
 
+  // Enterprise sends orders to the warehouse; a store can also allow
+  // fulfilling directly when the origin has the stock (admin #151).
+  const { data: fulfilmentOptions } = useFulfilmentOptions(
+    order?.id,
+    (isPaid || isLayBuy) && !isAwaitingDispatch && isCustomPlan,
+  );
+  const canFulfilDirectly =
+    !isCustomPlan ||
+    (fulfilmentOptions?.directAllowed === true &&
+      fulfilmentOptions.stockAtOrigin === true);
+  const directShortReason =
+    isCustomPlan && fulfilmentOptions?.directAllowed
+      ? fulfilmentOptions.reason
+      : null;
+
+  // Payment First holds nothing until dispatch unless someone holds it,
+  // typically once a deposit is in (admin #165).
+  const holdMut = useHoldOrderStock();
+  const releaseMut = useReleaseOrderStock();
+  const canHoldStock =
+    !!order &&
+    order.fulfillmentModel === "payment_first" &&
+    !!order.originInventoryLocationId &&
+    !isLocked;
+  const stockHeld = canHoldStock && order?.stockHeld === true;
+  const holdStock = async () => {
+    if (!order) return;
+    try {
+      const res = await holdMut.mutateAsync(order.id);
+      const short = res?.shortfalls ?? [];
+      if (short.length) {
+        Alert.alert(
+          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short at ${order.originLocationName ?? "this location"}`,
+          short.map((x) => `${x.name ?? "Item"}: ${x.quantity} short`).join("\n"),
+        );
+      }
+    } catch (e: any) {
+      Alert.alert(
+        "Stock not held",
+        getApiErrorMessage(e) ?? "Please try again.",
+      );
+    }
+  };
+
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
 
@@ -229,7 +278,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         (isPaid || isLayBuy) &&
         !isAwaitingDispatch &&
         canUpdate &&
-        !isCustomPlan
+        canFulfilDirectly
       ) {
         statusActions.push({
           label: "Fulfill Order",
@@ -244,6 +293,30 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               },
             }),
         });
+      }
+
+      if (canHoldStock && canUpdate) {
+        statusActions.push(
+          stockHeld
+            ? {
+                label: "Release stock",
+                onPress: () =>
+                  setConfirmAction({
+                    title: "Release held stock?",
+                    description:
+                      "The stock held for this order goes back on sale and can be sold to other orders. It's checked again at dispatch.",
+                    confirmLabel: "Yes, release stock",
+                    onConfirm: async () => {
+                      await releaseMut.mutateAsync(order.id);
+                    },
+                  }),
+              }
+            : {
+                label: holdMut.isPending ? "Holding stock…" : "Hold stock",
+                disabled: holdMut.isPending,
+                onPress: holdStock,
+              },
+        );
       }
 
       if (
@@ -503,13 +576,19 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               <OrderActionsCard
                 statusActions={statusActions}
                 note={
-                  !canRefund
-                    ? undefined
-                    : hasOpenReturn && (isFulfilled || isPartiallyRefunded)
-                      ? "A return is already in progress — process it below before starting another."
-                      : isPartiallyRefunded
-                        ? "This order has already been partially refunded — use Return for what's left."
-                        : undefined
+                  canRefund &&
+                  hasOpenReturn &&
+                  (isFulfilled || isPartiallyRefunded)
+                    ? "A return is already in progress — process it below before starting another."
+                    : canRefund && isPartiallyRefunded
+                      ? "This order has already been partially refunded — use Return for what's left."
+                      : (isPaid || isLayBuy) &&
+                          !isAwaitingDispatch &&
+                          directShortReason
+                        ? `${directShortReason} Send it to the warehouse instead.`
+                        : stockHeld
+                          ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+                          : undefined
                 }
               />
               {/* Right under Actions, as admin: an open return waiting to
