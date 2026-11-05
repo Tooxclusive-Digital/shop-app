@@ -170,7 +170,7 @@ export function EditCustomerSheet({
             disabled={!selectedCustomerId}
             style={styles.saveBtn}
           >
-            Save Customer
+            {onPick ? "Use this customer" : "Save Customer"}
           </Button>
         </View>
       </SheetModal>

@@ -48,6 +48,10 @@ export type Quote = {
   customerEmail: string;
   customerName: string;
   customerNote: string | null;
+  /** Printed on the quote PDF, e.g. a deposit schedule. */
+  paymentTerms?: string | null;
+  /** When the quote was last emailed to the customer (admin #109). */
+  sentAt?: string | null;
   meta: unknown | null;
   expiresAt: string | null;
   archivedAt: string | null;

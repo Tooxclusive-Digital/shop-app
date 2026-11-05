@@ -19,7 +19,11 @@ import {
   useRemoveQuoteItems,
   useConvertQuoteToOrder,
   useDownloadQuotePdf,
+  useUpdateQuote,
 } from "../hooks/use-quotes";
+import { SendQuoteSheet } from "./send-quote-sheet";
+import { EditCustomerSheet } from "@/features/orders/ui/edit-customer-sheet";
+import type { CustomerSearchRow } from "@/features/orders/hooks/use-customer-search";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { QUOTE_STATUS_CONFIG } from "../constants/quote-status";
 import { Colors } from "@/shared/constants/colors";
@@ -82,7 +86,10 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
 
   const [convertOpen, setConvertOpen] = useState(false);
   const { permissions } = useAuthPermissions();
-  const { canConvert } = useQuotePermissions(permissions);
+  const { canConvert, canUpdate } = useQuotePermissions(permissions);
+  const updateQuote = useUpdateQuote();
+  const [sendOpen, setSendOpen] = useState(false);
+  const [billToOpen, setBillToOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
   const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [editingQty, setEditingQty] = useState<{
@@ -128,6 +135,28 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     }
 
     updateStatus.mutate({ id: quote.id, status });
+  };
+
+  // Who the quote bills, as admin's Bill To: picking a customer links it
+  // and fills the quote's name and email from their record.
+  const changeBillTo = (c: CustomerSearchRow) => {
+    if (!quote || c.id === quote.customerId) return;
+    const name = [c.firstName, c.lastName].filter(Boolean).join(" ");
+    updateQuote.mutate(
+      {
+        id: quote.id,
+        customerId: c.id,
+        ...(name ? { customerName: name } : {}),
+        ...(c.email ? { customerEmail: c.email } : {}),
+      },
+      {
+        onError: (e: any) =>
+          Alert.alert(
+            "Customer not changed",
+            getApiErrorMessage(e) ?? "Please try again.",
+          ),
+      },
+    );
   };
 
   const handleRemoveItem = (itemId: string) => {
@@ -198,6 +227,13 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
         label: "Create Order",
         icon: "repeat",
         onPress: () => setConvertOpen(true),
+      });
+    }
+    if (canUpdate && !isArchived && !hasOrder) {
+      moreMenuItems.push({
+        label: quote.sentAt ? "Send again" : "Send to customer",
+        icon: "send",
+        onPress: () => setSendOpen(true),
       });
     }
     moreMenuItems.push({
@@ -289,8 +325,12 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                         value: <FormattedDate date={quote.createdAt} />,
                       },
                       {
-                        label: "Updated",
-                        value: <FormattedDate date={quote.updatedAt} />,
+                        label: "Sent",
+                        value: quote.sentAt ? (
+                          <FormattedDate date={quote.sentAt} />
+                        ) : (
+                          "Not sent"
+                        ),
                       },
                     ].map((m) => (
                       <View key={m.label} style={styles.metaItem}>
@@ -301,6 +341,20 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                       </View>
                     ))}
                   </View>
+
+                  {canUpdate && !isLocked && (
+                    <Pressable
+                      onPress={() => setBillToOpen(true)}
+                      hitSlop={6}
+                      disabled={updateQuote.isPending}
+                    >
+                      <Text style={styles.changeLink}>
+                        {quote.customerId
+                          ? "Change customer"
+                          : "Link a customer from your list"}
+                      </Text>
+                    </Pressable>
+                  )}
 
                   {quote.customerNote && (
                     <>
@@ -606,6 +660,25 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             onConvert={handleConvert}
           />
 
+          {quote && sendOpen && (
+            <SendQuoteSheet
+              onClose={() => setSendOpen(false)}
+              quoteId={quote.id}
+              defaultEmail={quote.customerEmail ?? ""}
+              sentBefore={!!quote.sentAt}
+            />
+          )}
+
+          {quote && billToOpen && (
+            <EditCustomerSheet
+              open
+              onClose={() => setBillToOpen(false)}
+              storeId={quote.storeId ?? activeStoreId ?? null}
+              initialCustomerId={quote.customerId ?? undefined}
+              onPick={changeBillTo}
+            />
+          )}
+
           <AddQuoteItemsSheet
             open={addItemsOpen}
             onClose={() => setAddItemsOpen(false)}
@@ -693,6 +766,7 @@ const styles = StyleSheet.create({
   },
   addItemText: { fontSize: 12, fontWeight: "600", color: Colors.primary },
   metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  changeLink: { fontSize: 13, fontWeight: "600", color: Colors.primary },
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
   metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
