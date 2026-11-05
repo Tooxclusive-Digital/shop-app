@@ -564,15 +564,18 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onEditDelivery={() => setDeliveryOpen(true)}
                 paid={alreadyPaid}
                 refunded={totalRefunded}
+                // Who it's for, above the Order Summary: in-store and till
+                // sales often have no address, so the customer isn't in
+                // the address.
+                beforeDetails={
+                  order.customer ? (
+                    <OrderCustomerCard
+                      customer={order.customer}
+                      canOpenCustomer={canReadCustomers}
+                    />
+                  ) : undefined
+                }
               />
-              {/* Who it's for, as admin: in-store and till sales often
-                  have no address, so the customer isn't in the address. */}
-              {order.customer && (
-                <OrderCustomerCard
-                  customer={order.customer}
-                  canOpenCustomer={canReadCustomers}
-                />
-              )}
               <OrderActionsCard
                 statusActions={statusActions}
                 note={

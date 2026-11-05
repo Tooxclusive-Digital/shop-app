@@ -431,25 +431,6 @@ export function NewOrderScreen() {
             </View>
           </View>
 
-          {/* Summary */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Summary</Text>
-            <View style={styles.sumRow}>
-              <Text style={styles.sumLabel}>
-                Subtotal · {itemCount} item{itemCount !== 1 ? "s" : ""}
-              </Text>
-              <Text style={styles.sumValue}>{money(subtotal, currency)}</Text>
-            </View>
-            <View style={[styles.sumRow, styles.sumTotal]}>
-              <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{money(subtotal, currency)}</Text>
-            </View>
-            <Text style={styles.cardHint}>
-              Discount, shipping and tax are added on the order once it&apos;s
-              created.
-            </Text>
-          </View>
-
           {/* Customer */}
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Customer</Text>
@@ -486,6 +467,25 @@ export function NewOrderScreen() {
                 <Text style={styles.optional}>Optional</Text>
               </Pressable>
             )}
+          </View>
+
+          {/* Summary */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Summary</Text>
+            <View style={styles.sumRow}>
+              <Text style={styles.sumLabel}>
+                Subtotal · {itemCount} item{itemCount !== 1 ? "s" : ""}
+              </Text>
+              <Text style={styles.sumValue}>{money(subtotal, currency)}</Text>
+            </View>
+            <View style={[styles.sumRow, styles.sumTotal]}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={styles.totalValue}>{money(subtotal, currency)}</Text>
+            </View>
+            <Text style={styles.cardHint}>
+              Discount, shipping and tax are added on the order once it&apos;s
+              created.
+            </Text>
           </View>
 
           {/* Order details */}

@@ -43,6 +43,7 @@ export function OrderSummaryCard({
   onEditOrigin,
   canEditDelivery = false,
   onEditDelivery,
+  beforeDetails,
   paid,
   refunded,
 }: {
@@ -51,6 +52,8 @@ export function OrderSummaryCard({
   onEditOrigin?: () => void;
   canEditDelivery?: boolean;
   onEditDelivery?: () => void;
+  /** Shown between the total and the Order Summary card: the customer. */
+  beforeDetails?: React.ReactNode;
   /** Sum of succeeded payments against this order, in major units — see
    * order-detail-screen.tsx. Omitted rows entirely when undefined or 0,
    * matching admin's order-payments-card.tsx (nothing to show for an
@@ -101,6 +104,8 @@ export function OrderSummaryCard({
             : []),
         ]}
       />
+
+      {beforeDetails}
 
       <View style={styles.card}>
         <View style={styles.titleRow}>
