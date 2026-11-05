@@ -1024,6 +1024,28 @@ export function EditProductScreen({ productId }: Props) {
                 </Pressable>
               )}
 
+              {/* Specifications link (admin #129) */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.variantsBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={() =>
+                  router.push(`/(screens)/products/${productId}/specs` as any)
+                }
+              >
+                <View style={styles.variantsBtnLeft}>
+                  <Feather name="list" size={20} color={Colors.primary} />
+                  <View>
+                    <Text style={styles.variantsBtnTitle}>Specifications</Text>
+                    <Text style={styles.variantsBtnSub}>
+                      Sizes, materials and care, and a dimensions diagram
+                    </Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={16} color={Colors.subtle} />
+              </Pressable>
+
               {error && (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{error}</Text>
