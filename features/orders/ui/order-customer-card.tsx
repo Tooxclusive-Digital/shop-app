@@ -47,7 +47,9 @@ export function OrderCustomerCard({
       <Pressable
         style={styles.nameRow}
         disabled={!canOpenCustomer}
-        onPress={() => router.push(`/(screens)/customers/${customer.id}` as any)}
+        onPress={() =>
+          router.push(`/(screens)/customers/${customer.id}` as any)
+        }
         hitSlop={4}
       >
         <Text

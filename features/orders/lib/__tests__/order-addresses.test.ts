@@ -3,10 +3,7 @@ import {
   isCustomerStandIn,
   orderAddresses,
 } from "../order-addresses";
-import type {
-  OrderCustomer,
-  OrderWithItems,
-} from "../../types/order.type";
+import type { OrderCustomer, OrderWithItems } from "../../types/order.type";
 
 const kemi: OrderCustomer = {
   id: "c1",
@@ -89,7 +86,11 @@ describe("orderAddresses", () => {
         customer: { ...kemi, defaultShippingAddress: saved },
       }),
     );
-    expect(res).toEqual({ shipping: saved, billing: saved, fromCustomer: true });
+    expect(res).toEqual({
+      shipping: saved,
+      billing: saved,
+      fromCustomer: true,
+    });
   });
 
   it("has nothing for a walk-in sale with no customer", () => {
@@ -104,12 +105,12 @@ describe("orderAddresses", () => {
 describe("customerName", () => {
   it("prefers the display name, then first and last, then company", () => {
     expect(customerName(kemi)).toBe("Kemi Adebayo");
-    expect(
-      customerName({ id: "c2", firstName: "Ada", lastName: "Obi" }),
-    ).toBe("Ada Obi");
-    expect(
-      customerName({ id: "c3", companyName: "Cedar Court Hotel" }),
-    ).toBe("Cedar Court Hotel");
+    expect(customerName({ id: "c2", firstName: "Ada", lastName: "Obi" })).toBe(
+      "Ada Obi",
+    );
+    expect(customerName({ id: "c3", companyName: "Cedar Court Hotel" })).toBe(
+      "Cedar Court Hotel",
+    );
     expect(customerName({ id: "c4" })).toBeNull();
   });
 });
