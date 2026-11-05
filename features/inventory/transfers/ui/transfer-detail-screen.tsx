@@ -9,6 +9,8 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
+import { useTransferActivity } from "../hooks/use-transfers";
+import { TransferAuditList } from "./transfer-audit-list";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const STATUS_CONFIG = {
@@ -52,6 +54,7 @@ export function TransferDetailScreen({ transfer }: Props) {
   const router = useRouter();
   const contentWidth = useContentWidth();
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
+  const { data: activity = [] } = useTransferActivity(transfer.id);
 
   const isTerminal =
     transfer.status === "completed" || transfer.status === "cancelled";
@@ -218,6 +221,17 @@ export function TransferDetailScreen({ transfer }: Props) {
             ))
           )}
         </View>
+
+        {activity.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Audit Trail</Text>
+            <TransferAuditList
+              activity={activity}
+              fromLocationName={transfer.fromLocationName}
+              toLocationName={transfer.toLocationName}
+            />
+          </View>
+        )}
 
         <View style={{ height: 40 }} />
       </KeyboardAwareScrollView>

@@ -19,6 +19,8 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { FilterSheet, type FilterGroup } from "@/shared/ui/filter-sheet";
+import { useGetCollections } from "@/features/collections/hooks/use-collections";
+import type { Collection } from "@/features/collections/types/collection.type";
 import { RowCard } from "@/shared/ui/row-card";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
@@ -37,6 +39,33 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import type { ProductListRow } from "../types/product.type";
 
 type StatusFilter = "all" | "active" | "draft" | "archived";
+
+/** Each collection followed by its sub-collections, alphabetical at each
+ * level and with their depth, so the list reads like the tree. */
+function collectionsInTreeOrder(all: Collection[]) {
+  const byParent = new Map<string | null, Collection[]>();
+  const ids = new Set(all.map((c) => c.id));
+  for (const c of all) {
+    // A parent that isn't in the list puts the child at the top level.
+    const key = c.parentId && ids.has(c.parentId) ? c.parentId : null;
+    byParent.set(key, [...(byParent.get(key) ?? []), c]);
+  }
+  const out: { collection: Collection; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (parentId: string | null, depth: number) => {
+    const kids = [...(byParent.get(parentId) ?? [])].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    for (const c of kids) {
+      if (seen.has(c.id)) continue;
+      seen.add(c.id);
+      out.push({ collection: c, depth });
+      walk(c.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
 type ProductSort =
   | "newest"
   | "oldest"
@@ -106,14 +135,35 @@ export function ProductsScreen() {
     }
   };
 
+  // A collection narrows the list, its sub-collections included, as
+  // admin's category filter (#130).
+  const [collectionFilter, setCollectionFilter] = useState("all");
+  const { data: collections = [] } = useGetCollections();
+  const collectionOptions = useMemo(
+    () => [
+      { label: "All", value: "all" },
+      // Em spaces indent a sub-collection under its parent.
+      ...collectionsInTreeOrder(collections).map(({ collection, depth }) => ({
+        label: "\u2003".repeat(depth) + collection.name,
+        value: collection.id,
+      })),
+    ],
+    [collections],
+  );
+  // A collection from another store, or since deleted, filters nothing.
+  const collectionId = collections.some((c) => c.id === collectionFilter)
+    ? collectionFilter
+    : undefined;
+
   const productParams = useMemo(
     () => ({
       storeId: activeStoreId ?? undefined,
       search: debouncedSearch.trim() || undefined,
       status: statusFilter,
       sort: productSort as ProductSortParam,
+      categoryId: collectionId,
     }),
-    [activeStoreId, debouncedSearch, statusFilter, productSort],
+    [activeStoreId, debouncedSearch, statusFilter, productSort, collectionId],
   );
 
   const {
@@ -138,7 +188,9 @@ export function ProductsScreen() {
   // Only count deviations from the defaults, so an untouched screen doesn't
   // show a badge implying filters are applied.
   const activeFilterCount =
-    (statusFilter !== "active" ? 1 : 0) + (productSort !== "newest" ? 1 : 0);
+    (statusFilter !== "active" ? 1 : 0) +
+    (productSort !== "newest" ? 1 : 0) +
+    (collectionId ? 1 : 0);
 
   const filterGroups: FilterGroup<any>[] = [
     {
@@ -147,6 +199,17 @@ export function ProductsScreen() {
       options: STATUS_OPTIONS,
       onChange: setStatusFilter,
     },
+    // No group at all when there's nothing to filter by.
+    ...(collections.length > 0
+      ? [
+          {
+            label: "Collection",
+            value: collectionId ?? "all",
+            options: collectionOptions,
+            onChange: setCollectionFilter,
+          },
+        ]
+      : []),
     {
       label: "Sort by",
       value: productSort,
