@@ -154,7 +154,10 @@ export default function RootLayout() {
           persistOptions={{
             persister: queryPersister,
             maxAge: 24 * 60 * 60 * 1000,
-            buster: "v1",
+            // Bumped for the release after 1.1.1: phones that crashed on
+            // the Plugins screen kept the bad list in this cache, and
+            // the crash stopped it refreshing. A new buster drops it.
+            buster: "v2",
           }}
         >
           <StoreScopeProvider>
