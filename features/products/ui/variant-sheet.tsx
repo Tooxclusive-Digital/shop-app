@@ -426,7 +426,7 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
           <View style={styles.fieldGrid}>
             <View style={styles.rowField}>
               <VField
-                label="Weight"
+                label="Weight (kg)"
                 value={weight}
                 onChangeText={setWeight}
                 placeholder="0"

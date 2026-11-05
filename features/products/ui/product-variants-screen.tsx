@@ -704,6 +704,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                             numbers they do. Still on the edit sheet. */}
                         {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
+                        {v.weight != null ? ` · ${Number(v.weight)} kg` : ""}
                       </Text>
                       {/* Cost is the number a merchant checks against the
                           price, so it reads on the row rather than only
@@ -801,6 +802,21 @@ export function ProductVariantsScreen({ productId }: Props) {
                                 salePrice: next,
                                 removeSalePrice: next === null,
                               },
+                            })
+                          }
+                        />
+                        {/* As admin #143: delivery options priced by
+                            weight add up the cart's weight, and a variant
+                            with none counts as 0 kg. Number() drops the
+                            column's trailing zeros, so 1.500 reads 1.5. */}
+                        <QuickField
+                          label="Weight"
+                          value={v.weight == null ? null : Number(v.weight)}
+                          suffix="kg"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { weight: next },
                             })
                           }
                         />
