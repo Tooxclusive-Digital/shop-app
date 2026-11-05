@@ -37,6 +37,7 @@ export type Order = {
   /** Delivery, Pickup or In store; null until someone decides. */
   deliveryMethodType?: "shipping" | "pickup" | "in_store" | null;
   shippingMethodLabel?: string | null;
+  pickupLocationId?: string | null;
   subtotal?: string;
   discountTotal?: string;
   taxTotal?: string;

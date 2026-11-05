@@ -46,6 +46,7 @@ import { AddOrderItemSheet } from "./add-order-item-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import { ApplyDiscountSheet } from "./apply-discount-sheet";
 import { EditShippingSheet } from "./edit-shipping-sheet";
+import { EditDeliverySheet } from "./edit-delivery-sheet";
 import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
@@ -126,6 +127,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
@@ -164,6 +166,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // Dispatch pending confirmation at the current location — changing it
   // now would desync the dispatch record from where goods are picked.
   const canChangeOriginLocation = !isLocked && !isAwaitingDispatch;
+  // Paid in full or with the warehouse: the backend refuses item, discount
+  // and shipping-fee changes then (admin #132).
+  const totalsLocked = isLocked || isPaid || isAwaitingDispatch;
+  // Delivery, Pickup or In store can still be put right after the sale;
+  // only its fee follows totalsLocked (as admin).
+  const canEditDelivery = canUpdate && order?.status !== "cancelled";
 
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
@@ -358,9 +366,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
   const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
   if (order) {
+    // Items, discount and shipping only while the totals can change: the
+    // backend refuses them once paid or with the warehouse (admin #132).
     if (
       (order.sourceType === "manual" || order.sourceType === "quote") &&
-      canEditManual
+      canEditManual &&
+      !totalsLocked
     ) {
       moreMenuItems.push({
         label: "Add Item",
@@ -373,7 +384,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPress: () => setAddCustomItemOpen(true),
       });
     }
-    if (canUpdate) {
+    if (canUpdate && !totalsLocked) {
       moreMenuItems.push({
         label: "Apply Discount",
         icon: "percent",
@@ -384,6 +395,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         icon: "truck",
         onPress: () => setShippingOpen(true),
       });
+    }
+    if (canUpdate) {
       moreMenuItems.push({
         label: "Edit Customer",
         icon: "user",
@@ -474,6 +487,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 order={order}
                 canEditOrigin={canUpdate && canChangeOriginLocation}
                 onEditOrigin={() => setOriginLocationOpen(true)}
+                canEditDelivery={canEditDelivery}
+                onEditDelivery={() => setDeliveryOpen(true)}
                 paid={alreadyPaid}
                 refunded={totalRefunded}
               />
@@ -511,7 +526,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   orderId={order.id}
                   items={order.items ?? []}
                   currency={order.currency}
-                  isLocked={isLocked}
+                  isLocked={totalsLocked}
                 />
               </View>
 
@@ -569,6 +584,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currentLocationId={order.originInventoryLocationId}
                 currentLocationName={order.originLocationName}
               />
+              {deliveryOpen && (
+                <EditDeliverySheet
+                  onClose={() => setDeliveryOpen(false)}
+                  order={order}
+                  feeLocked={totalsLocked}
+                />
+              )}
               {editCustomerOpen && (
                 <EditCustomerSheet
                   open
