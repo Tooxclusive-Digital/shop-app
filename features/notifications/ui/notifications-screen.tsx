@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useCallback, useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { openWebOnlyNotification } from "../lib/web-only-link";
 import { Colors } from "@/shared/constants/colors";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
@@ -117,6 +118,8 @@ export function NotificationsScreen() {
 
     // Navigate based on type + data
     const data = notification.data ?? {};
+    // Follow-ups is web-only: its notifications open the admin.
+    if (openWebOnlyNotification(notification.type, data)) return;
     switch (notification.type) {
       case "new_order":
       case "payment_received":

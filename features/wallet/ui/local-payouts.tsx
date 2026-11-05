@@ -57,6 +57,7 @@ export function LocalPayouts({
       <ErrorState
         title="Couldn't load your payouts"
         onRetry={() => payoutsQuery.refetch()}
+        error={payoutsQuery.error}
       />
     );
   }

@@ -13,7 +13,7 @@ import { useEffect } from "react";
 import { Platform, View } from "react-native";
 import "react-native-reanimated";
 import { KeyboardProvider } from "react-native-keyboard-controller";
-import { QueryClient } from "@tanstack/react-query";
+import { queryClient } from "@/shared/api/query-client";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -48,26 +48,6 @@ export const unstable_settings = {
 };
 
 SplashScreen.preventAutoHideAsync();
-
-// Cached data stays useful for a day — screens render instantly from the
-// last sync while fresh data loads behind them, instead of spinners on
-// every open or flaky connection.
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      gcTime: 24 * 60 * 60 * 1000,
-      // Without this, every remount refetches even data that rarely
-      // changes; 30s avoids redundant round-trips on quick tab flips while
-      // still keeping a live storefront's data fresh.
-      staleTime: 30 * 1000,
-      // Default (3 retries, exponential backoff) means a dead connection
-      // takes ~4x the axios timeout before an error can render. One retry
-      // still tolerates a single flaky request without that multi-attempt
-      // hang.
-      retry: 1,
-    },
-  },
-});
 
 const queryPersister = createAsyncStoragePersister({
   storage: AsyncStorage,
@@ -174,7 +154,10 @@ export default function RootLayout() {
           persistOptions={{
             persister: queryPersister,
             maxAge: 24 * 60 * 60 * 1000,
-            buster: "v1",
+            // Bumped for the release after 1.1.1: phones that crashed on
+            // the Plugins screen kept the bad list in this cache, and
+            // the crash stopped it refreshing. A new buster drops it.
+            buster: "v2",
           }}
         >
           <StoreScopeProvider>
