@@ -42,9 +42,24 @@ import { QuickField } from "./variant-quick-edit";
 import { useColors } from "@/features/products/colors/hooks/use-colors";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
+/** Quick picks, not a limit: an option can be named anything (Shade,
+ * Length, Scent), as admin #98, and the storefront shows that name. */
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
+const CUSTOM_OPTION = "__custom__";
+const MAX_OPTION_NAME = 30;
 
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
+
+const PLAIN_PRESETS = new Set(["size", "material", "style", "type"]);
+
+/** Whether an option's values can be colours from the palette: colour
+ * itself, and any option the merchant named (a Shade, a Finish), as
+ * admin's optionUsesPalette. The plain presets stay text. */
+const optionUsesPalette = (name?: string | null) => {
+  const n = norm(name);
+  if (/colou?r/.test(n)) return true;
+  return n.length > 0 && !PLAIN_PRESETS.has(n);
+};
 
 const VALUE_PLACEHOLDER_BY_OPTION: Record<string, string> = {
   color: "e.g. Red, Blue, Black",
@@ -78,10 +93,10 @@ function OptionCard({
   const [newValue, setNewValue] = useState("");
   const [adding, setAdding] = useState(false);
 
-  // Only a colour option gets swatches, and only when the palette knows
-  // the name — a typed "Sage" that matches shows its colour, one that
-  // does not stays plain text rather than guessing.
-  const isColourOption = norm(option.name).includes("colo");
+  // Colour, and options the merchant named themselves, get swatches, and
+  // only where the palette knows the name: a typed "Sage" that matches
+  // shows its colour, one that doesn't stays plain text.
+  const isColourOption = optionUsesPalette(option.name);
   const { data: palette = [] } = useColors();
   const paletteByName = useMemo(
     () =>
@@ -329,6 +344,9 @@ export function ProductVariantsScreen({ productId }: Props) {
   const deleteVariant = useDeleteVariant(productId);
 
   const [selectedPreset, setSelectedPreset] = useState("Size");
+  const [customName, setCustomName] = useState("");
+  const isCustom = selectedPreset === CUSTOM_OPTION;
+  const newOptionName = isCustom ? customName.trim() : selectedPreset;
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(
     null,
   );
@@ -449,17 +467,22 @@ export function ProductVariantsScreen({ productId }: Props) {
         ).sort((a, b) => a.localeCompare(b));
 
   const handleAddOption = async () => {
+    if (!newOptionName) {
+      Alert.alert("Name the option", "For example Shade, Length or Scent.");
+      return;
+    }
     const alreadyExists = options.some(
-      (o) => o.name.toLowerCase() === selectedPreset.toLowerCase(),
+      (o) => norm(o.name) === norm(newOptionName),
     );
     if (alreadyExists) {
       Alert.alert(
         "Already added",
-        `Option "${selectedPreset}" already exists.`,
+        `Option "${newOptionName}" already exists.`,
       );
       return;
     }
-    await createOption.mutateAsync({ name: selectedPreset });
+    await createOption.mutateAsync({ name: newOptionName });
+    setCustomName("");
   };
 
   const handleAddValue = async (optionId: string, value: string) => {
@@ -567,7 +590,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                   <Text style={styles.addOptionTitle}>Add Option</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={styles.presetRow}>
-                      {OPTION_PRESETS.map((p) => (
+                      {[...OPTION_PRESETS, CUSTOM_OPTION].map((p) => (
                         <Pressable
                           key={p}
                           style={[
@@ -582,12 +605,25 @@ export function ProductVariantsScreen({ productId }: Props) {
                               selectedPreset === p && styles.presetTextActive,
                             ]}
                           >
-                            {p}
+                            {p === CUSTOM_OPTION ? "Custom…" : p}
                           </Text>
                         </Pressable>
                       ))}
                     </View>
                   </ScrollView>
+                  {isCustom && (
+                    <TextInput
+                      style={styles.customNameInput}
+                      value={customName}
+                      onChangeText={setCustomName}
+                      placeholder="Option name, e.g. Shade"
+                      placeholderTextColor={Colors.placeholder}
+                      maxLength={MAX_OPTION_NAME}
+                      autoFocus
+                      returnKeyType="done"
+                      onSubmitEditing={handleAddOption}
+                    />
+                  )}
                   <Pressable
                     style={({ pressed }) => [
                       styles.addOptionBtn,
@@ -606,7 +642,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                       />
                     )}
                     <Text style={styles.addOptionBtnText}>
-                      Add {selectedPreset}
+                      Add {newOptionName || "option"}
                     </Text>
                   </Pressable>
                 </View>
@@ -930,6 +966,16 @@ const styles = StyleSheet.create({
   },
   presetText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
   presetTextActive: { color: Colors.primary },
+  customNameInput: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 15,
+    color: Colors.foreground,
+    backgroundColor: Colors.background,
+  },
   addOptionBtn: {
     flexDirection: "row",
     alignItems: "center",
