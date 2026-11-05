@@ -86,12 +86,12 @@ export function StoreScopeProvider({
     const userKey = session.user?.id ?? session.user?.email ?? null;
     if (!userKey) return;
 
-    const storageKey = buildStorageKey(userKey);
-
+    // Only ever saves a store. Null is also the state at start-up, before
+    // the store list has loaded; removing the saved choice then meant the
+    // bootstrap found nothing and fell back to the first store in the
+    // list. Clearing it on purpose goes through setActiveStoreId(null).
     if (activeStoreId) {
-      AsyncStorage.setItem(storageKey, activeStoreId);
-    } else {
-      AsyncStorage.removeItem(storageKey);
+      AsyncStorage.setItem(buildStorageKey(userKey), activeStoreId);
     }
   }, [activeStoreId, session, status]);
 
@@ -99,11 +99,21 @@ export function StoreScopeProvider({
     async (id: string | null) => {
       if (id === activeStoreId) return;
       setSwitching(true);
+      // Saved first: the refetch below can change the store list (a store
+      // just created), which re-runs the bootstrap above, and that reads
+      // storage. Saved only afterwards, it found the old store and
+      // switched straight back.
+      const userKey = session?.user?.id ?? session?.user?.email ?? null;
+      if (userKey) {
+        const storageKey = buildStorageKey(userKey);
+        if (id) await AsyncStorage.setItem(storageKey, id);
+        else await AsyncStorage.removeItem(storageKey);
+      }
       setActiveStoreIdRaw(id);
       await queryClient.invalidateQueries();
       setSwitching(false);
     },
-    [activeStoreId, queryClient],
+    [activeStoreId, queryClient, session],
   );
 
   const activeStoreCurrency = useMemo(

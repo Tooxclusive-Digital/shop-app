@@ -115,6 +115,9 @@ export function useCreateCustomer() {
   return useMutation({
     mutationFn: async (payload: {
       email: string;
+      displayName?: string;
+      companyName?: string;
+      taxId?: string;
       firstName?: string;
       lastName?: string;
       phone?: string;
@@ -154,10 +157,15 @@ export function useUpdateCustomer(customerId: string) {
   const qc = useQueryClient();
 
   return useMutation({
+    // "" clears an optional field (admin #96).
     mutationFn: async (payload: {
+      displayName?: string;
+      companyName?: string;
       firstName?: string;
       lastName?: string;
+      billingEmail?: string;
       phone?: string;
+      taxId?: string;
       marketingOptIn?: boolean;
       isActive?: boolean;
     }) => {

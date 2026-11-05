@@ -1,3 +1,4 @@
+import { NotificationPreferencesCard } from "@/features/notifications/ui/notification-preferences-card";
 import { View, Text, StyleSheet, Alert, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect } from "react";
@@ -200,6 +201,8 @@ export function ProfileScreen() {
             )}
           </View>
 
+          {/* Email and push per category (admin #105). */}
+          {!isEditing && <NotificationPreferencesCard />}
           {!isEditing && (
             <Pressable
               style={({ pressed }) => [

@@ -1,6 +1,8 @@
 // features/subscriptions/hooks/use-plan-feature.ts
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useMySubscription } from "./use-my-subscription";
+import { useStores } from "@/shared/hooks/use-stores";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
   planHasFeature,
   isSubscriptionUsable,
@@ -48,13 +50,16 @@ export function usePlanFeature(feature: PlanFeatureKey) {
   };
 }
 
-/** Per-company entitlement, independent of plan tier and storefront theme —
- * a plan can offer the "bookings" feature without every company on it
- * actually having booking turned on. */
+/** Whether the store picked in the switcher takes bookings, as admin
+ * #106 (backend #143): bookings are per store, not per company, so a
+ * company with a salon and a shop sees Bookings only in the salon. The
+ * plan still has to include the "bookings" feature (usePlanFeature). */
 export function useBookingsEnabled() {
-  const { data: subscription, isLoading } = useMySubscription();
+  const { activeStoreId } = useStoreScope();
+  const { stores, isLoading } = useStores();
+  const store = stores.find((s) => s.id === activeStoreId);
   return {
-    bookingsEnabled: subscription?.bookingsEnabled === true,
-    isLoading,
+    bookingsEnabled: store?.bookingsEnabled === true,
+    isLoading: isLoading || !activeStoreId,
   };
 }

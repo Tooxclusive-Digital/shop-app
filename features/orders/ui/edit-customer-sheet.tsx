@@ -1,3 +1,4 @@
+import { customerName, sameName } from "@/features/customers/lib/customer-name";
 import {
   View,
   Text,
@@ -120,7 +121,7 @@ export function EditCustomerSheet({
                 color={Colors.primary}
               />
               <Text style={styles.selectedText}>
-                {selected.firstName} {selected.lastName} · {selected.email}
+                {customerName(selected)} · {selected.email}
               </Text>
             </View>
           )}
@@ -129,8 +130,13 @@ export function EditCustomerSheet({
           <View style={styles.customerList}>
             {customers.map((c) => {
               const isSelected = c.id === selectedCustomerId;
-              const name =
-                [c.firstName, c.lastName].filter(Boolean).join(" ") || "—";
+              const name = customerName(c);
+              // The company too, as admin's picker, when it isn't just
+              // the name again.
+              const company =
+                c.companyName && !sameName(c.companyName, name)
+                  ? c.companyName
+                  : null;
               return (
                 <Pressable
                   key={c.id}
@@ -142,12 +148,14 @@ export function EditCustomerSheet({
                 >
                   <View style={styles.customerAvatar}>
                     <Text style={styles.customerAvatarText}>
-                      {(c.firstName?.[0] ?? c.email[0]).toUpperCase()}
+                      {(name[0] ?? "?").toUpperCase()}
                     </Text>
                   </View>
                   <View style={styles.customerInfo}>
                     <Text style={styles.customerName}>{name}</Text>
-                    <Text style={styles.customerEmail}>{c.email}</Text>
+                    <Text style={styles.customerEmail}>
+                      {[company, c.email].filter(Boolean).join(" · ")}
+                    </Text>
                   </View>
                   {isSelected && (
                     <Feather

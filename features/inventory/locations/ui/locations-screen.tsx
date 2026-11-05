@@ -79,6 +79,12 @@ function LocationRow({
         </View>
 
         {location.code && <Text style={styles.rowCode}>{location.code}</Text>}
+        {/* Admin's "Online orders" column (#137). */}
+        <Text style={styles.rowCode}>
+          {location.fulfillsOnlineOrders
+            ? "Ships online orders"
+            : "No online orders"}
+        </Text>
         {address ? (
           <Text style={styles.rowAddress} numberOfLines={1}>
             {address}
