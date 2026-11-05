@@ -1,3 +1,4 @@
+import { StoreEmailRecipients } from "./store-email-recipients";
 import { useMemo, useState } from "react";
 import {
   View,
@@ -245,6 +246,13 @@ function StoreSettingsForm({
             />
           </View>
         </Section>
+
+        {/* Saves on its own, as admin #105: not part of the form's Save. */}
+        <StoreEmailRecipients
+          storeId={store.id}
+          storeEmail={store.storeEmail ?? ""}
+          canEdit={canEdit}
+        />
 
         <Section title="Currency and language">
           <View style={styles.field}>
