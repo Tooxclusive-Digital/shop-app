@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "./use-axios-auth";
 import { useAuthStore } from "../store/auth-store";
 import { useGetUnreadCount } from "@/features/notifications/hooks/use-notifications";
+import { openWebOnlyNotification } from "@/features/notifications/lib/web-only-link";
 
 // Foreground behaviour. shouldShowAlert is deprecated in SDK 56 — banner
 // and list are now specified separately.
@@ -32,6 +33,9 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
   const orderId = data.orderId as string | undefined;
   const quoteId = data.quoteId as string | undefined;
   const appointmentId = data.appointmentId as string | undefined;
+
+  // Follow-ups is web-only: its notifications open the admin.
+  if (openWebOnlyNotification(data.type, data)) return;
 
   switch (data.type) {
     case "new_order":
