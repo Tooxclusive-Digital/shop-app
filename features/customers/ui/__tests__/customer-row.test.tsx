@@ -30,10 +30,14 @@ describe("CustomerRow", () => {
     expect(getByText(/—/)).toBeTruthy();
   });
 
-  it("falls back to '?' when both firstName and email are missing an initial", async () => {
+  it("falls back to '?' when there's no name or email to take an initial from", async () => {
+    // The row shows the display name (admin #96), which falls back to the
+    // contact's first then last name, then the email: all of them empty.
     const customer = {
       ...baseCustomer,
+      displayName: null,
       firstName: null,
+      lastName: null,
       email: "",
     };
     const { getByText } = await render(
