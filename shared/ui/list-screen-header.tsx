@@ -1,9 +1,9 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { View, Text, StyleSheet } from "react-native";
 import { useNavigation } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
 import { BackBar } from "@/shared/ui/back-bar";
 import { SearchField } from "@/shared/ui/search-field";
+import { NewButton } from "@/shared/ui/new-button";
 
 type Props = {
   title: string;
@@ -52,15 +52,10 @@ export function ListScreenHeader({
         <View style={styles.actions}>
           {actions}
           {onAdd && (
-            <Pressable
-              style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
+            <NewButton
               onPress={onAdd}
-              accessibilityRole="button"
               accessibilityLabel={addLabel ?? `New ${title.toLowerCase()}`}
-            >
-              <Feather name="plus" size={16} color="#fff" />
-              <Text style={styles.newBtnText}>New</Text>
-            </Pressable>
+            />
           )}
         </View>
       </View>
@@ -95,16 +90,5 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
   },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  newBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: Colors.primary,
-  },
-  newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
-  pressed: { opacity: 0.8 },
   search: { marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
 });

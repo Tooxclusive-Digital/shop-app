@@ -34,6 +34,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { RequiredMark } from "@/shared/ui/required-mark";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { NewButton } from "@/shared/ui/new-button";
 
 // ── States input (free text) ────────────────────────────────────────────────
 // No fixed states list — merchants can operate in any country/region, so
@@ -372,9 +373,7 @@ export function ShippingOptionsScreen() {
         title="Shipping options"
         right={
           canCreateShipping ? (
-            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
+            <NewButton onPress={openCreate} />
           ) : undefined
         }
       />

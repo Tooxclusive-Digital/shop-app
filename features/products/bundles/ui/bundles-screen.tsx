@@ -9,7 +9,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useState, useMemo, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
@@ -24,6 +24,7 @@ import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import type { BundleListRow } from "../types/bundle.type";
+import { NewButton } from "@/shared/ui/new-button";
 
 function BundleRow({
   bundle,
@@ -132,14 +133,8 @@ function BundlesScreenInner() {
             }}
             title="Bundles"
             right={
-              <Pressable
-                style={styles.addBtn}
-                onPress={() =>
-                  router.push("/(screens)/products/bundles/new" as any)
-                }
-              >
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
+              <NewButton onPress={() =>
+                  router.push("/(screens)/products/bundles/new" as any)} />
             }
           />
 

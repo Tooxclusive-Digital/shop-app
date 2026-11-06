@@ -1,4 +1,4 @@
-import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
+import { View, Text, StyleSheet, Alert } from "react-native";
 import {
   useCallback,
   useEffect,
@@ -30,6 +30,7 @@ import type { ServiceAddon } from "../types/service-addon.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { NewButton } from "@/shared/ui/new-button";
 
 export function ServiceAddonsScreen() {
   const { permissions } = useAuthPermissions();
@@ -144,9 +145,7 @@ export function ServiceAddonsScreen() {
             title="Add-ons"
             right={
               canCreateAddon ? (
-                <Pressable style={styles.addBtn} onPress={openCreate}>
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={openCreate} />
               ) : undefined
             }
           />

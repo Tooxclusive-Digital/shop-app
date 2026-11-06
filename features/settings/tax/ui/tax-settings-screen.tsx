@@ -37,6 +37,7 @@ import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { RequiredMark } from "@/shared/ui/required-mark";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { NewButton } from "@/shared/ui/new-button";
 
 // ── Tax form sheet ───────────────────────────────────────────────────────────
 
@@ -465,9 +466,7 @@ function TaxSettingsScreenInner() {
           title="Tax settings"
           right={
             canCreateTax ? (
-              <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
+              <NewButton onPress={openCreate} />
             ) : undefined
           }
         />

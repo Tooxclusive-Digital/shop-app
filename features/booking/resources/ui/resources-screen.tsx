@@ -1,7 +1,6 @@
-import { View, Text, Pressable, StyleSheet, RefreshControl, FlatList } from "react-native";
+import { View, Text, StyleSheet, RefreshControl, FlatList } from "react-native";
 import { useState, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useResources } from "../hooks/use-resources";
 import { ResourceRow } from "./resource-row";
@@ -16,6 +15,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { BookingResource } from "../types/resource.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { NewButton } from "@/shared/ui/new-button";
 
 export function ResourcesScreen() {
   const { permissions } = useAuthPermissions();
@@ -55,9 +55,7 @@ export function ResourcesScreen() {
             title="Staff"
             right={
               canCreateResource ? (
-                <Pressable style={styles.addBtn} onPress={() => setCreateOpen(true)}>
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={() => setCreateOpen(true)} />
               ) : undefined
             }
           />

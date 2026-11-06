@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Pressable,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -9,7 +8,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
@@ -23,8 +21,8 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useBlogPermissions } from "../hooks/use-blog-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
-import { RowCard } from "@/shared/ui/row-card";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { NewButton } from "@/shared/ui/new-button";
 
 type StatusFilter = "all" | "published" | "draft";
 
@@ -152,12 +150,7 @@ export function BlogPostsScreen() {
             title="Blog posts"
             right={
               canCreatePost ? (
-                <Pressable
-                  style={styles.headerAddBtn}
-                  onPress={() => router.push("/(screens)/blog/create" as any)}
-                >
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={() => router.push("/(screens)/blog/create" as any)} />
               ) : undefined
             }
           />

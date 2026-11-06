@@ -31,6 +31,7 @@ import type { ServiceCategory } from "../types/service-category.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { NewButton } from "@/shared/ui/new-button";
 
 // Row wrapper that owns the delete mutation for its specific category id —
 // keeps hook usage at a stable per-row call site rather than calling a
@@ -223,9 +224,7 @@ export function ServiceCategoriesScreen() {
             title="Service categories"
             right={
               canCreate ? (
-                <Pressable style={styles.addBtn} onPress={openCreate}>
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={openCreate} />
               ) : undefined
             }
           />

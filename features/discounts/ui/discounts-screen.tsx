@@ -33,6 +33,7 @@ import type {
   DiscountStatusFilter,
   DiscountType,
 } from "../types/discount.type";
+import { NewButton } from "@/shared/ui/new-button";
 
 // ── Discount row ──────────────────────────────────────────────────────────────
 
@@ -180,9 +181,7 @@ function DiscountsScreenInner() {
           title="Discounts"
           right={
             canCreateDiscount ? (
-              <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
+              <NewButton onPress={openCreate} />
             ) : undefined
           }
         />

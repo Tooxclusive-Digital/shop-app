@@ -22,6 +22,7 @@ import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useGetLocations, useDeleteLocation } from "../hooks/use-locations";
 import { InventoryLocation } from "../types/location.type";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { NewButton } from "@/shared/ui/new-button";
 
 function LocationRow({
   location,
@@ -159,9 +160,7 @@ export function LocationsScreen() {
         title="Locations"
         right={
           canCreateLocation ? (
-            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
+            <NewButton onPress={openCreate} />
           ) : undefined
         }
       />

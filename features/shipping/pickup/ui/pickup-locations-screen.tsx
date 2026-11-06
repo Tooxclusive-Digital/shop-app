@@ -26,6 +26,7 @@ import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import type { PickupLocation } from "../types/pickup-location.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { NewButton } from "@/shared/ui/new-button";
 
 function PickupRow({
   item,
@@ -151,9 +152,7 @@ export function PickupLocationsScreen() {
         title="Pickup locations"
         right={
           canCreateShipping ? (
-            <Pressable style={styles.headerAddBtn} onPress={openCreate}>
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
+            <NewButton onPress={openCreate} />
           ) : undefined
         }
       />

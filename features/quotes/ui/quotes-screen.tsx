@@ -1,13 +1,11 @@
 import {
   View,
-  Pressable,
   StyleSheet,
   RefreshControl,
   FlatList,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetQuotes } from "../hooks/use-quotes";
@@ -25,6 +23,7 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonInvoiceRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { NewButton } from "@/shared/ui/new-button";
 
 type Tab = "new" | "in_progress" | "converted" | "archived" | "all";
 
@@ -119,12 +118,7 @@ function QuotesScreenInner() {
             title="Quotes"
             right={
               canCreateQuote ? (
-                <Pressable
-                  style={styles.headerAddBtn}
-                  onPress={() => router.push("/(screens)/quotes/new" as any)}
-                >
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={() => router.push("/(screens)/quotes/new" as any)} />
               ) : undefined
             }
           />

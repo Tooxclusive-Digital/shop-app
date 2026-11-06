@@ -1,7 +1,8 @@
-import { Text, Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { WashHeader } from "@/shared/ui/wash-header";
+import { NewButton } from "@/shared/ui/new-button";
 
 type Props = {
   title: string;
@@ -29,15 +30,10 @@ export function ScreenHeader({
 }: Props) {
   const action = onAction ? (
     actionIcon === "plus" ? (
-      <Pressable
-        style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
+      <NewButton
         onPress={onAction}
-        accessibilityRole="button"
         accessibilityLabel={`New ${title.toLowerCase()}`}
-      >
-        <Feather name="plus" size={16} color="#fff" />
-        <Text style={styles.newBtnText}>New</Text>
-      </Pressable>
+      />
     ) : (
       <Pressable
         style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
@@ -67,17 +63,6 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
-  newBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
-    marginRight: 8,
-    borderRadius: 18,
-    backgroundColor: Colors.primary,
-  },
-  newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   iconBtn: {
     width: 44,
     height: 44,

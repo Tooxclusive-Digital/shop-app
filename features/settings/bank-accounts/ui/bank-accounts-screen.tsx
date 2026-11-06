@@ -26,6 +26,7 @@ import {
   useDeleteBankAccount,
   type BankAccount,
 } from "../hooks/use-bank-accounts";
+import { NewButton } from "@/shared/ui/new-button";
 
 function maskAccountNumber(value: string) {
   if (!value) return "";
@@ -136,14 +137,8 @@ export function BankAccountsScreen() {
           onBack={() => router.back()}
           right={
             canWrite ? (
-              <Pressable
-                style={styles.headerAddBtn}
-                onPress={() =>
-                  router.push("/(screens)/bank-accounts/new" as never)
-                }
-              >
-                <Feather name="plus" size={20} color="#fff" />
-              </Pressable>
+              <NewButton onPress={() =>
+                  router.push("/(screens)/bank-accounts/new" as never)} />
             ) : undefined
           }
         />

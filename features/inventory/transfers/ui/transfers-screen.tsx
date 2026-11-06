@@ -3,7 +3,6 @@ import {
   Text,
   StyleSheet,
   RefreshControl,
-  ActivityIndicator,
   FlatList,
   Pressable,
 } from "react-native";
@@ -26,6 +25,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
 import { router } from "expo-router";
 import { SkeletonList, SkeletonTransferRow } from "@/shared/ui/skeleton";
+import { NewButton } from "@/shared/ui/new-button";
 
 export function TransfersScreen() {
   const contentWidth = useContentWidth();
@@ -86,12 +86,7 @@ export function TransfersScreen() {
         title="Transfers"
         right={
           defaultLocation && canCreateTransfer ? (
-            <Pressable
-              style={styles.headerAddBtn}
-              onPress={() => setCreateOpen(true)}
-            >
-              <Feather name="plus" size={20} color="#fff" />
-            </Pressable>
+            <NewButton onPress={() => setCreateOpen(true)} />
           ) : undefined
         }
       />

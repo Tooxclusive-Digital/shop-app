@@ -41,6 +41,7 @@ import {
 } from "@/features/products/colors/hooks/use-colors";
 import { STARTER_PALETTE } from "@/features/products/colors/data/starter-palette";
 import type { ProductColorWithUsage } from "@/features/products/colors/types/color.type";
+import { NewButton } from "@/shared/ui/new-button";
 
 const HEX_RE = /^#([0-9a-f]{6})$/i;
 
@@ -112,12 +113,7 @@ function CollectionsAddButton() {
   const { canCreate } = useCollectionPermissions(permissions);
   if (!canCreate) return null;
   return (
-    <Pressable
-      style={styles.addBtn}
-      onPress={() => router.push("/(screens)/collections/new" as never)}
-    >
-      <Feather name="plus" size={20} color="#fff" />
-    </Pressable>
+    <NewButton onPress={() => router.push("/(screens)/collections/new" as never)} />
   );
 }
 
@@ -219,9 +215,7 @@ function ColoursAddButton({ onPress }: { onPress: () => void }) {
   const { canCreate } = useProductPermissions(permissions);
   if (!canCreate) return null;
   return (
-    <Pressable onPress={onPress} style={styles.addBtn}>
-      <Feather name="plus" size={20} color="#fff" />
-    </Pressable>
+    <NewButton onPress={onPress} />
   );
 }
 

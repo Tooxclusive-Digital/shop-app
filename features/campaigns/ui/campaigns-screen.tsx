@@ -8,7 +8,6 @@ import {
 } from "react-native";
 import { useCallback, useMemo, useState } from "react";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -23,6 +22,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetCampaigns } from "../hooks/use-campaigns";
 import type { Campaign, CampaignStatus } from "../types/campaign.type";
+import { NewButton } from "@/shared/ui/new-button";
 
 type FilterValue = CampaignStatus | "all";
 
@@ -167,12 +167,7 @@ export function CampaignsScreen() {
             title="Campaigns"
             right={
               canManageCampaigns ? (
-                <Pressable
-                  style={styles.headerAddBtn}
-                  onPress={() => router.push("/(screens)/campaigns/new" as any)}
-                >
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
+                <NewButton onPress={() => router.push("/(screens)/campaigns/new" as any)} />
               ) : undefined
             }
           />
