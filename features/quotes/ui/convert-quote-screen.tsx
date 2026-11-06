@@ -8,16 +8,19 @@ import {
   TextInput,
   ActivityIndicator,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import { Button } from "@/shared/ui/button";
 import { Colors } from "@/shared/constants/colors";
-import { SheetModal } from "@/shared/ui/sheet-modal";
-import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { BottomActionBar } from "@/shared/ui/bottom-action-bar";
+import { useGetQuote, useConvertQuoteToOrder } from "../hooks/use-quotes";import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCustomerSearch } from "../../orders/hooks/use-customer-search";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
@@ -42,24 +45,23 @@ const FULFILLMENT_MODELS = [
   },
 ];
 
-type Props = {
-  open: boolean;
-  onClose: () => void;
-  quoteId: string;
-  /** The quote's own linked customer, if any — seeds the picker so
-   * conversion keeps the same customer link by default rather than
-   * silently dropping it. */
-  defaultCustomerId?: string | null;
-  onConvert: (values: any) => Promise<void>;
-};
-
-export function ConvertQuoteSheet({
-  open,
-  onClose,
-  quoteId,
-  defaultCustomerId = null,
-  onConvert,
-}: Props) {
+/**
+ * Create an order from a quote, on its own page (it was a tall sheet):
+ * where it ships from, the channel, Stock First or Payment First on
+ * Enterprise, the customer (the quote's own to start) and whether to
+ * invoice straight away. Creating it opens the new order.
+ */
+export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
+  const contentWidth = useContentWidth();
+  const { data: quote } = useGetQuote(quoteId);
+  const convertMut = useConvertQuoteToOrder();
+  // A page has nothing to open or close; the queries below ran only
+  // while the sheet was open.
+  const open = true;
+  const onConvert = async (values: any) => {
+    const res = await convertMut.mutateAsync({ quoteId, payload: values });
+    router.replace(`/(screens)/orders/${res.orderId}` as any);
+  };
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
@@ -73,9 +75,14 @@ export function ConvertQuoteSheet({
   // Null until picked: the order starts where the person is working.
   const [pickedLocationId, setLocationId] = useState<string | null>(null);
   const [skipDraft, setSkipDraft] = useState(false);
-  const [customerId, setCustomerId] = useState<string | null>(
-    defaultCustomerId,
-  );
+  // Undefined until someone picks: the quote's own customer to start.
+  const [pickedCustomerId, setCustomerId] = useState<
+    string | null | undefined
+  >(undefined);
+  const customerId =
+    pickedCustomerId === undefined
+      ? (quote?.customerId ?? null)
+      : pickedCustomerId;
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -116,17 +123,6 @@ export function ConvertQuoteSheet({
     ? pickedLocationId
     : preferredId;
 
-  useEffect(() => {
-    if (!open) {
-      setLocationId(null);
-      setChannel("manual");
-      setFulfillmentModel("payment_first");
-      setSkipDraft(false);
-      setCustomerId(defaultCustomerId);
-      setCustomerPickerOpen(false);
-      setError(null);
-    }
-  }, [open, defaultCustomerId]);
 
   // Payment First runs through dispatch, which only Enterprise has. Every
   // other plan converts to Stock First, as admin's convert modal; the
@@ -167,21 +163,9 @@ export function ConvertQuoteSheet({
   };
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      keyboardAvoiding
-      padded={false}
-      showHandle={true}
-      sheetStyle={{ maxHeight: "90%" }}
-    >
-<View style={styles.header}>
-          <Text style={styles.title}>Create Order from Quote</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
-        </View>
-
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={[styles.column, contentWidth]}>
+        <WashHeader title="Create order" />
         <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
           {/* Customer (optional) */}
           <Text style={styles.label}>Customer (optional)</Text>
@@ -434,21 +418,24 @@ export function ConvertQuoteSheet({
             </View>
           )}
 
-          <Button
-            onPress={handleConvert}
-            loading={loading}
-            style={styles.submitBtn}
-          >
-            Create Order
-          </Button>
-
           <View style={{ height: 20 }} />
         </ScrollView>
-      </SheetModal>
+
+        <BottomActionBar
+          primary={{
+            label: "Create order",
+            onPress: handleConvert,
+            loading,
+          }}
+        />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  column: { flex: 1 },
   moreToggle: {
     flexDirection: "row",
     alignItems: "center",
@@ -496,7 +483,7 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
-  body: { padding: 20 },
+  body: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
   label: {
     fontSize: 12,
     fontWeight: "600",

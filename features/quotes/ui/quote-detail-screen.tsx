@@ -16,7 +16,6 @@ import {
   useUpdateQuoteStatus,
   useUpdateQuoteItems,
   useRemoveQuoteItems,
-  useConvertQuoteToOrder,
   useDownloadQuotePdf,
   useUpdateQuote,
   useAddQuoteItems,
@@ -36,7 +35,6 @@ import {
   type ActionMenuItem,
 } from "@/shared/ui/action-menu-sheet";
 import { format } from "date-fns";
-import { ConvertQuoteSheet } from "./convert-quote-sheet";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useQuotePermissions } from "../hooks/use-quote-permissions";
 import { AddOrderItemSheet } from "@/features/orders/ui/add-order-item-sheet";
@@ -90,10 +88,8 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const updateStatus = useUpdateQuoteStatus();
   const updateItems = useUpdateQuoteItems();
   const removeItems = useRemoveQuoteItems();
-  const convertMut = useConvertQuoteToOrder();
   const downloadPdf = useDownloadQuotePdf();
 
-  const [convertOpen, setConvertOpen] = useState(false);
   const { permissions } = useAuthPermissions();
   const { canConvert, canUpdate } = useQuotePermissions(permissions);
   const updateQuote = useUpdateQuote();
@@ -204,18 +200,6 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     }
   };
 
-  const handleConvert = async (values: any) => {
-    try {
-      const res = await convertMut.mutateAsync({ quoteId, payload: values });
-      setConvertOpen(false);
-      router.push(`/orders/${res.orderId}` as any);
-    } catch (e: any) {
-      Alert.alert(
-        "Error",
-        getApiErrorMessage(e) ?? "Could not convert quote — please try again.",
-      );
-    }
-  };
 
   // Everything that isn't the bottom bar's job, in ⋯ (as the order page).
   const canEdit = canUpdate && !isLocked;
@@ -256,7 +240,11 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
       : // The convert endpoint checks quotes.update (quote.controller),
         // so either permission is enough here.
         !isLocked && (canConvert || canUpdate)
-        ? { label: "Create order", onPress: () => setConvertOpen(true) }
+        ? {
+            label: "Create order",
+            onPress: () =>
+              router.push(`/(screens)/quotes/${quoteId}/convert` as any),
+          }
         : undefined;
   const secondary = canSend
     ? {
@@ -605,14 +593,6 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             items={menuItems}
           />
         )}
-
-        <ConvertQuoteSheet
-          open={convertOpen}
-          onClose={() => setConvertOpen(false)}
-          quoteId={quoteId}
-          defaultCustomerId={quote?.customerId ?? null}
-          onConvert={handleConvert}
-        />
 
         {quote && sendOpen && (
           <SendQuoteSheet
