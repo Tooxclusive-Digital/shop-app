@@ -76,6 +76,8 @@ export type OrderItem = {
   productId?: string | null;
   variantId?: string | null;
   sku?: string | null;
+  /** Set on a booking (service) line; such lines take no stock. */
+  serviceId?: string | null;
   name: string;
   quantity: number;
   unitPrice: any;

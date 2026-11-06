@@ -5,31 +5,34 @@ import { Colors } from "@/shared/constants/colors";
 import type { OrderCustomer } from "../types/order.type";
 import { customerName } from "../lib/order-addresses";
 
-function ContactRow({
+function ContactButton({
   icon,
-  value,
+  label,
   onPress,
 }: {
   icon: keyof typeof Feather.glyphMap;
-  value: string;
+  label: string;
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.contactRow} onPress={onPress} hitSlop={4}>
-      <Feather name={icon} size={14} color={Colors.placeholder} />
-      <Text style={styles.contactText} numberOfLines={1}>
-        {value}
-      </Text>
+    <Pressable
+      style={({ pressed }) => [styles.contact, pressed && styles.pressed]}
+      onPress={onPress}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Feather name={icon} size={18} color={Colors.foregroundMuted} />
     </Pressable>
   );
 }
 
 /**
- * Who the order is for, as admin's Customer card: from `order.customer`,
- * which comes with the order (backend #207). In-store and till sales
- * often have no address, so this is where the customer shows, not the
- * address card. The name opens the customer for people who can read
- * customers; the phone and email open the dialler and mail.
+ * Who the order is for, as one row: initials, name, and how to reach
+ * them (redesign, 2026-11-06). From `order.customer`, which comes with
+ * the order (backend #207); in-store and till sales often have no
+ * address, so this is where the customer shows. The row opens the
+ * customer for people who can read customers; the buttons call or email.
  */
 export function OrderCustomerCard({
   customer,
@@ -39,42 +42,53 @@ export function OrderCustomerCard({
   canOpenCustomer: boolean;
 }) {
   const name = customerName(customer) ?? customer.email ?? "Customer";
+  const initials =
+    name
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "?";
+  const contact = [customer.email !== name ? customer.email : null, customer.phone]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>Customer</Text>
-
+    <View style={styles.row}>
       <Pressable
-        style={styles.nameRow}
+        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         disabled={!canOpenCustomer}
         onPress={() =>
           router.push(`/(screens)/customers/${customer.id}` as any)
         }
-        hitSlop={4}
+        accessibilityRole={canOpenCustomer ? "button" : undefined}
       >
-        <Text
-          style={[styles.name, canOpenCustomer && styles.nameLink]}
-          numberOfLines={1}
-        >
-          {name}
-        </Text>
-        {canOpenCustomer && (
-          <Feather name="chevron-right" size={16} color={Colors.placeholder} />
-        )}
+        <View style={styles.avatar}>
+          <Text style={styles.initials}>{initials}</Text>
+        </View>
+        <View style={styles.text}>
+          <Text style={styles.name} numberOfLines={1}>
+            {name}
+          </Text>
+          {!!contact && (
+            <Text style={styles.sub} numberOfLines={1}>
+              {contact}
+            </Text>
+          )}
+        </View>
       </Pressable>
-
-      {customer.email && customer.email !== name && (
-        <ContactRow
-          icon="mail"
-          value={customer.email}
-          onPress={() => Linking.openURL(`mailto:${customer.email}`)}
+      {customer.phone && (
+        <ContactButton
+          icon="phone"
+          label={`Call ${name}`}
+          onPress={() => Linking.openURL(`tel:${customer.phone}`)}
         />
       )}
-      {customer.phone && (
-        <ContactRow
-          icon="phone"
-          value={customer.phone}
-          onPress={() => Linking.openURL(`tel:${customer.phone}`)}
+      {customer.email && (
+        <ContactButton
+          icon="mail"
+          label={`Email ${name}`}
+          onPress={() => Linking.openURL(`mailto:${customer.email}`)}
         />
       )}
     </View>
@@ -82,23 +96,32 @@ export function OrderCustomerCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 8,
+  row: { flexDirection: "row", alignItems: "center", gap: 4 },
+  main: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 4,
   },
-  title: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  name: {
-    flexShrink: 1,
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
+  pressed: { opacity: 0.6 },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.muted,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  nameLink: { color: Colors.primary },
-  contactRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  contactText: { flexShrink: 1, fontSize: 13, color: "#4b4b6b" },
+  initials: { fontSize: 14, fontWeight: "600", color: Colors.foregroundMuted },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  name: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  sub: { fontSize: 13, color: Colors.foregroundMuted },
+  contact: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

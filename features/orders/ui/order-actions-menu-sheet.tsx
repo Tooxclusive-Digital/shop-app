@@ -3,45 +3,73 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 
-type MenuItem = {
+export type OrderMenuItem = {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
+  destructive?: boolean;
+  /** Shown but not tappable; the page's note says why. */
+  disabled?: boolean;
 };
 
 type Props = {
   open: boolean;
   onClose: () => void;
   orderNumber: string;
-  items: MenuItem[];
+  items: OrderMenuItem[];
 };
 
+/**
+ * The order's ⋯ menu: everything that isn't the page's main action, with
+ * the destructive ones (cancel, refund, delete) last and in red.
+ */
 export function OrderActionsMenuSheet({
   open,
   onClose,
   orderNumber,
   items,
 }: Props) {
+  const ordered = [
+    ...items.filter((i) => !i.destructive),
+    ...items.filter((i) => i.destructive),
+  ];
   return (
     <SheetModal visible={open} onClose={onClose}>
       <Text style={styles.title}>{`#${orderNumber}`}</Text>
       <View style={styles.list}>
-        {items.map((item) => (
-          <Pressable
-            key={item.label}
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-            onPress={() => {
-              onClose();
-              item.onPress();
-            }}
-          >
-            <View style={styles.iconWrap}>
-              <Feather name={item.icon} size={16} color={Colors.primary} />
-            </View>
-            <Text style={styles.rowLabel}>{item.label}</Text>
-            <Feather name="chevron-right" size={16} color={Colors.placeholder} />
-          </Pressable>
-        ))}
+        {ordered.map((item, i) => {
+          const color = item.disabled
+            ? Colors.placeholder
+            : item.destructive
+              ? Colors.error
+              : Colors.foreground;
+          const firstDestructive =
+            item.destructive && (i === 0 || !ordered[i - 1].destructive);
+          return (
+            <Pressable
+              key={item.label}
+              disabled={item.disabled}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !!item.disabled }}
+              style={({ pressed }) => [
+                styles.row,
+                firstDestructive && i > 0 && styles.groupBreak,
+                pressed && styles.pressed,
+              ]}
+              onPress={() => {
+                onClose();
+                item.onPress();
+              }}
+            >
+              <Feather
+                name={item.icon}
+                size={20}
+                color={item.destructive && !item.disabled ? Colors.error : Colors.foregroundMuted}
+              />
+              <Text style={[styles.rowLabel, { color }]}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
     </SheetModal>
   );
@@ -49,23 +77,19 @@ export function OrderActionsMenuSheet({
 
 const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
-  list: { marginTop: 12, gap: 4 },
+  list: { marginTop: 8 },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 4,
-    borderRadius: 10,
+    gap: 14,
+    minHeight: 50,
   },
-  rowPressed: { backgroundColor: Colors.muted },
-  iconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
+  groupBreak: {
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
   },
-  rowLabel: { flex: 1, fontSize: 14, fontWeight: "600", color: Colors.foreground },
+  pressed: { opacity: 0.6 },
+  rowLabel: { flex: 1, fontSize: 15, fontWeight: "500" },
 });

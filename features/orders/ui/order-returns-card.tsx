@@ -1,6 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
+import { SectionHeading } from "@/shared/ui/section-heading";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { isOpenReturn, returnStatus } from "../constants/return-status";
 import type { Return } from "../types/return.type";
@@ -22,7 +23,7 @@ export function OrderReturnsCard({
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Returns</Text>
+      <SectionHeading title="Returns" />
 
       {returns.map((ret, i) => {
         const status = returnStatus(ret.status);
@@ -70,15 +71,7 @@ export function OrderReturnsCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 10,
-  },
-  title: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  card: { gap: 10 },
   row: {
     flexDirection: "row",
     alignItems: "center",
