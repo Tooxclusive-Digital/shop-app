@@ -21,11 +21,13 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCustomerSearch } from "../../orders/hooks/use-customer-search";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
-
-const CHANNELS = [
-  { label: "Manual", value: "manual" },
-  { label: "POS", value: "pos" },
-];
+import { useGetCustomerDetail } from "@/features/customers/hooks/use-customers";
+import { customerOrderAddresses } from "@/features/orders/lib/customer-order-addresses";
+import {
+  CHANNEL_OPTIONS,
+  ChannelIconView,
+  type ChannelValue,
+} from "@/features/orders/config/channel-options";
 
 const FULFILLMENT_MODELS = [
   {
@@ -62,7 +64,9 @@ export function ConvertQuoteSheet({
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
 
-  const [channel, setChannel] = useState<"manual" | "pos">("manual");
+  // The same channels as New order and admin's convert modal; Walk-in
+  // ("manual") to start.
+  const [channel, setChannel] = useState<ChannelValue>("manual");
   const [fulfillmentModel, setFulfillmentModel] = useState<
     "payment_first" | "stock_first"
   >("payment_first");
@@ -131,6 +135,13 @@ export function ConvertQuoteSheet({
   const isCustomPlan = isEnterprisePlan(subscription?.plan?.name);
   const orderModel = isCustomPlan ? fulfillmentModel : "stock_first";
 
+  // The customer's saved addresses go on the order, as admin's convert
+  // and New order do: without them the order had a customer but no
+  // address to deliver or bill to.
+  const { data: customerDetail } = useGetCustomerDetail(
+    open ? (customerId ?? null) : null,
+  );
+
   const handleConvert = async () => {
     if (!locationId) {
       setError("Please select a location");
@@ -146,6 +157,7 @@ export function ConvertQuoteSheet({
         fulfillmentModel: orderModel,
         skipDraft,
         customerId,
+        ...customerOrderAddresses(customerId ? customerDetail : null),
       });
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
@@ -274,25 +286,26 @@ export function ConvertQuoteSheet({
             </View>
           )}
 
-          {/* Channel */}
-          <Text style={styles.label}>Channel</Text>
+          {/* Sales channel: the grid New order and admin's convert use */}
+          <Text style={styles.label}>Sales channel</Text>
           <View style={styles.optionRow}>
-            {CHANNELS.map((c) => (
-              <Pressable
-                key={c.value}
-                style={[styles.chip, channel === c.value && styles.chipActive]}
-                onPress={() => setChannel(c.value as any)}
-              >
-                <Text
-                  style={[
-                    styles.chipText,
-                    channel === c.value && styles.chipTextActive,
-                  ]}
+            {CHANNEL_OPTIONS.map((opt) => {
+              const selected = channel === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  style={[styles.chip, selected && styles.chipActive]}
+                  onPress={() => setChannel(opt.value)}
                 >
-                  {c.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <ChannelIconView icon={opt.icon} size={14} />
+                  <Text
+                    style={[styles.chipText, selected && styles.chipTextActive]}
+                  >
+                    {opt.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
 
           {/* More options: pre-defaulted plumbing most merchants never touch */}
@@ -492,18 +505,23 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 16,
   },
-  optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: Colors.muted,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
-  chipTextActive: { color: Colors.card },
+  chipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  chipText: { fontSize: 12.5, color: Colors.foreground },
+  chipTextActive: { color: Colors.primary, fontWeight: "600" },
   modelGroup: { gap: 8 },
   modelOption: {
     padding: 12,
