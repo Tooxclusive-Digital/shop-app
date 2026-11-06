@@ -4,6 +4,7 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { Button } from "@/shared/ui/button";
 import { SheetModal } from "@/shared/ui/sheet-modal";
+import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { useUpdateQuotePricing } from "../hooks/use-quotes";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -26,17 +27,20 @@ type Props = {
   field: Field;
   currentValue: number;
   currency?: string;
-  /** Discount only — which unit currentValue/the input represents. */
+  /** Discount only: the unit it opens in. The sheet lets you switch
+   * between a percentage and an amount. */
   discountMode?: "percent" | "flat";
+  /** Discount only: the percentage now, for when it's in percent. */
+  currentPercent?: number;
 };
 
 const FIELD_CONFIG: Record<
   Field,
   { title: string; placeholder: string }
 > = {
-  discount: { title: "Edit Discount", placeholder: "0" },
-  shipping: { title: "Edit Shipping", placeholder: "0" },
-  adjustment: { title: "Edit Adjustment", placeholder: "0" },
+  discount: { title: "Discount", placeholder: "0" },
+  shipping: { title: "Shipping", placeholder: "0" },
+  adjustment: { title: "Adjustment", placeholder: "0" },
 };
 
 export function EditQuoteAmountSheet({
@@ -47,6 +51,7 @@ export function EditQuoteAmountSheet({
   currentValue,
   currency,
   discountMode = "flat",
+  currentPercent = 0,
 }: Props) {
   const { money } = useFormatMoney();
   const updatePricing = useUpdateQuotePricing();
@@ -54,11 +59,15 @@ export function EditQuoteAmountSheet({
   const [error, setError] = useState<string | null>(null);
 
   const config = FIELD_CONFIG[field];
-  const isPercent = field === "discount" && discountMode === "percent";
+  // Percentage or amount is chosen here, where the discount is entered
+  // (redesign, 2026-11-06); it was a toggle on the quote page itself.
+  const [mode, setMode] = useState<"percent" | "flat">(discountMode);
+  const isPercent = field === "discount" && mode === "percent";
   const unitLabel = isPercent ? "%" : currency ?? "NGN";
+  const current = isPercent ? currentPercent : currentValue;
 
   const handleOpen = () => {
-    setValue(String(currentValue));
+    setValue(String(current));
     setError(null);
   };
 
@@ -108,9 +117,25 @@ export function EditQuoteAmountSheet({
         <View style={styles.currentBox}>
           <Text style={styles.currentLabel}>Current</Text>
           <Text style={styles.currentValue}>
-            {isPercent ? `${currentValue}%` : money(currentValue, currency)}
+            {isPercent ? `${current}%` : money(current, currency)}
           </Text>
         </View>
+
+        {field === "discount" && (
+          <SegmentedTabs
+            variant="segmented"
+            tabs={[
+              { label: "Percentage", value: "percent" as const },
+              { label: `Amount (${currency ?? "NGN"})`, value: "flat" as const },
+            ]}
+            value={mode}
+            onChange={(next) => {
+              setMode(next);
+              setValue(String(next === "percent" ? currentPercent : currentValue));
+              setError(null);
+            }}
+          />
+        )}
 
         <Text style={styles.label}>New amount ({unitLabel})</Text>
         <TextInput
