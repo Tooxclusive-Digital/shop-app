@@ -89,9 +89,9 @@ const styles = StyleSheet.create({
   titleRowTab: { paddingTop: 12 },
   title: {
     flexShrink: 1,
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },

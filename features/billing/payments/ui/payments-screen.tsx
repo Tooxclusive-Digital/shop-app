@@ -188,9 +188,9 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   title: {
     paddingHorizontal: 16,
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   search: { marginHorizontal: 16, marginTop: 12, marginBottom: 4 },

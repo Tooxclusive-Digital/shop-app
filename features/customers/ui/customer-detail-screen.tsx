@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   },
   avatarText: { fontSize: 18, fontWeight: "600", color: Colors.foregroundMuted },
   headText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontSize: 22, fontWeight: "600", color: Colors.foreground },
+  name: { fontSize: 20, fontWeight: "600", color: Colors.foreground },
   subline: { fontSize: 13, color: Colors.foregroundMuted },
   contactRow: { flexDirection: "row", gap: 8, marginTop: -8 },
   contactBtn: {

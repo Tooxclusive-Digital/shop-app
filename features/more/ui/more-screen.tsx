@@ -231,9 +231,9 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   profile: {

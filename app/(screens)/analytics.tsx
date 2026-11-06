@@ -428,9 +428,9 @@ const styles = StyleSheet.create({
   title: {
     paddingHorizontal: 16,
     paddingBottom: 4,
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   tabContent: { gap: 16 },

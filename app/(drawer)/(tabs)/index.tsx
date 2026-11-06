@@ -159,9 +159,10 @@ const styles = StyleSheet.create({
   content: { paddingTop: 4, gap: 28 },
   greeting: {
     paddingHorizontal: 16,
-    fontSize: 24,
+    marginTop: 14,
+    fontSize: 20,
     fontWeight: "600",
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   overview: { gap: 12 },

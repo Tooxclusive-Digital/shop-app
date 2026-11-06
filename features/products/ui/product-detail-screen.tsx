@@ -315,9 +315,9 @@ const styles = StyleSheet.create({
   addPhotos: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   titleBlock: { gap: 6 },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "600",
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   subRow: { flexDirection: "row", alignItems: "center", gap: 12 },

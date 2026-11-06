@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 40, gap: 16 },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
 });

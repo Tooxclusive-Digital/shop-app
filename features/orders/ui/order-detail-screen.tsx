@@ -884,9 +884,9 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 28 },
   titleBlock: { gap: 2 },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "600",
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   subtitle: { fontSize: 13, color: Colors.foregroundMuted },

@@ -508,9 +508,9 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 24, paddingBottom: 40 },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.4,
+    letterSpacing: -0.2,
     color: Colors.foreground,
   },
   section: { gap: 4 },
