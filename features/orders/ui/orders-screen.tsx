@@ -1,6 +1,5 @@
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   RefreshControl,
@@ -16,7 +15,7 @@ import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { useInfiniteOrders } from "../hooks/use-orders";
 import { useOrderCountsForTabs } from "../hooks/use-order-counts";
 import { FilterTabs } from "@/shared/ui/filter-tabs";
-import { SearchField } from "@/shared/ui/search-field";
+import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { OrderRow } from "./order-row";
@@ -190,11 +189,18 @@ export function OrdersScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={[styles.container, contentWidth]}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} accessibilityRole="header">
-            Orders
-          </Text>
-          <View style={styles.titleActions}>
+        <ListScreenHeader
+          title="Orders"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search orders"
+          onAdd={
+            canCreateManual
+              ? () => router.push("/(screens)/orders/new" as any)
+              : undefined
+          }
+          addLabel="New order"
+          actions={
             <Pressable
               style={styles.iconBtn}
               onPress={() => setManageOpen(true)}
@@ -203,25 +209,7 @@ export function OrdersScreen() {
             >
               <Feather name="settings" size={20} color={Colors.foreground} />
             </Pressable>
-            {canCreateManual && (
-              <Pressable
-                style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
-                onPress={() => router.push("/(screens)/orders/new" as any)}
-                accessibilityRole="button"
-                accessibilityLabel="New order"
-              >
-                <Feather name="plus" size={16} color="#fff" />
-                <Text style={styles.newBtnText}>New</Text>
-              </Pressable>
-            )}
-          </View>
-        </View>
-
-        <SearchField
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search orders"
-          style={styles.search}
+          }
         />
 
         <FilterTabs tabs={chips} value={tab} onChange={setTab} />
@@ -292,37 +280,11 @@ export function OrdersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    color: Colors.foreground,
-  },
-  titleActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   iconBtn: {
     width: 40,
     height: 40,
     alignItems: "center",
     justifyContent: "center",
   },
-  newBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 18,
-    backgroundColor: Colors.primary,
-  },
-  newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
-  pressed: { opacity: 0.8 },
-  search: { marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
   listContent: { paddingHorizontal: 16 },
 });

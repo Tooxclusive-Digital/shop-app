@@ -1,6 +1,5 @@
 import {
   View,
-  Pressable,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -8,7 +7,6 @@ import {
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
@@ -18,14 +16,12 @@ import {
 import { CustomerRow } from "./customer-row";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
-import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useCustomerPermissions } from "../hooks/use-customer-permissions";
-import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { FilterTabs } from "@/shared/ui/filter-tabs";
 import { RowCard } from "@/shared/ui/row-card";
 import { ListScreenHeader } from "@/shared/ui/list-screen-header";
-import { WashHeader } from "@/shared/ui/wash-header";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
@@ -118,40 +114,22 @@ export function CustomersScreen({ variant = "tab" }: Props) {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
       <View style={[styles.container, contentWidth]}>
-        {variant === "screen" ? (
-          <WashHeader
-            title="Customers"
-            search={{
-              value: search,
-              onChange: setSearch,
-              placeholder: "Search by name, email, phone...",
-            }}
-            right={
-              canUpdate ? (
-                <Pressable
-                  style={styles.washAddBtn}
-                  onPress={() => router.push("/(screens)/customers/new" as never)}
-                >
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
-              ) : undefined
-            }
-          />
-        ) : (
-          <ListScreenHeader
-            title="Customers"
-            search={search}
-            onSearchChange={setSearch}
-            searchPlaceholder="Search by name, email, phone..."
-            onAdd={canUpdate ? () => router.push("/(screens)/customers/new" as never) : undefined}
-          />
-        )}
+        {/* Pushed or a tab: the header adds a back bar when pushed. */}
+        <ListScreenHeader
+          title="Customers"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search by name, email or phone"
+          onAdd={
+            canUpdate
+              ? () => router.push("/(screens)/customers/new" as never)
+              : undefined
+          }
+          addLabel="New customer"
+        />
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs tabs={chips} value={tab} onChange={setTab} />
-        </View>
+        <FilterTabs tabs={chips} value={tab} onChange={setTab} />
 
         <FlatList
           data={isLoading ? [] : customers}
@@ -228,14 +206,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
-  washAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: {
     paddingTop: 4,
     paddingBottom: 40,

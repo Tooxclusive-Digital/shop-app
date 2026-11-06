@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { View, Text, Pressable, TextInput, StyleSheet } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { router, useNavigation } from "expo-router";
+import { useNavigation } from "expo-router";
 import { Colors } from "@/shared/constants/colors";
+import { BackBar } from "@/shared/ui/back-bar";
+import { SearchField } from "@/shared/ui/search-field";
 
 type Props = {
   title: string;
@@ -10,140 +11,97 @@ type Props = {
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  /** Rendered as a primary + button when provided. */
+  /** Rendered as a blue "New" button when provided. */
   onAdd?: () => void;
-  /** Extra icon buttons (filter, scan…) shown beside search. */
+  /** What "New" makes, for screen readers ("New customer"). */
+  addLabel?: string;
+  /** Extra icon buttons (settings, filter, scan…) beside New. */
   actions?: React.ReactNode;
 };
 
 /**
- * Title row that collapses into a search field, so a list screen never
- * carries a title band and a separate search band at the same time.
- *
- * Roughly 60px of vertical space back per screen — meaningful on a phone
- * where the header was eating a third of the viewport before the first row.
+ * A list screen's header (redesign, 2026-11-06): a large title with New
+ * on the right, and the search box always showing under it. A screen
+ * pushed on top of another gets a back bar above the title; a tab has
+ * nothing to go back to.
  */
 export function ListScreenHeader({
   title,
   search,
   onSearchChange,
-  searchPlaceholder = "Search…",
+  searchPlaceholder = "Search",
   onAdd,
+  addLabel,
   actions,
 }: Props) {
-  const [open, setOpen] = useState(false);
-  // Not `useNavigation("/(drawer)")` — this header is also used by screens
+  // Not `useNavigation("/(drawer)")`: this header is also used by screens
   // pushed under `/(screens)`, a sibling stack with no `(drawer)` ancestor,
-  // where that target-route form throws. Plain `useNavigation()` finds the
-  // nearest navigator instead, and we fall back to `router.back()` when
-  // it isn't a drawer.
+  // where that target-route form throws. Tabs sit inside the drawer
+  // navigator, which is how they're told apart.
   const navigation = useNavigation();
-  // A tab (inside the drawer navigator) has nothing to go back to and no
-  // menu any more: the More tab replaced the drawer. Pushed screens keep
-  // their back arrow.
   const isTab = typeof (navigation as any).openDrawer === "function";
 
-  if (open) {
-    return (
-      <View style={styles.header}>
-        <View style={styles.searchBox}>
-          <Feather name="search" size={16} color={Colors.placeholder} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={searchPlaceholder}
-            placeholderTextColor={Colors.placeholder}
-            value={search}
-            onChangeText={onSearchChange}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoFocus
-          />
-          <Pressable
-            onPress={() => {
-              onSearchChange("");
-              setOpen(false);
-            }}
-            hitSlop={8}
-          >
-            <Feather name="x" size={18} color={Colors.placeholder} />
-          </Pressable>
+  return (
+    <View style={!isTab && styles.pushed}>
+      {!isTab && <BackBar />}
+      <View style={[styles.titleRow, isTab && styles.titleRowTab]}>
+        <Text style={styles.title} accessibilityRole="header" numberOfLines={1}>
+          {title}
+        </Text>
+        <View style={styles.actions}>
+          {actions}
+          {onAdd && (
+            <Pressable
+              style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
+              onPress={onAdd}
+              accessibilityRole="button"
+              accessibilityLabel={addLabel ?? `New ${title.toLowerCase()}`}
+            >
+              <Feather name="plus" size={16} color="#fff" />
+              <Text style={styles.newBtnText}>New</Text>
+            </Pressable>
+          )}
         </View>
       </View>
-    );
-  }
-
-  return (
-    <View style={styles.header}>
-      <View style={styles.titleGroup}>
-        {!isTab && (
-          <Pressable
-            style={styles.iconBtn}
-            hitSlop={8}
-            onPress={() => router.canGoBack() && router.back()}
-            accessibilityLabel="Back"
-          >
-            <Feather name="arrow-left" size={22} color={Colors.foreground} />
-          </Pressable>
-        )}
-        <Text style={styles.headerTitle}>{title}</Text>
-      </View>
-      <View style={styles.actions}>
-        <Pressable
-          style={styles.iconBtn}
-          onPress={() => setOpen(true)}
-          hitSlop={8}
-        >
-          <Feather name="search" size={20} color={Colors.foreground} />
-        </Pressable>
-        {actions}
-        {onAdd && (
-          <Pressable style={styles.addBtn} onPress={onAdd}>
-            <Feather name="plus" size={20} color="#fff" />
-          </Pressable>
-        )}
-      </View>
+      <SearchField
+        value={search}
+        onChangeText={onSearchChange}
+        placeholder={searchPlaceholder}
+        style={styles.search}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
+  pushed: {},
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 4,
     gap: 10,
+    paddingHorizontal: 16,
+    minHeight: 44,
   },
-  titleGroup: { flexDirection: "row", alignItems: "center", gap: 4 },
-  headerTitle: { fontSize: 22, fontWeight: "600", color: Colors.foreground },
-  actions: { flexDirection: "row", alignItems: "center", gap: 10 },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
+  titleRowTab: { paddingTop: 12 },
+  title: {
+    flexShrink: 1,
+    fontSize: 28,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: Colors.foreground,
   },
-  addBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchBox: {
-    flex: 1,
+  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  newBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    backgroundColor: Colors.primary,
   },
-  searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
+  newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  pressed: { opacity: 0.8 },
+  search: { marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
 });
