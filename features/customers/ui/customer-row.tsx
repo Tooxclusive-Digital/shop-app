@@ -59,9 +59,12 @@ export function CustomerRow({ customer, onPress }: Props) {
             </View>
           )}
         </View>
-        <Text style={styles.email} numberOfLines={1}>
-          {customer.email}
-        </Text>
+        {/* No email, no line: the date moves up under the name. */}
+        {customer.email ? (
+          <Text style={styles.email} numberOfLines={1}>
+            {customer.email}
+          </Text>
+        ) : null}
         <Text style={styles.meta}>
           {date}
           {customer.phone ? ` · ${customer.phone}` : ""}
