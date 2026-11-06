@@ -102,13 +102,7 @@ function Field({
 
 const fieldStyles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -214,13 +208,7 @@ function RichField({
 
 const richStyles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   editorWrapper: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -574,7 +562,7 @@ export function EditProductScreen({ productId }: Props) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader title="Edit Product" />
+          <WashHeader title="Edit product" />
 
           <KeyboardAwareScrollView contentContainerStyle={styles.content}>
             <SkeletonDetailCard rows={4} />
@@ -597,7 +585,7 @@ export function EditProductScreen({ productId }: Props) {
             full-bleed. */}
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader
-            title="Edit Product"
+            title="Edit product"
             right={
               <Pressable
                 style={({ pressed }) => [
@@ -1125,14 +1113,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.primary,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 16,
-  },
+  card: { gap: 16 },
   cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusRow: { flexDirection: "row", gap: 8 },
   statusBtn: {

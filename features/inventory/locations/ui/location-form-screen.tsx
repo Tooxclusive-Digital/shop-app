@@ -171,7 +171,7 @@ function LocationForm({
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title={isEdit ? "Edit Location" : "New Location"}
+          title={isEdit ? "Edit location" : "New location"}
           onBack={onClose}
         />
 
@@ -398,8 +398,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
     marginBottom: 6,
     marginTop: 14,
   },

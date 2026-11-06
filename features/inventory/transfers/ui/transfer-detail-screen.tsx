@@ -251,13 +251,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 12 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  card: {},
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   editBtn: {
     paddingHorizontal: 12,
@@ -284,7 +278,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 4,
   },
   routeLocationName: {
@@ -361,12 +354,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemSku: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   itemQty: { alignItems: "center" },
-  itemQtyLabel: {
-    fontSize: 9,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-  },
+  itemQtyLabel: { fontSize: 9, fontWeight: "600", color: Colors.placeholder },
   itemQtyValue: {
     fontSize: 18,
     fontWeight: "600",

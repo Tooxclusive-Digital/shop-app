@@ -93,13 +93,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   info: { flex: 1, gap: 1 },
-  kicker: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.foregroundMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  kicker: { fontSize: 11, fontWeight: "600", color: Colors.foregroundMuted },
   bank: {
     marginTop: 2,
     fontSize: 14,

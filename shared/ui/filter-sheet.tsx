@@ -79,8 +79,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
     marginBottom: 10,
   },
   optionGroup: { gap: 2 },

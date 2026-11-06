@@ -245,7 +245,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 8,
     marginTop: 16,
   },

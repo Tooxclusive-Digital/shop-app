@@ -59,7 +59,7 @@ export function AuditLogsScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Activity Log" />
+      <WashHeader title="Activity log" />
 
       {isLoading ? (
         <SkeletonList RowComponent={() => <SkeletonListRow lines={3} />} />

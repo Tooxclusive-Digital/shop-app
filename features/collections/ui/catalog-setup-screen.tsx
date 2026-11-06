@@ -79,7 +79,7 @@ export function CatalogSetupScreen() {
       <HeaderWash />
       <View style={[styles.column, contentWidth]}>
         <WashHeader
-          title="Collections & Colours"
+          title="Collections and colours"
           right={
             tab === "collections" ? (
               <CollectionsAddButton />

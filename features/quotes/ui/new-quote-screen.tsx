@@ -343,14 +343,7 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   body: { flex: 1 },
   bodyContent: { padding: 12, gap: 12, paddingBottom: 48 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 8,
-  },
+  card: { gap: 8 },
   cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   hint: { fontSize: 12, color: Colors.foregroundMuted },
   label: {

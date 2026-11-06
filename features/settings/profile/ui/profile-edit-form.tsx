@@ -89,13 +89,7 @@ const styles = StyleSheet.create({
   form: { gap: 16 },
   row: { flexDirection: "row", gap: 12 },
   field: { flex: 1, gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

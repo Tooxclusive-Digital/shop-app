@@ -236,7 +236,7 @@ function ServiceForm({
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title={isEdit ? "Edit Service" : "New Service"}
+          title={isEdit ? "Edit service" : "New service"}
           onBack={onClose}
         />
             <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
@@ -715,7 +715,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 6,
     marginTop: 14,
   },

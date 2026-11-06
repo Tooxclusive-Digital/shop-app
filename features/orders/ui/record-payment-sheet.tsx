@@ -208,13 +208,7 @@ const styles = StyleSheet.create({
   balanceLabel: { fontSize: 13, color: Colors.placeholder },
   balanceValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   optional: {
     fontWeight: "400",
     textTransform: "none",

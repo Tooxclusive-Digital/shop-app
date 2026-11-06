@@ -152,7 +152,7 @@ function CollectionForm({
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title={isEdit ? "Edit Collection" : "New Collection"}
+          title={isEdit ? "Edit collection" : "New collection"}
           onBack={onClose}
         />
             <KeyboardAwareScrollView style={styles.body} keyboardShouldPersistTaps="handled">
@@ -420,8 +420,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginTop: 20,
     marginBottom: 8,
   },

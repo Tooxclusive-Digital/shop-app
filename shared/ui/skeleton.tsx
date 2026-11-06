@@ -456,14 +456,7 @@ const styles = StyleSheet.create({
   },
 
   // Metric card
-  metricCard: {
-    width: 150,
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-  },
+  metricCard: { width: 150 },
   metricCardTop: {
     flexDirection: "row",
     alignItems: "center",
@@ -471,13 +464,7 @@ const styles = StyleSheet.create({
   },
 
   // Detail card
-  detailCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  detailCard: {},
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -487,14 +474,7 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: Colors.borderFaint },
 
   // Profile card
-  profileCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 24,
-    alignItems: "center",
-  },
+  profileCard: { alignItems: "center" },
 
   // Order row
   orderBottomRow: {
@@ -533,15 +513,7 @@ const styles = StyleSheet.create({
 
   // List wrapper
   skeletonList: { paddingTop: 4, paddingBottom: 40 },
-  skeletonCard: {
-    marginHorizontal: 16,
-    marginBottom: 10,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
+  skeletonCard: { marginHorizontal: 16, marginBottom: 10, overflow: "hidden" },
   skeletonListBare: {},
   separator: { height: 1, backgroundColor: Colors.borderFaint },
 

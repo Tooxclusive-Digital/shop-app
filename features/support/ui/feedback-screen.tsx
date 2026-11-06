@@ -82,7 +82,7 @@ export function FeedbackScreen() {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Send Feedback" />
+        <WashHeader title="Send feedback" />
         <View style={styles.successContainer}>
           <View style={styles.successIcon}>
             <Feather name="check-circle" size={56} color={Colors.primary} />
@@ -120,7 +120,7 @@ export function FeedbackScreen() {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Send Feedback" />
+        <WashHeader title="Send feedback" />
         <KeyboardAwareScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}

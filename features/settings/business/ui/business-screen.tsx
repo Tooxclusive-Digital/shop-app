@@ -105,7 +105,7 @@ function BusinessScreenInner() {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Business Details" />
+        <WashHeader title="Business details" />
 
 
         {isLoading ? (
@@ -333,20 +333,11 @@ const styles = StyleSheet.create({
   },
   trialText: { fontSize: 13, fontWeight: "600", color: "#b45309", flex: 1 },
 
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 0,
-  },
+  card: { gap: 0 },
   cardTitle: {
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginBottom: 12,
   },
   divider: {

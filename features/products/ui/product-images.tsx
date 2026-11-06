@@ -115,13 +115,7 @@ export function ProductImages({
 const styles = StyleSheet.create({
   wrapper: { gap: 8 },
   labelRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   hint: { fontSize: 11, color: Colors.subtle },
   grid: { flexDirection: "row", gap: 8, paddingVertical: 4 },
   imageWrap: {

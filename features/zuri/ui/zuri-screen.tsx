@@ -296,13 +296,7 @@ const styles = StyleSheet.create({
   feedbackRow: { flexDirection: "row", gap: 12, marginTop: 4, paddingHorizontal: 4 },
   feedbackBtn: { padding: 2 },
   nudgesSection: { gap: 8, marginTop: 8, paddingHorizontal: 16 },
-  nudgesCard: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    backgroundColor: Colors.card,
-    overflow: "hidden",
-  },
+  nudgesCard: { overflow: "hidden" },
   suggestions: { gap: 8, marginTop: 8 },
   suggestionsLabel: {
     fontSize: 12,

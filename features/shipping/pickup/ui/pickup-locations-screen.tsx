@@ -148,7 +148,7 @@ export function PickupLocationsScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader
-        title="Pickup Locations"
+        title="Pickup locations"
         right={
           canCreateShipping ? (
             <Pressable style={styles.headerAddBtn} onPress={openCreate}>

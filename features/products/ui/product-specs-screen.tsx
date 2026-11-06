@@ -434,14 +434,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
   productName: { fontSize: 13, color: Colors.foregroundMuted },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-    gap: 12,
-  },
+  card: { gap: 12 },
   cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   intro: { fontSize: 13, color: Colors.foregroundMuted, lineHeight: 18 },
   row: {

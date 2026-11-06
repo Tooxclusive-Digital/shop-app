@@ -218,7 +218,7 @@ function DiscountFormBody({
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title={mode === "edit" ? "Edit Discount" : "New Discount"}
+          title={mode === "edit" ? "Edit discount" : "New discount"}
           onBack={onClose}
         />
       <KeyboardAwareScrollView
@@ -485,7 +485,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 6,
     marginTop: 16,
   },

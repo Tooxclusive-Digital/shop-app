@@ -74,14 +74,7 @@ export function NotificationPreferencesCard() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 4,
-  },
+  card: { gap: 4 },
   header: {
     flexDirection: "row",
     alignItems: "center",

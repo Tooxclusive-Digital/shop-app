@@ -369,7 +369,7 @@ export function ShippingOptionsScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <WashHeader
-        title="Shipping Options"
+        title="Shipping options"
         right={
           canCreateShipping ? (
             <Pressable style={styles.headerAddBtn} onPress={openCreate}>
@@ -477,8 +477,11 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
 
   fieldLabel: {
-    fontSize: 12, fontWeight: "600", color: Colors.placeholder,
-    textTransform: "uppercase", marginBottom: 6, marginTop: 16,
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.placeholder,
+    marginBottom: 6,
+    marginTop: 16,
   },
   optional: { fontSize: 11, color: Colors.placeholder, fontWeight: "400", textTransform: "none" },
   input: {

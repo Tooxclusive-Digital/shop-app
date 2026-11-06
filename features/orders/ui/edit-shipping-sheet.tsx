@@ -133,12 +133,7 @@ const styles = StyleSheet.create({
   },
   currentLabel: { fontSize: 13, color: "#8888a0" },
   currentValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#8888a0",
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: "#8888a0" },
   input: {
     borderWidth: 1,
     borderColor: "#e2e2ef",

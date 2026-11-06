@@ -225,14 +225,7 @@ function OptionCard({
 }
 
 const optStyles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-    marginBottom: 10,
-  },
+  card: { overflow: "hidden", marginBottom: 10 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -549,7 +542,7 @@ export function ProductVariantsScreen({ productId }: Props) {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Options & Variants" />
+      <WashHeader title="Options and variants" />
 
 
       {/* Tab bar */}
@@ -994,8 +987,6 @@ const styles = StyleSheet.create({
     color: Colors.foregroundMuted,
     marginTop: 28,
     marginBottom: 10,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   generateBtn: {
     flexDirection: "row",
@@ -1030,13 +1021,7 @@ const styles = StyleSheet.create({
     borderColor: "#fecaca",
   },
   errorText: { fontSize: 13, color: Colors.error },
-  variantsList: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  variantsList: { overflow: "hidden" },
   variantRow: {
     flexDirection: "row",
     alignItems: "center",

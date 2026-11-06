@@ -207,7 +207,7 @@ export function StockCountScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Count Stock" onBack={confirmCancel} />
+        <WashHeader title="Count stock" onBack={confirmCancel} />
 
         <View style={styles.controls}>
           <SegmentedTabs<CountMode>

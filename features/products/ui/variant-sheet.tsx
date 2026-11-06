@@ -61,13 +61,7 @@ function VField({
 
 const vStyles = StyleSheet.create({
   field: { gap: 4 },
-  label: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 11, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -551,8 +545,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
     marginBottom: 10,
     marginTop: 16,
   },

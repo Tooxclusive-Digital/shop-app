@@ -11,16 +11,16 @@ type SegmentedTabsProps<T extends string> = {
   tabs: SegmentedTab<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Equal-width segments filling the row (pricing screen style) vs. a
-   * horizontally-scrollable row of variable-width pills — use scrollable
-   * when there are more than a handful of tabs, or labels vary a lot in
-   * length. */
+  /** Tabs sized to their labels and scrolling sideways, for longer lists;
+   * otherwise they share the row equally. */
   scrollable?: boolean;
 };
 
-// Pill-tab switcher ported from the pricing screen's plan-tier tabs,
-// extended with optional count badges and a scrollable mode so it also
-// covers longer tab lists (e.g. order status filters).
+/**
+ * Tabs as underlined text with their counts beside the label (redesign,
+ * 2026-11-06), the same look as FilterTabs; was a row of blue pills.
+ * Kept under this name so the screens using it change in one place.
+ */
 export function SegmentedTabs<T extends string>({
   tabs,
   value,
@@ -29,39 +29,32 @@ export function SegmentedTabs<T extends string>({
 }: SegmentedTabsProps<T>) {
   const content = tabs.map((tab) => {
     const active = tab.value === value;
-    const showCount = typeof tab.count === "number" && (tab.count > 0 || active);
-
     return (
       <Pressable
         key={tab.value}
-        style={[
-          styles.tab,
-          scrollable && styles.tabScrollable,
-          active && styles.tabActive,
-        ]}
+        style={[styles.tab, !scrollable && styles.tabEqual, active && styles.tabActive]}
         onPress={() => onChange(tab.value)}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
       >
-        <Text style={[styles.tabText, active && styles.tabTextActive]}>
+        <Text
+          style={[styles.label, active && styles.labelActive]}
+          numberOfLines={1}
+        >
           {tab.label}
+          {tab.count ? <Text style={styles.count}>{` ${tab.count}`}</Text> : null}
         </Text>
-        {showCount && (
-          <View style={[styles.countBadge, active && styles.countBadgeActive]}>
-            <Text style={[styles.countText, active && styles.countTextActive]}>
-              {tab.count}
-            </Text>
-          </View>
-        )}
       </Pressable>
     );
   });
 
   if (scrollable) {
     return (
-      <View style={styles.tabs}>
+      <View style={styles.wrap}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tabsScrollableContent}
+          contentContainerStyle={styles.scrollContent}
           bounces={false}
         >
           {content}
@@ -70,49 +63,27 @@ export function SegmentedTabs<T extends string>({
     );
   }
 
-  return <View style={styles.tabs}>{content}</View>;
+  return <View style={[styles.wrap, styles.row]}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: "row",
-    backgroundColor: Colors.muted,
-    borderRadius: 12,
-    padding: 4,
-    gap: 4,
-  },
-  tabsScrollableContent: {
-    flexDirection: "row",
-    gap: 4,
-  },
+  wrap: { borderBottomWidth: 1, borderBottomColor: Colors.border },
+  row: { flexDirection: "row", gap: 16 },
+  scrollContent: { flexDirection: "row", gap: 20 },
   tab: {
-    flex: 1,
-    flexDirection: "row",
+    paddingVertical: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
+    marginBottom: -1,
     alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    paddingVertical: 8,
-    borderRadius: 9,
   },
-  tabScrollable: {
-    flex: 0,
-    paddingHorizontal: 14,
+  tabEqual: { flex: 1 },
+  tabActive: { borderBottomColor: Colors.primary },
+  label: { fontSize: 14, fontWeight: "600", color: Colors.foregroundMuted },
+  labelActive: { color: Colors.foreground },
+  count: {
+    fontWeight: "500",
+    color: Colors.foregroundMuted,
+    fontVariant: ["tabular-nums"],
   },
-  tabActive: { backgroundColor: Colors.primary },
-  tabText: { fontSize: 13, fontWeight: "600", color: Colors.foregroundMuted },
-  tabTextActive: { color: "#fff" },
-  countBadge: {
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 4,
-  },
-  countBadgeActive: {
-    backgroundColor: "rgba(255,255,255,0.25)",
-  },
-  countText: { fontSize: 9, fontWeight: "600", color: Colors.placeholder },
-  countTextActive: { color: "#fff" },
 });

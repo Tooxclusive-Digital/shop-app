@@ -304,14 +304,7 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   content: { padding: 16, gap: 16, paddingBottom: 40 },
   intro: { fontSize: 14, color: Colors.foregroundMuted },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 14,
-  },
+  card: { gap: 14 },
   cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   choice: {
     flexDirection: "row",

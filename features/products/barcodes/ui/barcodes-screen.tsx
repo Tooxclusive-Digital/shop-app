@@ -236,13 +236,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
 
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  sectionLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
   actions: {
     gap: 10,
@@ -252,15 +246,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.error,
   },
 
-  resultsPanel: {
-    marginTop: 8,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-    padding: 16,
-    gap: 14,
-  },
+  resultsPanel: { marginTop: 8, gap: 14 },
   resultsTitle: {
     fontSize: 15,
     fontWeight: "600",
@@ -286,12 +272,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.foreground,
   },
-  statLabel: {
-    fontSize: 10,
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  statLabel: { fontSize: 10, color: Colors.placeholder },
 
   errorsBox: {
     backgroundColor: Colors.errorLight,

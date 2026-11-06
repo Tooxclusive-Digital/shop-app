@@ -109,15 +109,7 @@ export function ChannelBreakdown() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 4,
-  },
+  card: { marginHorizontal: 12, gap: 4 },
   title: {
     fontSize: 15,
     fontWeight: "600",

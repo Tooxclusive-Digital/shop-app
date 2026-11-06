@@ -268,13 +268,7 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 16,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  card: {},
   cardTitle: {
     fontSize: 14,
     fontWeight: "600",

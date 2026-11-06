@@ -202,12 +202,7 @@ const styles = StyleSheet.create({
   },
   currentLabel: { fontSize: 13, color: Colors.placeholder },
   currentValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   typeRow: { flexDirection: "row", gap: 8 },
   typeChip: {
     flex: 1,

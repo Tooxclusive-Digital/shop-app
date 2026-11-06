@@ -164,7 +164,7 @@ export function PluginsScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Plugins & Integrations" />
+        <WashHeader title="Plugins and integrations" />
 
         {isLoading ? (
           <SkeletonList
@@ -345,8 +345,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.foregroundMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
 
   intro: {
@@ -356,13 +354,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-  },
+  card: {},
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   cardIconWrap: {
     width: 44,

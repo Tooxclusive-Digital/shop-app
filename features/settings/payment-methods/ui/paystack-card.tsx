@@ -181,14 +181,7 @@ export function PaystackCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-    gap: 12,
-  },
+  card: { gap: 12 },
   cardConnected: { borderColor: Colors.primary },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   cardIconWrap: {

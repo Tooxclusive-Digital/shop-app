@@ -1,142 +1,88 @@
-import { View, Text, TextInput, Pressable, StyleSheet } from "react-native";
-import { router } from "expo-router";
+import { Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { WashHeader } from "@/shared/ui/wash-header";
 
 type Props = {
   title: string;
-  // Search
   search?: string;
   onSearchChange?: (v: string) => void;
   searchPlaceholder?: string;
-  // Action button
   onAction?: () => void;
   actionIcon?: string;
-  // Optional right element
   right?: React.ReactNode;
 };
 
+/**
+ * Older name for a pushed screen's header; now the same layout as
+ * WashHeader (redesign, 2026-11-06). A plus action reads "New"; any
+ * other icon stays an icon.
+ */
 export function ScreenHeader({
   title,
   search,
   onSearchChange,
-  searchPlaceholder = "Search...",
+  searchPlaceholder = "Search",
   onAction,
   actionIcon = "plus",
   right,
 }: Props) {
-  const hasSearch = onSearchChange !== undefined;
+  const action = onAction ? (
+    actionIcon === "plus" ? (
+      <Pressable
+        style={({ pressed }) => [styles.newBtn, pressed && styles.pressed]}
+        onPress={onAction}
+        accessibilityRole="button"
+        accessibilityLabel={`New ${title.toLowerCase()}`}
+      >
+        <Feather name="plus" size={16} color="#fff" />
+        <Text style={styles.newBtnText}>New</Text>
+      </Pressable>
+    ) : (
+      <Pressable
+        style={({ pressed }) => [styles.iconBtn, pressed && styles.pressed]}
+        onPress={onAction}
+        hitSlop={8}
+      >
+        <Feather name={actionIcon as any} size={20} color={Colors.foreground} />
+      </Pressable>
+    )
+  ) : null;
 
   return (
-    <View style={styles.wrapper}>
-      <View style={styles.titleRow}>
-        {/* Back button */}
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={8}
-          style={styles.backBtn}
-        >
-          <Feather name="arrow-left" size={22} color={Colors.foreground} />
-        </Pressable>
-
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-
-        {right ??
-          (onAction ? (
-            <Pressable style={styles.actionBtn} onPress={onAction} hitSlop={8}>
-              <Feather name={actionIcon as any} size={20} color="#fff" />
-            </Pressable>
-          ) : (
-            <View style={styles.placeholder} />
-          ))}
-      </View>
-
-      {hasSearch && (
-        <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <Feather name="search"
-              size={16}
-              color={Colors.placeholder}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={searchPlaceholder}
-              placeholderTextColor={Colors.placeholder}
-              value={search}
-              onChangeText={onSearchChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {search && search.length > 0 && (
-              <Pressable onPress={() => onSearchChange("")} hitSlop={8}>
-                <Feather name="x-circle"
-                  size={16}
-                  color={Colors.placeholder}
-                />
-              </Pressable>
-            )}
-          </View>
-        </View>
-      )}
-    </View>
+    <WashHeader
+      title={title}
+      right={right ?? action}
+      search={
+        onSearchChange
+          ? {
+              value: search ?? "",
+              onChange: onSearchChange,
+              placeholder: searchPlaceholder,
+            }
+          : undefined
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
-    backgroundColor: Colors.card,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-    paddingTop: 4,
-    paddingBottom: 10,
-  },
-  titleRow: {
+  newBtn: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    gap: 10,
-  },
-  backBtn: {
-    padding: 4,
-  },
-  title: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: "600",
-    color: Colors.foreground,
-  },
-  placeholder: {
-    width: 36,
-  },
-  actionBtn: {
-    width: 36,
+    gap: 6,
     height: 36,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    marginRight: 8,
+    borderRadius: 18,
     backgroundColor: Colors.primary,
+  },
+  newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  iconBtn: {
+    width: 44,
+    height: 44,
     alignItems: "center",
     justifyContent: "center",
   },
-  searchRow: {
-    paddingHorizontal: 16,
-    paddingTop: 2,
-  },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.muted,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingHorizontal: 12,
-    height: 40,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: Colors.foreground,
-  },
+  pressed: { opacity: 0.8 },
 });

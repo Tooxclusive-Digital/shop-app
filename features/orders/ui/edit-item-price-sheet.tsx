@@ -180,12 +180,7 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: "row", justifyContent: "space-between" },
   priceLabel: { fontSize: 13, color: "#8888a0" },
   priceValue: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#8888a0",
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: "#8888a0" },
   input: {
     borderWidth: 1,
     borderColor: "#e2e2ef",

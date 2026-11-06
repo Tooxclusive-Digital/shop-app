@@ -858,14 +858,7 @@ const styles = StyleSheet.create({
   },
   section: { gap: 4 },
   totals: { marginTop: 4 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 10,
-  },
+  card: { gap: 10 },
   cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,

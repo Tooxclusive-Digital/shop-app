@@ -229,8 +229,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
     marginBottom: 10,
   },
   colorRow: { flexDirection: "row", gap: 8, paddingBottom: 4 },

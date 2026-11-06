@@ -216,13 +216,7 @@ export function CollectionProductsList({
 }
 
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  container: { overflow: "hidden" },
   header: {
     flexDirection: "row",
     alignItems: "center",

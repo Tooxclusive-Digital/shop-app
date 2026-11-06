@@ -193,15 +193,7 @@ export function NewVsReturning({
 
 const styles = StyleSheet.create({
   wrapper: { gap: 16 },
-  chartCard: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 12,
-  },
+  chartCard: { marginHorizontal: 12, gap: 12 },
   chartTitle: {
     fontSize: 14,
     fontWeight: "600",
