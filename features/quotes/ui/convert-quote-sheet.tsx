@@ -18,6 +18,8 @@ import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useCustomerSearch } from "../../orders/hooks/use-customer-search";
+import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
+import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 
 const CHANNELS = [
   { label: "Manual", value: "manual" },
@@ -119,6 +121,13 @@ export function ConvertQuoteSheet({
     }
   }, [open, defaultCustomerId]);
 
+  // Payment First runs through dispatch, which only Enterprise has. Every
+  // other plan converts to Stock First, as admin's convert modal; the
+  // choice below shows only on Enterprise.
+  const { data: subscription } = useMySubscription();
+  const isCustomPlan = isEnterprisePlan(subscription?.plan?.name);
+  const orderModel = isCustomPlan ? fulfillmentModel : "stock_first";
+
   const handleConvert = async () => {
     if (!locationId) {
       setError("Please select a location");
@@ -131,7 +140,7 @@ export function ConvertQuoteSheet({
         channel,
         currency: activeStoreCurrency,
         originInventoryLocationId: locationId,
-        fulfillmentModel,
+        fulfillmentModel: orderModel,
         skipDraft,
         customerId,
       });
@@ -301,7 +310,9 @@ export function ConvertQuoteSheet({
 
           {moreOpen && (
           <>
-          {/* Fulfillment model */}
+          {/* Fulfillment model: Enterprise only (dispatch) */}
+          {isCustomPlan && (
+          <>
           <Text style={styles.label}>How the order is fulfilled</Text>
           <View style={styles.modelGroup}>
             {FULFILLMENT_MODELS.map((m) => (
@@ -333,6 +344,8 @@ export function ConvertQuoteSheet({
               </Pressable>
             ))}
           </View>
+          </>
+          )}
 
           {/* Location */}
           <Text style={styles.label}>Fulfil from location</Text>
