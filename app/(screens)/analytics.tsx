@@ -28,7 +28,7 @@ import {
 } from "@/features/analytics/web/hooks/use-web-insights";
 import { useDashboardOverview } from "@/features/analytics/web/hooks/use-dashboard-overview";
 import { WebsiteOverviewCards } from "@/features/analytics/web/ui/website-overview-cards";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import { RecentOrdersCard } from "@/features/analytics/commerce/ui/recent-orders-card";
 import { LatestPaymentsCard } from "@/features/analytics/commerce/ui/latest-payments-card";
 import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-card";
@@ -173,10 +173,10 @@ function AnalyticsScreenContent() {
         {/* Sales */}
         {activeSection === "sales" && canViewSales && (
           <View style={styles.tabContent}>
-            {/* Orders and refunds as one summary (the Wallet's card): total
+            {/* Orders and refunds as one flat summary: total
                 orders large, the rest in the band. Was five tiles in four
                 tints, every figure the same weight. */}
-            <SummaryHero
+            <SummaryStats
               loading={isLoading || !data?.grossCards}
               lead={{
                 label: "Total orders",

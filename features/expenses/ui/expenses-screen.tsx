@@ -18,7 +18,7 @@ import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { RowCard } from "@/shared/ui/row-card";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -173,7 +173,7 @@ export function ExpensesScreen() {
             ListHeaderComponent={
               // The figure a merchant came for, above the detail rather
               // than a total they have to scroll to reach.
-              <SummaryHero
+              <SummaryStats
                 style={styles.summary}
                 lead={{
                   label: "Spent this month",
