@@ -1,6 +1,5 @@
 import {
   View,
-  Pressable,
   StyleSheet,
   RefreshControl,
   FlatList,
@@ -8,7 +7,6 @@ import {
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
@@ -19,7 +17,6 @@ import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { OrderRow } from "./order-row";
-import { ManageSalesSheet } from "./manage-sales-sheet";
 import type { OrderTab } from "../constants/order-tabs";
 import { ORDER_TAB_TO_STATUS } from "../constants/order-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -84,7 +81,6 @@ export function OrdersScreen() {
   const { money } = useFormatMoney();
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
 
   const counts = useOrderCountsForTabs(activeStoreId);
   const debouncedSearch = useDebounceValue(search, 400);
@@ -200,16 +196,6 @@ export function OrdersScreen() {
               : undefined
           }
           addLabel="New order"
-          actions={
-            <Pressable
-              style={styles.iconBtn}
-              onPress={() => setManageOpen(true)}
-              hitSlop={8}
-              accessibilityLabel="Sales settings"
-            >
-              <Feather name="settings" size={20} color={Colors.foreground} />
-            </Pressable>
-          }
         />
 
         <FilterTabs tabs={chips} value={tab} onChange={setTab} />
@@ -271,7 +257,6 @@ export function OrdersScreen() {
           />
         )}
 
-        <ManageSalesSheet open={manageOpen} onClose={() => setManageOpen(false)} />
       </View>
     </SafeAreaView>
   );
@@ -280,11 +265,5 @@ export function OrdersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: { paddingHorizontal: 16 },
 });

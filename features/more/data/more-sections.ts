@@ -185,7 +185,7 @@ export function buildSections(
               {
                 // Distinct from the section's own "layers": this is the
                 // count-on-hand view, not the whole area.
-                label: "Stock Overview",
+                label: "Stock overview",
                 icon: "package",
                 route: "/(screens)/inventory",
                 permissions: ["inventory.read"],
@@ -193,7 +193,7 @@ export function buildSections(
               {
                 // "activity" reads as a log of what happened; Transfers
                 // below keeps "repeat" for stock moving between locations.
-                label: "Stock History",
+                label: "Stock history",
                 icon: "activity",
                 route: "/(screens)/inventory/movements",
                 permissions: ["inventory.transfers.read"],
@@ -249,7 +249,7 @@ export function buildSections(
           pluginKey: "loyalty",
         },
         {
-          label: "Blog Posts",
+          label: "Blog posts",
           icon: "book-open",
           route: "/(screens)/blog",
           permissions: ["blog.posts.read"],
@@ -261,7 +261,7 @@ export function buildSections(
       // Split out of the old 8-item "Store Settings": how money reaches the
       // merchant is a different job from how goods reach the customer, and
       // together they were the longest list in the drawer.
-      title: "Getting Paid",
+      title: "Getting paid",
       slug: "getting-paid",
       icon: "credit-card",
       items: [
@@ -280,7 +280,7 @@ export function buildSections(
               },
             ]),
         {
-          label: "Payment Methods",
+          label: "Payment methods",
           icon: "credit-card",
           route: "/(screens)/settings/payment-methods",
           permissions: ["payments.read"],
@@ -289,13 +289,13 @@ export function buildSections(
           // Not filed under invoices, where these used to live: the same
           // accounts appear on invoices, at checkout, on quotes and in
           // booking deposit emails.
-          label: "Bank Accounts",
+          label: "Bank accounts",
           icon: "credit-card",
           route: "/(screens)/bank-accounts",
           permissions: ["payments.read"],
         },
         {
-          label: "Tax Settings",
+          label: "Tax settings",
           icon: "file-text",
           route: "/(screens)/settings/tax",
           permissions: ["billing.taxes.read"],
@@ -314,13 +314,13 @@ export function buildSections(
           permissions: ["shipping.zones.read"],
         },
         {
-          label: "Pickup Locations",
+          label: "Pickup locations",
           icon: "map-pin",
           route: "/(screens)/shipping/pickup",
           permissions: ["shipping.zones.read"],
         },
         {
-          label: "Store Locations",
+          label: "Store locations",
           icon: "briefcase",
           route: "/(screens)/settings/locations",
           permissions: ["locations.read"],
@@ -338,7 +338,7 @@ export function buildSections(
       icon: "layout",
       items: [
         {
-          label: "Edit Website",
+          label: "Edit website",
           icon: "edit-3",
           route: "/(screens)/online-store/customise",
           permissions: ["stores.update"],
@@ -387,13 +387,13 @@ export function buildSections(
               route: "/(screens)/settings/profile",
             },
             {
-              label: "Business Details",
+              label: "Business details",
               icon: "briefcase",
               route: "/(screens)/settings/business",
               permissions: ["stores.read"],
             },
             {
-              label: "Billing & Credits",
+              label: "Billing and credits",
               icon: "credit-card",
               route: "/(screens)/billing",
               permissions: ["credits.read"],
@@ -405,7 +405,7 @@ export function buildSections(
               permissions: ["users.read"],
             },
             {
-              label: "Recent Changes",
+              label: "Recent changes",
               icon: "clock",
               route: "/(screens)/settings/audit",
               permissions: ["audit.logs.read"],
@@ -416,10 +416,10 @@ export function buildSections(
           ],
         },
         {
-          title: "Danger Zone",
+          title: "Danger zone",
           items: [
             {
-              label: "Delete Account",
+              label: "Delete account",
               icon: "trash-2",
               route: "/(screens)/settings/delete-account",
               destructive: true,
@@ -468,7 +468,7 @@ export function buildSections(
     // the storefront is online, and the currencies shoppers can pay in.
     // Single destination, like Products and Plugins.
     {
-      title: "Store Settings",
+      title: "Store settings",
       slug: "store-settings",
       icon: "shopping-bag",
       route: "/(screens)/settings/store",
@@ -487,7 +487,7 @@ export function buildSections(
     // for a distinct visual treatment (see AccordionSection) so it
     // still reads clearly once it's down here rather than blending in.
     {
-      title: "Plugins & Integrations",
+      title: "Plugins and integrations",
       slug: "plugins",
       icon: "toggle-right",
       route: "/(screens)/settings/plugins",
@@ -511,17 +511,17 @@ export function buildSections(
       icon: "help-circle",
       items: [
         {
-          label: "Help & Support",
+          label: "Help and support",
           icon: "help-circle",
           route: "/(screens)/support/help",
         },
         {
-          label: "Rate Our App",
+          label: "Rate the app",
           icon: "star",
           route: "/(screens)/support/rate",
         },
         {
-          label: "Send Feedback",
+          label: "Send feedback",
           icon: "message-circle",
           route: "/(screens)/support/feedback",
         },
