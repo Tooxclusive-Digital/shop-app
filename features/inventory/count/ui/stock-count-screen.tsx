@@ -1,3 +1,4 @@
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { useCallback, useMemo, useState } from "react";
 import {
   View,
@@ -59,11 +60,22 @@ export function StockCountScreen() {
   const [committing, setCommitting] = useState(false);
 
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
-  const activeLocations = useMemo(
+  const storeActiveLocations = useMemo(
     () => locations.filter((l) => l.isActive !== false),
     [locations],
   );
-  const effectiveLocationId = locationId ?? activeLocations[0]?.locationId ?? null;
+  // Counting changes stock: only where this person works, starting where
+  // they're working now (docs/location-access).
+  const { mine: activeLocations, preferredId } = usePersonLocations(
+    storeActiveLocations,
+    (l) => l.locationId,
+  );
+  const effectiveLocationId =
+    (activeLocations.some((l) => l.locationId === locationId)
+      ? locationId
+      : null) ??
+    preferredId ??
+    null;
 
   // The whole location, unfiltered: a scan has to resolve against every
   // variant there, not a searched subset.

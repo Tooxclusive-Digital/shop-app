@@ -1,3 +1,4 @@
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import {
   View,
   Text,
@@ -63,8 +64,8 @@ export function ConvertQuoteSheet({
   const [fulfillmentModel, setFulfillmentModel] = useState<
     "payment_first" | "stock_first"
   >("payment_first");
-  const [locationId, setLocationId] = useState<string | null>(null);
-  const [locationSet, setLocationSet] = useState(false);
+  // Null until picked: the order starts where the person is working.
+  const [pickedLocationId, setLocationId] = useState<string | null>(null);
   const [skipDraft, setSkipDraft] = useState(false);
   const [customerId, setCustomerId] = useState<string | null>(
     defaultCustomerId,
@@ -81,7 +82,7 @@ export function ConvertQuoteSheet({
     setSearch: setCustomerSearch,
   } = useCustomerSearch(open ? activeStoreId : null);
 
-  const { data: locations = [] } = useQuery({
+  const { data: storeLocationList = [] } = useQuery({
     queryKey: ["store-locations", activeStoreId],
     enabled: !!session?.backendTokens?.accessToken && !!activeStoreId && open,
     queryFn: async () => {
@@ -99,17 +100,19 @@ export function ConvertQuoteSheet({
     },
   });
 
-  useEffect(() => {
-    if (locations.length > 0 && !locationSet) {
-      setLocationId(locations[0].locationId);
-      setLocationSet(true);
-    }
-  }, [locations, locationSet]);
+  // Only where this person works (docs/location-access).
+  const {
+    mine: locations,
+    preferredId,
+    showPicker: pickLocation,
+  } = usePersonLocations(storeLocationList, (l) => l.locationId);
+  const locationId = locations.some((l) => l.locationId === pickedLocationId)
+    ? pickedLocationId
+    : preferredId;
 
   useEffect(() => {
     if (!open) {
       setLocationId(null);
-      setLocationSet(false);
       setChannel("manual");
       setFulfillmentModel("payment_first");
       setSkipDraft(false);
@@ -338,7 +341,13 @@ export function ConvertQuoteSheet({
           <Text style={styles.label}>Fulfil from location</Text>
           <View style={styles.modelGroup}>
             {locations.length === 0 ? (
-              <Text style={styles.emptyText}>No locations found.</Text>
+              <Text style={styles.emptyText}>
+                {storeLocationList.length === 0
+                  ? "No locations found."
+                  : "You don't work at any location in this store."}
+              </Text>
+            ) : !pickLocation ? (
+              <Text style={styles.emptyText}>{locations[0].name}</Text>
             ) : (
               locations.map((loc) => {
                 const isSelected = locationId === loc.locationId;

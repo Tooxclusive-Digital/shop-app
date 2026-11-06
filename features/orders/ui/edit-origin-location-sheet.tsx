@@ -13,6 +13,7 @@ import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 
 type Props = {
   open: boolean;
@@ -30,7 +31,13 @@ export function EditOriginLocationSheet({
   currentLocationName,
 }: Props) {
   const { activeStoreId } = useStoreScope();
-  const { data: locations = [] } = useGetStoreLocations(activeStoreId);
+  const { data: storeLocationList = [] } = useGetStoreLocations(activeStoreId);
+  // Only where this person works; every location with locations.all
+  // (docs/location-access).
+  const { mine: locations } = usePersonLocations(
+    storeLocationList,
+    (l: any) => l.locationId,
+  );
   const updateLocation = useUpdateOrderOriginLocation();
 
   const handleSelect = async (locationId: string) => {
@@ -74,6 +81,11 @@ export function EditOriginLocationSheet({
 
       <FlatList
         data={locations}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            You don&apos;t work at any location in this store.
+          </Text>
+        }
         keyExtractor={(l: any) => l.locationId}
         renderItem={({ item: l }: any) => (
           <Pressable
@@ -105,6 +117,7 @@ export function EditOriginLocationSheet({
 }
 
 const styles = StyleSheet.create({
+  empty: { fontSize: 13, color: Colors.placeholder, padding: 16 },
   header: {
     flexDirection: "row",
     alignItems: "center",

@@ -29,6 +29,7 @@ import { useGetCustomerDetail } from "@/features/customers/hooks/use-customers";
 import { useManualOrders } from "../hooks/use-manual-orders";
 import type { CustomerSearchRow } from "../hooks/use-customer-search";
 import { customerOrderAddresses } from "../lib/customer-order-addresses";
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import {
   CHANNEL_OPTIONS,
   ChannelIconView,
@@ -178,7 +179,7 @@ export function NewOrderScreen() {
     ? (fulfillmentModel ?? "payment_first")
     : "stock_first";
 
-  const { data: locations = [] } = useQuery({
+  const { data: storeLocationList = [] } = useQuery({
     queryKey: ["store-locations", activeStoreId],
     enabled: !!session?.backendTokens?.accessToken && !!activeStoreId,
     queryFn: async () => {
@@ -196,8 +197,17 @@ export function NewOrderScreen() {
         .map((l) => ({ locationId: l.id, name: l.name, type: l.type }));
     },
   });
+  // Only where this person works (docs/location-access), starting where
+  // they're working now.
+  const {
+    mine: locations,
+    preferredId,
+    showPicker: pickLocation,
+  } = usePersonLocations(storeLocationList, (l) => l.locationId);
   const origin =
-    locations.find((l) => l.locationId === locationId) ?? locations[0];
+    locations.find((l) => l.locationId === locationId) ??
+    locations.find((l) => l.locationId === preferredId) ??
+    locations[0];
 
   // Its saved addresses go on the order, as admin does.
   const { data: customerDetail } = useGetCustomerDetail(customer?.id ?? null);
@@ -495,8 +505,12 @@ export function NewOrderScreen() {
             <View style={styles.options}>
               {locations.length === 0 ? (
                 <Text style={styles.cardHint}>
-                  No locations found for this store.
+                  {storeLocationList.length === 0
+                    ? "No locations found for this store."
+                    : "You don't work at any location in this store. Ask the account owner to add you to one."}
                 </Text>
+              ) : !pickLocation ? (
+                <Text style={styles.cardHint}>{origin?.name}</Text>
               ) : (
                 locations.map((loc) => {
                   const selected = origin?.locationId === loc.locationId;
