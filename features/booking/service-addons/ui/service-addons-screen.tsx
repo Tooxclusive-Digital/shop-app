@@ -18,7 +18,6 @@ import {
   useReorderServiceAddons,
 } from "../hooks/use-service-addons";
 import { ServiceAddonRow } from "./service-addon-row";
-import { ServiceAddonFormSheet } from "./service-addon-form-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useServiceAddonPermissions } from "../hooks/use-service-addon-permissions";
@@ -31,16 +30,13 @@ import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { NewButton } from "@/shared/ui/new-button";
+import { router } from "expo-router";
 
 export function ServiceAddonsScreen() {
   const { permissions } = useAuthPermissions();
   const { canCreate: canCreateAddon, canUpdate } =
     useServiceAddonPermissions(permissions);
   const contentWidth = useContentWidth();
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingAddon, setEditingAddon] = useState<ServiceAddon | undefined>(
-    undefined,
-  );
 
   const { data: addons = [], isLoading } = useServiceAddons();
   const {
@@ -78,14 +74,12 @@ export function ServiceAddonsScreen() {
     }
   }, [signature]);
 
-  const openCreate = () => {
-    setEditingAddon(undefined);
-    setFormOpen(true);
-  };
+  // New and Edit are their own pages now (they were a sheet).
+  const openCreate = () =>
+    router.push("/(screens)/bookings/addons/new" as any);
 
   const openEdit = useCallback((addon: ServiceAddon) => {
-    setEditingAddon(addon);
-    setFormOpen(true);
+    router.push(`/(screens)/bookings/addons/${addon.id}` as any);
   }, []);
 
   const saveOrder = useCallback(
@@ -193,17 +187,6 @@ export function ServiceAddonsScreen() {
             />
           )}
 
-          {/* Keyed per record and mounted only while open: remounting is
-              what makes the form a fresh read of `addon` rather than a
-              sync that could land on top of something already typed. */}
-          {formOpen && (
-            <ServiceAddonFormSheet
-              key={editingAddon?.id ?? "new"}
-              open
-              onClose={() => setFormOpen(false)}
-              addon={editingAddon}
-            />
-          )}
         </View>
       </View>
     </SafeAreaView>

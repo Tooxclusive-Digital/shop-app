@@ -19,7 +19,6 @@ import {
   useReorderServiceCategories,
 } from "../hooks/use-service-categories";
 import { ServiceCategoryRow } from "./service-category-row";
-import { CreateCategorySheet } from "./create-category-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useServiceCategoryPermissions } from "../hooks/use-service-category-permissions";
@@ -32,6 +31,7 @@ import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { NewButton } from "@/shared/ui/new-button";
+import { router } from "expo-router";
 
 // Row wrapper that owns the delete mutation for its specific category id —
 // keeps hook usage at a stable per-row call site rather than calling a
@@ -112,10 +112,6 @@ export function ServiceCategoriesScreen() {
   const { canCreate, canUpdate, canDelete } =
     useServiceCategoryPermissions(permissions);
   const contentWidth = useContentWidth();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<
-    ServiceCategory | undefined
-  >(undefined);
 
   const { data: categories = [], isLoading } = useServiceCategories();
   const {
@@ -164,14 +160,12 @@ export function ServiceCategoriesScreen() {
     }
   }, [signature]);
 
-  const openCreate = () => {
-    setEditingCategory(undefined);
-    setSheetOpen(true);
-  };
+  // New and Edit are their own pages now (they were a sheet).
+  const openCreate = () =>
+    router.push("/(screens)/bookings/categories/new" as any);
 
   const openEdit = useCallback((category: ServiceCategory) => {
-    setEditingCategory(category);
-    setSheetOpen(true);
+    router.push(`/(screens)/bookings/categories/${category.id}` as any);
   }, []);
 
   const saveOrder = useCallback(
@@ -273,14 +267,6 @@ export function ServiceCategoriesScreen() {
             />
           )}
 
-          {sheetOpen && (
-            <CreateCategorySheet
-              key={editingCategory?.id ?? "new"}
-              open
-              onClose={() => setSheetOpen(false)}
-              category={editingCategory}
-            />
-          )}
         </View>
       </View>
     </SafeAreaView>
