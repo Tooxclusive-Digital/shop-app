@@ -28,3 +28,31 @@ export function useUpdateOrderCustomerShipping() {
     },
   });
 }
+
+export type SetOrderDeliveryInput = {
+  orderId: string;
+  type: "shipping" | "pickup" | "in_store";
+  /** Delivery only, e.g. "GIG Logistics". */
+  methodLabel?: string | null;
+  /** Pickup only. */
+  pickupLocationId?: string | null;
+  /** Delivery only, and only while the order's totals can change. */
+  fee?: number;
+};
+
+/** How the order reaches the customer (admin #146, backend PATCH :id/delivery). */
+export function useSetOrderDelivery() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ orderId, ...body }: SetOrderDeliveryInput) => {
+      const res = await axios.patch(`/api/orders/${orderId}/delivery`, body);
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+    },
+  });
+}

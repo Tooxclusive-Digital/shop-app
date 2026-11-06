@@ -4,6 +4,7 @@ import {
   StyleSheet,
   Pressable,
   RefreshControl,
+  Alert,
 } from "react-native";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { useState, useCallback } from "react";
@@ -19,7 +20,11 @@ import {
   useConvertToLayBuy,
   useFulfillOrder,
   useRefundFulfilledOrder,
+  useFulfilmentOptions,
+  useHoldOrderStock,
+  useReleaseOrderStock,
 } from "../hooks/use-orders";
+import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useGetOrderRefunds, useGetReturns } from "../hooks/use-returns";
 import { isOpenReturn } from "../constants/return-status";
 import { OrderReturnsCard } from "./order-returns-card";
@@ -37,6 +42,8 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { OrderSummaryCard } from "./order-summary-card";
 import { OrderActionsCard } from "./order-actions-card";
 import { OrderAddressCard } from "./order-address-card";
+import { OrderCustomerCard } from "./order-customer-card";
+import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
 import { OrderItemsList } from "./order-items-list";
 import { OrderAuditList } from "./order-audit-list";
 import { StockWarning } from "./stock-warning";
@@ -44,6 +51,7 @@ import { AddOrderItemSheet } from "./add-order-item-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import { ApplyDiscountSheet } from "./apply-discount-sheet";
 import { EditShippingSheet } from "./edit-shipping-sheet";
+import { EditDeliverySheet } from "./edit-delivery-sheet";
 import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
@@ -65,6 +73,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const { permissions } = useAuthPermissions();
   const { canUpdate, canCancel, canEditManual, canDeleteManual, canRefund } =
     useOrderPermissions(permissions);
+  const { canRead: canReadCustomers } = useCustomerPermissions(permissions);
 
   const { data: order, isLoading, refetch } = useGetOrder(orderId);
   const { data: loyaltySettings } = useGetLoyaltySettings();
@@ -123,6 +132,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
@@ -161,6 +171,56 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // Dispatch pending confirmation at the current location — changing it
   // now would desync the dispatch record from where goods are picked.
   const canChangeOriginLocation = !isLocked && !isAwaitingDispatch;
+  // Paid in full or with the warehouse: the backend refuses item, discount
+  // and shipping-fee changes then (admin #132).
+  const totalsLocked = isLocked || isPaid || isAwaitingDispatch;
+  // Delivery, Pickup or In store can still be put right after the sale;
+  // only its fee follows totalsLocked (as admin).
+  const canEditDelivery = canUpdate && order?.status !== "cancelled";
+
+  // Enterprise sends orders to the warehouse; a store can also allow
+  // fulfilling directly when the origin has the stock (admin #151).
+  const { data: fulfilmentOptions } = useFulfilmentOptions(
+    order?.id,
+    (isPaid || isLayBuy) && !isAwaitingDispatch && isCustomPlan,
+  );
+  const canFulfilDirectly =
+    !isCustomPlan ||
+    (fulfilmentOptions?.directAllowed === true &&
+      fulfilmentOptions.stockAtOrigin === true);
+  const directShortReason =
+    isCustomPlan && fulfilmentOptions?.directAllowed
+      ? fulfilmentOptions.reason
+      : null;
+
+  // Payment First holds nothing until dispatch unless someone holds it,
+  // typically once a deposit is in (admin #165).
+  const holdMut = useHoldOrderStock();
+  const releaseMut = useReleaseOrderStock();
+  const canHoldStock =
+    !!order &&
+    order.fulfillmentModel === "payment_first" &&
+    !!order.originInventoryLocationId &&
+    !isLocked;
+  const stockHeld = canHoldStock && order?.stockHeld === true;
+  const holdStock = async () => {
+    if (!order) return;
+    try {
+      const res = await holdMut.mutateAsync(order.id);
+      const short = res?.shortfalls ?? [];
+      if (short.length) {
+        Alert.alert(
+          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short at ${order.originLocationName ?? "this location"}`,
+          short.map((x) => `${x.name ?? "Item"}: ${x.quantity} short`).join("\n"),
+        );
+      }
+    } catch (e: any) {
+      Alert.alert(
+        "Stock not held",
+        getApiErrorMessage(e) ?? "Please try again.",
+      );
+    }
+  };
 
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
@@ -218,7 +278,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         (isPaid || isLayBuy) &&
         !isAwaitingDispatch &&
         canUpdate &&
-        !isCustomPlan
+        canFulfilDirectly
       ) {
         statusActions.push({
           label: "Fulfill Order",
@@ -233,6 +293,30 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               },
             }),
         });
+      }
+
+      if (canHoldStock && canUpdate) {
+        statusActions.push(
+          stockHeld
+            ? {
+                label: "Release stock",
+                onPress: () =>
+                  setConfirmAction({
+                    title: "Release held stock?",
+                    description:
+                      "The stock held for this order goes back on sale and can be sold to other orders. It's checked again at dispatch.",
+                    confirmLabel: "Yes, release stock",
+                    onConfirm: async () => {
+                      await releaseMut.mutateAsync(order.id);
+                    },
+                  }),
+              }
+            : {
+                label: holdMut.isPending ? "Holding stock…" : "Hold stock",
+                disabled: holdMut.isPending,
+                onPress: holdStock,
+              },
+        );
       }
 
       if (
@@ -355,9 +439,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
   const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
   if (order) {
+    // Items, discount and shipping only while the totals can change: the
+    // backend refuses them once paid or with the warehouse (admin #132).
     if (
       (order.sourceType === "manual" || order.sourceType === "quote") &&
-      canEditManual
+      canEditManual &&
+      !totalsLocked
     ) {
       moreMenuItems.push({
         label: "Add Item",
@@ -370,7 +457,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPress: () => setAddCustomItemOpen(true),
       });
     }
-    if (canUpdate) {
+    if (canUpdate && !totalsLocked) {
       moreMenuItems.push({
         label: "Apply Discount",
         icon: "percent",
@@ -381,6 +468,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         icon: "truck",
         onPress: () => setShippingOpen(true),
       });
+    }
+    if (canUpdate) {
       moreMenuItems.push({
         label: "Edit Customer",
         icon: "user",
@@ -471,19 +560,38 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 order={order}
                 canEditOrigin={canUpdate && canChangeOriginLocation}
                 onEditOrigin={() => setOriginLocationOpen(true)}
+                canEditDelivery={canEditDelivery}
+                onEditDelivery={() => setDeliveryOpen(true)}
                 paid={alreadyPaid}
                 refunded={totalRefunded}
+                // Who it's for, above the Order Summary: in-store and till
+                // sales often have no address, so the customer isn't in
+                // the address.
+                beforeDetails={
+                  order.customer ? (
+                    <OrderCustomerCard
+                      customer={order.customer}
+                      canOpenCustomer={canReadCustomers}
+                    />
+                  ) : undefined
+                }
               />
               <OrderActionsCard
                 statusActions={statusActions}
                 note={
-                  !canRefund
-                    ? undefined
-                    : hasOpenReturn && (isFulfilled || isPartiallyRefunded)
-                      ? "A return is already in progress — process it below before starting another."
-                      : isPartiallyRefunded
-                        ? "This order has already been partially refunded — use Return for what's left."
-                        : undefined
+                  canRefund &&
+                  hasOpenReturn &&
+                  (isFulfilled || isPartiallyRefunded)
+                    ? "A return is already in progress — process it below before starting another."
+                    : canRefund && isPartiallyRefunded
+                      ? "This order has already been partially refunded — use Return for what's left."
+                      : (isPaid || isLayBuy) &&
+                          !isAwaitingDispatch &&
+                          directShortReason
+                        ? `${directShortReason} Send it to the warehouse instead.`
+                        : stockHeld
+                          ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+                          : undefined
                 }
               />
               {/* Right under Actions, as admin: an open return waiting to
@@ -500,14 +608,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   orderId={order.id}
                   items={order.items ?? []}
                   currency={order.currency}
-                  isLocked={isLocked}
+                  isLocked={totalsLocked}
                 />
               </View>
 
-              <OrderAddressCard
-                shippingAddress={order.shippingAddress}
-                billingAddress={order.billingAddress}
-              />
+              <OrderAddressCard order={order} />
 
               {(order.events?.length ?? 0) > 0 && (
                 <View style={styles.card}>
@@ -533,6 +638,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onClose={() => setAddItemOpen(false)}
                 orderId={order.id}
                 currency={order.currency}
+                locationId={order.originInventoryLocationId}
+                locationName={order.originLocationName}
               />
               <OrderCustomItemSheet
                 open={addCustomItemOpen}
@@ -561,6 +668,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currentLocationId={order.originInventoryLocationId}
                 currentLocationName={order.originLocationName}
               />
+              {deliveryOpen && (
+                <EditDeliverySheet
+                  onClose={() => setDeliveryOpen(false)}
+                  order={order}
+                  feeLocked={totalsLocked}
+                />
+              )}
               {editCustomerOpen && (
                 <EditCustomerSheet
                   open

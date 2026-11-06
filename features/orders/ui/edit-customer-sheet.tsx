@@ -10,16 +10,23 @@ import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useUpdateOrderCustomerShipping } from "../hooks/use-update-order-customer-shipping";
 import { Button } from "@/shared/ui/button";
-import { useCustomerSearch } from "../hooks/use-customer-search";
+import {
+  useCustomerSearch,
+  type CustomerSearchRow,
+} from "../hooks/use-customer-search";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  orderId: string;
+  /** Leave out with onPick, for an order that doesn't exist yet. */
+  orderId?: string;
   storeId: string | null;
   initialCustomerId?: string;
+  /** Pick mode: hand the customer back instead of saving it on an order
+   * (the New order screen). */
+  onPick?: (customer: CustomerSearchRow) => void;
 };
 
 export function EditCustomerSheet({
@@ -28,6 +35,7 @@ export function EditCustomerSheet({
   orderId,
   storeId,
   initialCustomerId,
+  onPick,
 }: Props) {
   const updateCustomerShipping = useUpdateOrderCustomerShipping();
   // No reset effect: order-detail-screen mounts this only while open, so
@@ -45,6 +53,13 @@ export function EditCustomerSheet({
 
   const handleSave = async () => {
     if (!selectedCustomerId) return;
+    if (onPick) {
+      const picked = customers.find((c) => c.id === selectedCustomerId);
+      if (picked) onPick(picked);
+      onClose();
+      return;
+    }
+    if (!orderId) return;
     try {
       await updateCustomerShipping.mutateAsync({
         orderId,
@@ -155,7 +170,7 @@ export function EditCustomerSheet({
             disabled={!selectedCustomerId}
             style={styles.saveBtn}
           >
-            Save Customer
+            {onPick ? "Use this customer" : "Save Customer"}
           </Button>
         </View>
       </SheetModal>

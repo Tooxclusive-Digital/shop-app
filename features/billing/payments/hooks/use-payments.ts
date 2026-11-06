@@ -1,4 +1,8 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useInfiniteQuery,
+} from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import type { Payment, ListPaymentsParams } from "../types/payment.type";
@@ -22,6 +26,49 @@ export function useGetPayments(
       const res = await axios.get("/api/payments", { params });
       const raw = res.data.data;
       return Array.isArray(raw) ? raw : (raw?.rows ?? []);
+    },
+  });
+}
+
+const PAYMENTS_PAGE_SIZE = 50;
+
+/**
+ * Payments Received, 50 at a time with the next page fetched on scroll,
+ * and searched on the server (admin #154). It loaded the first 100 and
+ * stopped there, with no search.
+ */
+export function useInfinitePayments(params: {
+  storeId?: string | null;
+  /** Payer, reference, invoice or order number. */
+  q?: string;
+}) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useInfiniteQuery({
+    queryKey: ["billing", "payments", "infinite", params],
+    enabled: enabled && !!params.storeId,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const res = await axios.get("/api/payments", {
+        params: {
+          storeId: params.storeId,
+          q: params.q || undefined,
+          limit: PAYMENTS_PAGE_SIZE,
+          offset: pageParam,
+          withCount: true,
+        },
+      });
+      const raw = res.data.data;
+      const rows: Payment[] = Array.isArray(raw) ? raw : (raw?.rows ?? []);
+      const count: number = Array.isArray(raw)
+        ? rows.length
+        : Number(raw?.count ?? rows.length);
+      return { rows, count, offset: pageParam };
+    },
+    getNextPageParam: (last) => {
+      const next = last.offset + PAYMENTS_PAGE_SIZE;
+      return next < last.count ? next : undefined;
     },
   });
 }

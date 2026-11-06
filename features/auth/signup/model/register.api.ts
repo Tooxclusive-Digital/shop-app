@@ -1,3 +1,4 @@
+import { APP_VERSION_HEADERS } from "@/shared/api/app-version";
 import type { RegisterValues } from "./register.schema";
 
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -14,7 +15,7 @@ export const registerApi = {
         slug,
         role: "owner",
       }),
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...APP_VERSION_HEADERS },
     });
 
     const body = await response.json();

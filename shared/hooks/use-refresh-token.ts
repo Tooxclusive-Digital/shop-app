@@ -1,3 +1,4 @@
+import { APP_VERSION_HEADERS } from "@/shared/api/app-version";
 import { useAuthStore } from "../store/auth-store";
 import { BackendTokens } from "../types/session.types";
 
@@ -20,6 +21,7 @@ export const useRefreshToken = () => {
         method: "POST",
         headers: {
           authorization: `Refresh ${refresh}`,
+          ...APP_VERSION_HEADERS,
         },
       });
     } catch {

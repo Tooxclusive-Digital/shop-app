@@ -361,8 +361,9 @@ export function ProcessReturnScreen({ returnId }: { returnId: string }) {
         currency={order?.currency}
         title="Pick a replacement item"
         submitLabel="Use item"
-        onPick={(picked) => {
-          if (exchangePickerFor) {
+        single
+        onPick={([picked]) => {
+          if (picked && exchangePickerFor) {
             setDraft(exchangePickerFor, { exchange: picked });
           }
           setExchangePickerFor(null);

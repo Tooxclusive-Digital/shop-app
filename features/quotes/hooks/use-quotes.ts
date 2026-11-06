@@ -58,7 +58,14 @@ export function useCreateQuote() {
       customerName: string;
       customerEmail: string;
       customerNote?: string | null;
-      items?: any[];
+      paymentTerms?: string | null;
+      items?: {
+        variantId: string;
+        name: string;
+        variantLabel?: string | null;
+        imageUrl?: string | null;
+        quantity: number;
+      }[];
       meta?: any;
     }): Promise<Quote> => {
       const res = await axios.post("/api/quotes", payload);
@@ -192,6 +199,8 @@ export function useConvertQuoteToOrder() {
         fulfillmentModel: string;
         skipDraft: boolean;
         customerId?: string | null;
+        shippingAddress?: unknown;
+        billingAddress?: unknown;
       };
     }) => {
       const res = await axios.post(
@@ -265,6 +274,57 @@ export function useDownloadQuotePdf() {
     mutationFn: async (args: { quoteId: string }) => {
       const res = await axios.post(`/api/quotes/${args.quoteId}/pdf`);
       return res.data.data as { pdfUrl: string; fileName: string };
+    },
+  });
+}
+
+/** Who the quote bills and its terms (PATCH /quotes/:id). */
+export function useUpdateQuote() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...body
+    }: {
+      id: string;
+      customerId?: string | null;
+      customerName?: string;
+      customerEmail?: string;
+      paymentTerms?: string | null;
+    }) => {
+      const res = await axios.patch(`/api/quotes/${id}`, body);
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.id] });
+    },
+  });
+}
+
+/** Email the quote PDF to the customer (POST /quotes/:id/send, admin #109). */
+export function useSendQuoteToCustomer() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      quoteId,
+      ...body
+    }: {
+      quoteId: string;
+      /** Overrides the quote's email for this send only. */
+      toEmail?: string;
+      message?: string;
+    }): Promise<{ sentAt: string; toEmail: string }> => {
+      const res = await axios.post(`/api/quotes/${quoteId}/send`, body);
+      return res.data.data;
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["quotes"] });
+      qc.invalidateQueries({ queryKey: ["quotes", vars.quoteId] });
     },
   });
 }

@@ -14,8 +14,10 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { useAddOrderItem } from "../hooks/use-orders";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
+import { QuantityStepper } from "@/shared/ui/quantity-stepper";
 import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { Colors } from "@/shared/constants/colors";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useBarcodeLookup } from "@/features/products/hooks/use-barcode-lookup";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -29,6 +31,10 @@ export type PickedVariant = {
   productName: string | null;
   title: string;
   unitPrice: number | null;
+  sku?: string | null;
+  imageUrl?: string | null;
+  /** Stock where the search was scoped (locationId), when picked. */
+  available?: number;
 };
 
 type Props = {
@@ -36,112 +42,222 @@ type Props = {
   onClose: () => void;
   orderId?: string;
   currency?: string;
-  /** Pick mode: hand the chosen variant back instead of adding it to the
-   * order — used for a return's exchange item. */
-  onPick?: (picked: PickedVariant) => void;
+  /** Pick mode: hand the chosen items back instead of adding them to the
+   * order (New order, New quote, a quote, a return's exchange). A promise
+   * keeps the sheet open until it settles; if it fails, the error shows
+   * here. */
+  onPick?: (picked: PickedVariant[]) => void | Promise<unknown>;
+  /** One item only, e.g. a return's exchange: tapping another product
+   * replaces the one chosen. */
+  single?: boolean;
   title?: string;
   submitLabel?: string;
+  /** The order's fulfilment location: stock shown is what's there, not
+   * the store's total across every location (admin #161). */
+  locationId?: string | null;
+  locationName?: string | null;
 };
 
+type VariantOption = ReturnType<typeof useVariantSearch>["options"][number];
+
+const variantLabel = (title?: string | null) =>
+  title && title !== "Default Title" ? title : null;
+
+const pickedName = (p: Pick<PickedVariant, "productName" | "title">) =>
+  [p.productName ?? "Product", variantLabel(p.title)]
+    .filter(Boolean)
+    .join(" · ");
+
+const toPicked = (v: VariantOption): PickedVariant => ({
+  variantId: v.id,
+  quantity: 1,
+  productName: v.productName,
+  title: v.title,
+  unitPrice: v.suggestedUnitPrice != null ? Number(v.suggestedUnitPrice) : null,
+  sku: v.sku,
+  imageUrl: v.imageUrl,
+  available: v.available,
+});
+
+/**
+ * Pick several products at once, each with its own − qty + on the row,
+ * as admin's VariantPickerSheet: tap a product to add it, − at 1 takes it
+ * off again. Choices stay while you search for the next product. Adding
+ * to an order goes one item at a time; if one fails, the ones already
+ * added leave the list so trying again adds only the rest.
+ */
 export function AddOrderItemSheet({
   open,
   onClose,
   orderId,
   currency,
   onPick,
-  title = "Add Item",
-  submitLabel = "Add to Order",
+  single = false,
+  title = "Add items",
+  submitLabel = "Add to order",
+  locationId,
+  locationName,
 }: Props) {
   const { activeStoreId } = useStoreScope();
+  const { money } = useFormatMoney();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
   const addItem = useAddOrderItem();
 
-  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
-    null,
-  );
-  const [quantity, setQuantity] = useState("1");
+  // Insertion order is the order the items are added in.
+  const [selected, setSelected] = useState<Record<string, PickedVariant>>({});
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const barcodeLookup = useBarcodeLookup();
-
-  const handleScanned = async (value: string) => {
-    setScannerOpen(false);
-    try {
-      const variant = await barcodeLookup.mutateAsync(value);
-
-      if (!variant.isActive) {
-        // show error
-        return;
-      }
-
-      // Auto-select the variant and set quantity to 1
-      setSelectedVariantId(variant.id);
-      setQuantity("1");
-
-      // If variant isn't in the current search results, set search to show it
-      const alreadyInList = variants.find((v) => v.id === variant.id);
-      if (!alreadyInList) {
-        setSearch(variant.sku ?? variant.barcode ?? "");
-      }
-    } catch {
-      // show not found error
-    }
-  };
 
   const {
     options: variants,
     isLoading: searchLoading,
     search,
     setSearch,
-  } = useVariantSearch(activeStoreId, false);
+  } = useVariantSearch(activeStoreId, false, locationId);
 
-  const handleAdd = async () => {
-    if (!selectedVariantId) {
-      setError("Select a variant");
-      return;
+  // Start clean each time the sheet opens.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setSelected({});
+      setSearch("");
+      setError(null);
     }
-    const qty = Number(quantity);
-    if (!qty || qty <= 0) {
-      setError("Enter a valid quantity");
-      return;
-    }
+  }
+
+  const picks = Object.values(selected);
+  const totalUnits = picks.reduce((s, p) => s + p.quantity, 0);
+  const hasAllPrices = picks.length > 0 && picks.every((p) => p.unitPrice != null);
+  const totalPrice = picks.reduce(
+    (s, p) => s + (p.unitPrice ?? 0) * p.quantity,
+    0,
+  );
+
+  const select = (p: PickedVariant) => {
     setError(null);
-    if (onPick) {
-      const picked = variants.find((v) => v.id === selectedVariantId);
-      onPick({
-        variantId: selectedVariantId,
-        quantity: qty,
-        productName: picked?.productName ?? null,
-        title: picked?.title ?? "",
-        unitPrice:
-          picked?.suggestedUnitPrice != null
-            ? Number(picked.suggestedUnitPrice)
-            : null,
-      });
-      setSelectedVariantId(null);
-      setSearch("");
-      setQuantity("1");
-      onClose();
+    setSelected((prev) => {
+      if (single) return { [p.variantId]: p };
+      const current = prev[p.variantId];
+      // Choosing it again (a second scan) is one more of it.
+      return {
+        ...prev,
+        [p.variantId]: current
+          ? { ...current, quantity: current.quantity + 1 }
+          : p,
+      };
+    });
+  };
+
+  const toggle = (v: VariantOption) => {
+    if (selected[v.id]) {
+      setQty(v.id, 0);
       return;
     }
-    if (!orderId) return;
+    select(toPicked(v));
+  };
+
+  const setQty = (variantId: string, qty: number) => {
+    setError(null);
+    setSelected((prev) => {
+      const next = { ...prev };
+      if (qty <= 0) delete next[variantId];
+      else next[variantId] = { ...prev[variantId], quantity: qty };
+      return next;
+    });
+  };
+
+  const handleScanned = async (value: string) => {
+    setScannerOpen(false);
     try {
-      await addItem.mutateAsync({
-        orderId,
-        variantId: selectedVariantId,
-        quantity: qty,
+      const found = await barcodeLookup.mutateAsync(value);
+      if (!found.isActive) {
+        setError(`${found.productName ?? "That product"} is inactive.`);
+        return;
+      }
+      const inList = variants.find((v) => v.id === found.id);
+      if (inList) {
+        select(toPicked(inList));
+        return;
+      }
+      const price = found.salePrice ?? found.regularPrice;
+      select({
+        variantId: found.id,
+        quantity: 1,
+        productName: found.productName,
+        title: found.title ?? "",
+        unitPrice: price != null ? Number(price) : null,
+        sku: found.sku,
+        imageUrl: null,
+        // The lookup's stock is the store's, not the location's.
+        available: locationId ? undefined : (found.available ?? undefined),
       });
-      setSelectedVariantId(null);
-      setSearch("");
-      setQuantity("1");
-      onClose();
-    } catch (e: any) {
-      setError(getApiErrorMessage(e) ?? "Could not add item — please try again.");
+      setSearch(found.sku ?? found.barcode ?? "");
+    } catch {
+      setError("No product found for that barcode.");
     }
   };
 
-  const selectedVariant = variants.find((v) => v.id === selectedVariantId);
+  const handleAdd = async () => {
+    if (picks.length === 0) {
+      setError("Select at least one product");
+      return;
+    }
+    setError(null);
+    setAdding(true);
+    if (onPick) {
+      try {
+        await onPick(picks);
+        onClose();
+      } catch (e: any) {
+        setError(
+          getApiErrorMessage(e) ?? "Could not add them — please try again.",
+        );
+      } finally {
+        setAdding(false);
+      }
+      return;
+    }
+    if (!orderId) {
+      setAdding(false);
+      return;
+    }
+    const added: string[] = [];
+    let failed: PickedVariant | null = null;
+    try {
+      for (const p of picks) {
+        failed = p;
+        await addItem.mutateAsync({
+          orderId,
+          variantId: p.variantId,
+          quantity: p.quantity,
+        });
+        added.push(p.variantId);
+      }
+      onClose();
+    } catch (e: any) {
+      setSelected((prev) => {
+        const next = { ...prev };
+        for (const id of added) delete next[id];
+        return next;
+      });
+      const reason =
+        getApiErrorMessage(e) ?? "Could not add it — please try again.";
+      setError(
+        [
+          added.length > 0 ? `${added.length} added.` : null,
+          failed ? `${pickedName(failed)}: ${reason}` : reason,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
+    } finally {
+      setAdding(false);
+    }
+  };
 
   // Grid card width — 5 cols on tablet with gaps
   const GRID_PADDING = 16;
@@ -150,6 +266,9 @@ export function AddOrderItemSheet({
   const cardWidth =
     (width - GRID_PADDING * 2 - GRID_GAP * (NUM_COLS - 1)) / NUM_COLS;
 
+  const stockText = (v: VariantOption) =>
+    v.available > 0 ? `${v.available} in stock` : "Out of stock";
+
   return (
     <Modal
       visible={open}
@@ -157,16 +276,18 @@ export function AddOrderItemSheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        behavior="padding"
-        style={styles.flex}
-      >
+      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, isTablet && styles.sheetTablet]}>
           <View style={styles.handle} />
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>{title}</Text>
+            <View style={styles.headerText}>
+              <Text style={styles.title}>{title}</Text>
+              {!!locationName && (
+                <Text style={styles.subtitle}>Stock at {locationName}</Text>
+              )}
+            </View>
             <Pressable onPress={onClose} hitSlop={8}>
               <Feather name="x" size={22} color={Colors.placeholder} />
             </Pressable>
@@ -174,43 +295,29 @@ export function AddOrderItemSheet({
           {/* Search */}
           <View style={styles.searchWrap}>
             <View style={styles.searchBox}>
-              <Feather
-                name="search"
-                size={16}
-                color={Colors.placeholder}
-              />
+              <Feather name="search" size={16} color={Colors.placeholder} />
               <TextInput
                 style={styles.searchInput}
-                placeholder="Search variants..."
+                placeholder="Search by name or SKU"
                 placeholderTextColor={Colors.placeholder}
                 value={search}
-                onChangeText={(t) => {
-                  setSearch(t);
-                  setSelectedVariantId(null);
-                }}
+                onChangeText={setSearch}
                 autoCapitalize="none"
               />
-              {searchLoading && (
-                <ActivityIndicator size="small" color={Colors.primary} />
-              )}
-              {barcodeLookup.isPending && (
+              {(searchLoading || barcodeLookup.isPending) && (
                 <ActivityIndicator size="small" color={Colors.primary} />
               )}
             </View>
 
-            {/* Scan button */}
             <Pressable
               style={({ pressed }) => [
                 styles.scanBtn,
                 pressed && { opacity: 0.7 },
               ]}
               onPress={() => setScannerOpen(true)}
+              accessibilityLabel="Scan a barcode"
             >
-              <Ionicons
-                name="scan"
-                size={22}
-                color={Colors.primary}
-              />
+              <Ionicons name="scan" size={22} color={Colors.primary} />
             </Pressable>
           </View>
           {/* Scrollable content */}
@@ -219,161 +326,205 @@ export function AddOrderItemSheet({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            {isTablet ? (
+            {!searchLoading && variants.length === 0 ? (
+              <View style={styles.empty}>
+                <Feather name="package" size={28} color={Colors.border} />
+                <Text style={styles.emptyText}>
+                  {search ? "No products found" : "Search to find products"}
+                </Text>
+              </View>
+            ) : isTablet ? (
               // ── iPad: image grid ──
               <View style={styles.grid}>
                 {variants.map((v) => {
-                  const isSelected = selectedVariantId === v.id;
+                  const picked = selected[v.id];
+                  const name = pickedName({
+                    productName: v.productName,
+                    title: v.title,
+                  });
                   return (
-                    <Pressable
+                    <View
                       key={v.id}
                       style={[
                         styles.gridCard,
                         { width: cardWidth },
-                        isSelected && styles.gridCardActive,
+                        !!picked && styles.gridCardActive,
                       ]}
-                      onPress={() => setSelectedVariantId(v.id)}
                     >
-                      {/* Image */}
-                      <View
-                        style={[
-                          styles.gridImageWrap,
-                          { width: cardWidth, height: cardWidth },
-                        ]}
+                      <Pressable
+                        onPress={() => toggle(v)}
+                        accessibilityLabel={
+                          picked ? `Remove ${name}` : `Add ${name}`
+                        }
                       >
-                        {v.imageUrl ? (
-                          <Image
-                            source={{ uri: v.imageUrl }}
-                            style={styles.gridImage}
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <View style={styles.gridImagePlaceholder}>
-                            <Feather
-                              name="box"
-                              size={32}
-                              color={Colors.border}
-                            />
-                          </View>
-                        )}
-                        {/* Selected overlay */}
-                        {isSelected && (
-                          <View style={styles.gridSelectedOverlay}>
-                            <Feather
-                              name="check-circle"
-                              size={28}
-                              color="#fff"
-                            />
-                          </View>
-                        )}
-                        {/* Stock badge */}
                         <View
                           style={[
-                            styles.stockBadge,
-                            v.available === 0 && styles.stockBadgeOut,
+                            styles.gridImageWrap,
+                            { width: cardWidth, height: cardWidth },
                           ]}
                         >
-                          <Text
+                          {v.imageUrl ? (
+                            <Image
+                              source={{ uri: v.imageUrl }}
+                              style={styles.gridImage}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View style={styles.gridImagePlaceholder}>
+                              <Feather
+                                name="box"
+                                size={32}
+                                color={Colors.border}
+                              />
+                            </View>
+                          )}
+                          {!!picked && (
+                            <View style={styles.gridCheck}>
+                              <Feather name="check" size={14} color="#fff" />
+                            </View>
+                          )}
+                          <View
                             style={[
-                              styles.stockBadgeText,
-                              v.available === 0 && styles.stockBadgeTextOut,
+                              styles.stockBadge,
+                              v.available === 0 && styles.stockBadgeOut,
                             ]}
                           >
-                            {v.available > 0 ? `${v.available} left` : "Out"}
-                          </Text>
+                            <Text
+                              style={[
+                                styles.stockBadgeText,
+                                v.available === 0 && styles.stockBadgeTextOut,
+                              ]}
+                            >
+                              {v.available > 0 ? `${v.available} left` : "Out"}
+                            </Text>
+                          </View>
                         </View>
-                      </View>
 
-                      {/* Info */}
-                      <View style={styles.gridInfo}>
-                        <Text style={styles.gridProductName} numberOfLines={1}>
-                          {v.productName ?? "Product"}
-                        </Text>
-                        <Text style={styles.gridVariantTitle} numberOfLines={1}>
-                          {v.title}
-                        </Text>
-                        {v.sku && (
-                          <Text style={styles.gridSku} numberOfLines={1}>
-                            {v.sku}
+                        <View style={styles.gridInfo}>
+                          <Text
+                            style={styles.gridProductName}
+                            numberOfLines={1}
+                          >
+                            {v.productName ?? "Product"}
                           </Text>
-                        )}
-                      </View>
-                    </Pressable>
+                          <Text
+                            style={styles.gridVariantTitle}
+                            numberOfLines={1}
+                          >
+                            {[variantLabel(v.title), v.sku]
+                              .filter(Boolean)
+                              .join(" · ") || " "}
+                          </Text>
+                          {v.suggestedUnitPrice != null && (
+                            <Text style={styles.price}>
+                              {money(v.suggestedUnitPrice, currency)}
+                            </Text>
+                          )}
+                        </View>
+                      </Pressable>
+                      {!!picked && (
+                        <View style={styles.gridStepper}>
+                          <QuantityStepper
+                            value={picked.quantity}
+                            onChange={(n) => setQty(v.id, n)}
+                            min={0}
+                            itemName={name}
+                          />
+                        </View>
+                      )}
+                    </View>
                   );
                 })}
               </View>
             ) : (
               // ── iPhone: list ──
               <View style={styles.variantList}>
-                {variants.map((v) => (
-                  <Pressable
-                    key={v.id}
-                    style={[
-                      styles.variantRow,
-                      selectedVariantId === v.id && styles.variantRowActive,
-                    ]}
-                    onPress={() => setSelectedVariantId(v.id)}
-                  >
-                    {/* Thumbnail */}
-                    <View style={styles.listThumb}>
-                      {v.imageUrl ? (
-                        <Image
-                          source={{ uri: v.imageUrl }}
-                          style={styles.listThumbImage}
-                          resizeMode="cover"
+                {variants.map((v) => {
+                  const picked = selected[v.id];
+                  const name = pickedName({
+                    productName: v.productName,
+                    title: v.title,
+                  });
+                  return (
+                    <View
+                      key={v.id}
+                      style={[
+                        styles.variantRow,
+                        !!picked && styles.variantRowActive,
+                      ]}
+                    >
+                      <Pressable
+                        style={styles.variantTap}
+                        onPress={() => toggle(v)}
+                        accessibilityLabel={
+                          picked ? `Remove ${name}` : `Add ${name}`
+                        }
+                      >
+                        <View style={styles.listThumb}>
+                          {v.imageUrl ? (
+                            <Image
+                              source={{ uri: v.imageUrl }}
+                              style={styles.listThumbImage}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <Feather
+                              name="box"
+                              size={20}
+                              color={Colors.border}
+                            />
+                          )}
+                        </View>
+
+                        <View style={styles.variantInfo}>
+                          <Text style={styles.variantName} numberOfLines={1}>
+                            {v.productName ?? "Product"}
+                          </Text>
+                          {!!(variantLabel(v.title) || v.sku) && (
+                            <Text style={styles.variantSub} numberOfLines={1}>
+                              {[variantLabel(v.title), v.sku]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Text>
+                          )}
+                          <Text style={styles.variantMeta} numberOfLines={1}>
+                            {v.suggestedUnitPrice != null && (
+                              <Text style={styles.price}>
+                                {money(v.suggestedUnitPrice, currency)}
+                                {"  "}
+                              </Text>
+                            )}
+                            <Text
+                              style={
+                                v.available === 0
+                                  ? styles.stockOut
+                                  : styles.stockIn
+                              }
+                            >
+                              {stockText(v)}
+                            </Text>
+                          </Text>
+                        </View>
+                      </Pressable>
+
+                      {picked ? (
+                        <QuantityStepper
+                          value={picked.quantity}
+                          onChange={(n) => setQty(v.id, n)}
+                          min={0}
+                          itemName={name}
                         />
                       ) : (
-                        <Feather
-                          name="box"
-                          size={20}
-                          color={Colors.border}
+                        <Pressable
+                          onPress={() => toggle(v)}
+                          hitSlop={10}
+                          accessibilityLabel={`Add ${name}`}
+                          style={styles.circle}
                         />
                       )}
                     </View>
-
-                    <View style={styles.variantInfo}>
-                      <Text style={styles.variantName}>
-                        {v.productName ?? "Product"} · {v.title}
-                      </Text>
-                      {v.sku && (
-                        <Text style={styles.variantSku}>SKU: {v.sku}</Text>
-                      )}
-                      <Text
-                        style={[
-                          styles.variantStock,
-                          v.available === 0 && { color: Colors.error },
-                        ]}
-                      >
-                        {v.available > 0
-                          ? `${v.available} in stock`
-                          : "Out of stock"}
-                      </Text>
-                    </View>
-
-                    {selectedVariantId === v.id && (
-                      <Feather
-                        name="check-circle"
-                        size={20}
-                        color={Colors.primary}
-                      />
-                    )}
-                  </Pressable>
-                ))}
-              </View>
-            )}
-
-            {/* Quantity input — same for both layouts */}
-            {selectedVariantId && (
-              <View style={styles.qtyBox}>
-                <Text style={styles.label}>Quantity</Text>
-                <TextInput
-                  style={styles.qtyInput}
-                  value={quantity}
-                  onChangeText={setQuantity}
-                  keyboardType="number-pad"
-                  placeholder="1"
-                  placeholderTextColor={Colors.placeholder}
-                />
+                  );
+                })}
               </View>
             )}
 
@@ -381,33 +532,34 @@ export function AddOrderItemSheet({
           </KeyboardAwareScrollView>
           {/* Fixed footer */}
           <View style={styles.footer}>
-            {error && (
+            {error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.errorText}>{error}</Text>
               </View>
-            )}
-
-            {selectedVariant && (
-              <View style={styles.selectedSummary}>
-                {selectedVariant.imageUrl && (
-                  <Image
-                    source={{ uri: selectedVariant.imageUrl }}
-                    style={styles.selectedThumb}
-                  />
-                )}
-                <Text style={styles.selectedName} numberOfLines={1}>
-                  {selectedVariant.productName} · {selectedVariant.title}
+            ) : (
+              picks.length > 0 &&
+              !single && (
+                <Text style={styles.summary}>
+                  {picks.length} product{picks.length !== 1 ? "s" : ""} ·{" "}
+                  {totalUnits} unit{totalUnits !== 1 ? "s" : ""}
+                  {hasAllPrices && (
+                    <Text style={styles.summaryTotal}>
+                      {" "}
+                      · {money(totalPrice, currency)}
+                    </Text>
+                  )}
                 </Text>
-                <Text style={styles.selectedQty}>Qty: {quantity || "1"}</Text>
-              </View>
+              )
             )}
 
             <Button
               onPress={handleAdd}
-              loading={addItem.isPending}
-              disabled={!selectedVariantId}
+              loading={adding}
+              disabled={picks.length === 0 || adding}
             >
-              {submitLabel}
+              {!single && picks.length > 0
+                ? `${submitLabel} (${picks.length})`
+                : submitLabel}
             </Button>
           </View>
         </View>
@@ -417,7 +569,7 @@ export function AddOrderItemSheet({
         open={scannerOpen}
         onClose={() => setScannerOpen(false)}
         onScanned={handleScanned}
-        title="Scan to Add Item"
+        title="Scan to add"
       />
     </Modal>
   );
@@ -450,6 +602,8 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.borderFaint,
   },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
+  headerText: { flex: 1, gap: 2 },
+  subtitle: { fontSize: 12, color: Colors.placeholder },
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
@@ -460,7 +614,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   searchBox: {
-    flex: 1, // ← add this
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     backgroundColor: Colors.muted,
@@ -482,6 +636,9 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
   body: { padding: 16 },
+  empty: { alignItems: "center", gap: 8, paddingVertical: 48 },
+  emptyText: { fontSize: 14, color: Colors.placeholder },
+  price: { fontSize: 12, fontWeight: "600", color: Colors.foreground },
 
   // ── iPad grid ──
   grid: {
@@ -512,9 +669,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: Colors.muted,
   },
-  gridSelectedOverlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,98,111,0.4)",
+  gridCheck: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -537,12 +699,14 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
   },
   gridVariantTitle: { fontSize: 12, color: Colors.placeholder },
-  gridSku: { fontSize: 10, color: Colors.subtle },
+  gridStepper: { paddingHorizontal: 10, paddingBottom: 10 },
 
   // ── iPhone list ──
   variantList: { gap: 8 },
   variantRow: {
-    padding: 12,
+    paddingVertical: 10,
+    paddingLeft: 10,
+    paddingRight: 12,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -554,6 +718,13 @@ const styles = StyleSheet.create({
   variantRowActive: {
     backgroundColor: Colors.primaryLight,
     borderColor: Colors.primary,
+  },
+  variantTap: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   listThumb: {
     width: 44,
@@ -568,29 +739,22 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   listThumbImage: { width: "100%", height: "100%" },
-  variantInfo: { flex: 1 },
+  variantInfo: { flex: 1, minWidth: 0, gap: 1 },
   variantName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  variantSku: { fontSize: 11, color: Colors.placeholder },
-  variantStock: { fontSize: 11, color: Colors.success },
-
-  // ── Shared ──
-  qtyBox: { marginTop: 16, gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-  },
-  qtyInput: {
-    borderWidth: 1,
+  variantSub: { fontSize: 12, color: Colors.placeholder },
+  variantMeta: { fontSize: 12 },
+  stockIn: { color: Colors.placeholder },
+  stockOut: { color: Colors.error },
+  circle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
     borderColor: Colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 46,
-    fontSize: 16,
-    color: Colors.foreground,
-    backgroundColor: Colors.muted,
+    backgroundColor: Colors.card,
   },
+
+  // ── Footer ──
   footer: {
     padding: 16,
     paddingBottom: 32,
@@ -599,24 +763,8 @@ const styles = StyleSheet.create({
     gap: 10,
     backgroundColor: Colors.card,
   },
-  selectedSummary: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  selectedThumb: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    backgroundColor: Colors.muted,
-  },
-  selectedName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.foreground,
-    flex: 1,
-  },
-  selectedQty: { fontSize: 13, fontWeight: "600", color: Colors.primary },
+  summary: { fontSize: 13, color: Colors.foregroundMuted },
+  summaryTotal: { fontWeight: "600", color: Colors.foreground },
   errorBox: {
     backgroundColor: Colors.errorLight,
     borderRadius: 10,
