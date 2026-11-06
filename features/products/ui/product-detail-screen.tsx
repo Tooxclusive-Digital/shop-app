@@ -156,6 +156,14 @@ export function ProductDetailScreen({ productId }: Props) {
         router.push(`/(screens)/products/${productId}/variants` as any),
     });
   }
+  if (canUpdate) {
+    moreMenuItems.push({
+      label: "Specifications",
+      icon: "list",
+      onPress: () =>
+        router.push(`/(screens)/products/${productId}/specs` as any),
+    });
+  }
   if (canDelete) {
     moreMenuItems.push({
       label: "Delete Product",

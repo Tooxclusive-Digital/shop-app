@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import type { ProductVariant } from "../types/product.type";
+import { isVideoMime } from "../config/media-limits";
 
 export type ProductGalleryImage = {
   id: string;
@@ -28,7 +29,12 @@ export function useGetProductGallery(productId: string | null) {
       const res = await axios.get(
         `/api/product-images/products/${productId}`,
       );
-      return (res.data.data ?? res.data) as ProductGalleryImage[];
+      // The product's video lives in the same list; it can't be a
+      // variant's photo, so the pickers never see it.
+      const rows = (res.data.data ?? res.data) as (ProductGalleryImage & {
+        mimeType?: string | null;
+      })[];
+      return rows.filter((img) => !isVideoMime(img.mimeType));
     },
   });
 }
