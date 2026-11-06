@@ -138,8 +138,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: Colors.foregroundMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
 
   sep: { height: 1, backgroundColor: Colors.borderFaint },

@@ -124,12 +124,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 12 },
   hint: { fontSize: 13, color: Colors.foregroundMuted },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.foregroundMuted,
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.foregroundMuted },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

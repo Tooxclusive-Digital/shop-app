@@ -229,14 +229,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 16 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 16,
-  },
+  card: { gap: 16 },
   cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   signOutBtn: {
     flexDirection: "row",

@@ -201,7 +201,7 @@ function AbandonedCartsScreenInner() {
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader
-            title="Abandoned Carts"
+            title="Abandoned carts"
             search={{
               value: search,
               onChange: setSearch,
@@ -293,12 +293,7 @@ const styles = StyleSheet.create({
 
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginBottom: 24 },
   gridCell: { width: "45%", gap: 3 },
-  gridLabel: {
-    fontSize: 11,
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  gridLabel: { fontSize: 11, color: Colors.placeholder },
   gridValue: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
 
   sendBtn: {

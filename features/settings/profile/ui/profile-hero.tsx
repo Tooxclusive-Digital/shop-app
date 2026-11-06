@@ -49,15 +49,7 @@ export function ProfileHero({
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    alignItems: "center",
-    paddingVertical: 28,
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 6,
-  },
+  hero: { alignItems: "center", paddingVertical: 28, gap: 6 },
   name: {
     fontSize: 20,
     fontWeight: "600",
@@ -65,15 +57,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   email: { fontSize: 13, color: Colors.placeholder },
-  roleBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    backgroundColor: Colors.muted,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    marginTop: 2,
-  },
-  roleText: { fontSize: 11, fontWeight: "600", color: Colors.placeholder },
+  roleBadge: { marginTop: 2 },
+  roleText: { fontSize: 13, color: Colors.foregroundMuted },
   hint: { fontSize: 12, color: Colors.placeholder, marginTop: 6 },
 });

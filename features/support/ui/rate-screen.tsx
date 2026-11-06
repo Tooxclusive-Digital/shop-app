@@ -50,7 +50,7 @@ export function RateScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Rate Our App" />
+      <WashHeader title="Rate the app" />
 
       <View style={styles.container}>
         {submitted ? (
@@ -144,15 +144,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 16,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 24,
-    alignItems: "center",
-    gap: 10,
-  },
+  card: { alignItems: "center", gap: 10 },
   appIcon: {
     width: 72,
     height: 72,

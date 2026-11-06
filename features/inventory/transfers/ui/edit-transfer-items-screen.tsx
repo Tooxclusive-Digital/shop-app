@@ -399,27 +399,14 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, gap: 12, paddingBottom: 32 },
 
-  routeCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-  },
+  routeCard: {},
   routeText: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   routeRef: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 4 },
 
   empty: { alignItems: "center", gap: 8, paddingVertical: 32 },
   emptyText: { fontSize: 13, color: Colors.foregroundMuted },
 
-  lineCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-    gap: 12,
-  },
+  lineCard: { gap: 12 },
   lineCardError: { borderColor: Colors.error },
   lineTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   lineInfo: { flex: 1, minWidth: 0 },

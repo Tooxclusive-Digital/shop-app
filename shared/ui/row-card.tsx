@@ -57,14 +57,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   rowLast: { borderBottomWidth: 0 },
-  card: {
-    marginBottom: 10,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
+  card: { marginBottom: 10, overflow: "hidden" },
   // Full-bleed like the rows: a rounded border hugging both screen edges
   // reads as a mistake once there's no inset around it.
   groupFullBleed: {

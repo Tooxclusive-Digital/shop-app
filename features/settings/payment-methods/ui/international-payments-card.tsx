@@ -77,13 +77,7 @@ export function InternationalPaymentsCard({
 // Matches MethodCard in payment-methods-screen, so the three tabs read as
 // one list.
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-  },
+  card: {},
   cardOn: { borderColor: Colors.success },
   top: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   iconWrap: {

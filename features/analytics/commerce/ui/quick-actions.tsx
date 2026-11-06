@@ -90,7 +90,6 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     aspectRatio: 1.12,
-    borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,

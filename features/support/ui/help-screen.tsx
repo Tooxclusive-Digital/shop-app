@@ -107,7 +107,7 @@ export function HelpScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Help & Support" />
+      <WashHeader title="Help and support" />
       <KeyboardAwareScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, contentWidth]}
@@ -170,13 +170,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     marginTop: 8,
   },
-  contactCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  contactCard: { overflow: "hidden" },
   contactRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -202,13 +196,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.borderFaint,
     marginLeft: 64,
   },
-  faqCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  faqCard: { overflow: "hidden" },
 });
 
 const faqStyles = StyleSheet.create({

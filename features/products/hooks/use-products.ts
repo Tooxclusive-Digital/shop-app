@@ -26,6 +26,8 @@ export type GetProductsParams = {
   search?: string;
   status?: string;
   sort?: ProductSortParam;
+  /** A collection; the backend includes its sub-collections (admin #130). */
+  categoryId?: string;
   limit?: number;
   offset?: number;
 };
@@ -43,6 +45,7 @@ export function useGetProducts(params: GetProductsParams = {}) {
           storeId: params.storeId || undefined,
           search: params.search?.trim() || undefined,
           status: params.status || undefined,
+          categoryId: params.categoryId || undefined,
           limit: params.limit ?? 50,
           offset: params.offset ?? 0,
         },
@@ -79,6 +82,7 @@ export function useInfiniteProducts(
           storeId: params.storeId || undefined,
           search: params.search?.trim() || undefined,
           status: params.status || undefined,
+          categoryId: params.categoryId || undefined,
           sort: params.sort || undefined,
           limit: PRODUCTS_PAGE_SIZE,
           offset: pageParam,

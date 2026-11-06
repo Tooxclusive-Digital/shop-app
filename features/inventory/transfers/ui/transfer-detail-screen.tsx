@@ -9,6 +9,8 @@ import { WashHeader } from "@/shared/ui/wash-header";
 import { UpdateTransferStatusSheet } from "./update-transfer-status-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
+import { useTransferActivity } from "../hooks/use-transfers";
+import { TransferAuditList } from "./transfer-audit-list";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
 const STATUS_CONFIG = {
@@ -52,6 +54,7 @@ export function TransferDetailScreen({ transfer }: Props) {
   const router = useRouter();
   const contentWidth = useContentWidth();
   const [statusSheetOpen, setStatusSheetOpen] = useState(false);
+  const { data: activity = [] } = useTransferActivity(transfer.id);
 
   const isTerminal =
     transfer.status === "completed" || transfer.status === "cancelled";
@@ -219,6 +222,17 @@ export function TransferDetailScreen({ transfer }: Props) {
           )}
         </View>
 
+        {activity.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Audit Trail</Text>
+            <TransferAuditList
+              activity={activity}
+              fromLocationName={transfer.fromLocationName}
+              toLocationName={transfer.toLocationName}
+            />
+          </View>
+        )}
+
         <View style={{ height: 40 }} />
       </KeyboardAwareScrollView>
 
@@ -237,13 +251,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { padding: 16, gap: 12 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  card: {},
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   editBtn: {
     paddingHorizontal: 12,
@@ -270,7 +278,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 4,
   },
   routeLocationName: {
@@ -347,12 +354,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   itemSku: { fontSize: 11, color: Colors.placeholder, marginTop: 2 },
   itemQty: { alignItems: "center" },
-  itemQtyLabel: {
-    fontSize: 9,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-  },
+  itemQtyLabel: { fontSize: 9, fontWeight: "600", color: Colors.placeholder },
   itemQtyValue: {
     fontSize: 18,
     fontWeight: "600",

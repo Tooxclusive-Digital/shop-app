@@ -40,7 +40,11 @@ export function CustomerRow({ customer, onPress }: Props) {
     >
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>
-          {(displayName(customer)[0] ?? "?").toUpperCase()}
+          {/* customerName gives "—" when there's nothing to go on. */}
+          {(displayName(customer) === "—"
+            ? "?"
+            : (displayName(customer)[0] ?? "?")
+          ).toUpperCase()}
         </Text>
       </View>
 

@@ -398,15 +398,7 @@ export function SalesChart() {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 12,
-  },
+  card: { marginHorizontal: 12, gap: 12 },
   cardHeader: { gap: 10 },
   cardTitle: { fontSize: 13, fontWeight: "600", color: "#1a1a2e" },
   presets: { flexDirection: "row", gap: 6 },

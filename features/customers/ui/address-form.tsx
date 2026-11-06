@@ -294,9 +294,8 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   label: {
     fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
+    fontWeight: "500",
+    color: Colors.foregroundMuted,
     marginBottom: 6,
     marginTop: 14,
   },

@@ -193,13 +193,7 @@ const styles = StyleSheet.create({
   balancePts: { fontSize: 15, fontWeight: "600", color: Colors.primary },
   balanceValue: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 1 },
 
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

@@ -132,7 +132,7 @@ export function BankAccountsScreen() {
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="Bank Accounts"
+          title="Bank accounts"
           onBack={() => router.back()}
           right={
             canWrite ? (

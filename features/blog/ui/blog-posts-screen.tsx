@@ -149,7 +149,7 @@ export function BlogPostsScreen() {
               onChange: setSearch,
               placeholder: "Search posts…",
             }}
-            title="Blog Posts"
+            title="Blog posts"
             right={
               canCreatePost ? (
                 <Pressable
@@ -232,14 +232,7 @@ const styles = StyleSheet.create({
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   sectionGap: { height: 14 },
-  listCard: {
-    marginHorizontal: 16,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
+  listCard: { marginHorizontal: 16, overflow: "hidden" },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

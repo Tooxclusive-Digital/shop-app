@@ -7,6 +7,9 @@ export default function DrawerLayout() {
       drawerContent={(props) => <DrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
+        // The More tab replaced the drawer (redesign, 2026-11-06): nothing
+        // opens it, and a swipe from the edge shouldn't either.
+        swipeEnabled: false,
         drawerType: "slide",
         drawerStyle: {
           borderRadius: 0,

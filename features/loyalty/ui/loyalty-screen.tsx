@@ -310,7 +310,7 @@ export function LoyaltyScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Loyalty Program" />
+        <WashHeader title="Loyalty program" />
 
         <FlatList
           data={topCustomers}
@@ -353,14 +353,7 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
 
-  card: {
-    margin: 16,
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderLight,
-    overflow: "hidden",
-  },
+  card: { margin: 16, overflow: "hidden" },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",
@@ -385,12 +378,7 @@ const styles = StyleSheet.create({
   },
   statItem: { flex: 1, padding: 12, alignItems: "center", gap: 3 },
   statDivider: { width: 1, backgroundColor: Colors.borderFaint },
-  statLabel: {
-    fontSize: 10,
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  statLabel: { fontSize: 10, color: Colors.placeholder },
   statValue: {
     fontSize: 11,
     fontWeight: "600",
@@ -403,13 +391,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 6,
   },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
+  sectionTitle: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
 
   row: {
     flexDirection: "row",

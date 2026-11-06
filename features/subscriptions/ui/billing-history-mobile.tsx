@@ -127,13 +127,7 @@ export function BillingHistoryMobile({ invoices }: Props) {
 }
 
 const styles = StyleSheet.create({
-  historyCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    overflow: "hidden",
-  },
+  historyCard: { overflow: "hidden" },
   historyRow: {
     flexDirection: "row",
     alignItems: "center",

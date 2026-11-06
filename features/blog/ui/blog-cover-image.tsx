@@ -128,8 +128,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginTop: 16,
   },
   imageContainer: { gap: 10 },

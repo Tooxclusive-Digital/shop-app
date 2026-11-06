@@ -6,7 +6,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import type { NewVsReturningRow } from "../types/extended-analytics.type";
 import { Colors } from "@/shared/constants/colors";
 
@@ -38,7 +38,7 @@ export function NewVsReturning({
   if (isLoading) {
     return (
       <View style={styles.wrapper}>
-        <SummaryHero
+        <SummaryStats
           loading
           lead={{ label: "Customer revenue", value: "" }}
           stats={[
@@ -64,7 +64,7 @@ export function NewVsReturning({
   const totalRevNew = data.reduce((s, r) => s + r.newRevenue, 0);
   const totalRevReturning = data.reduce((s, r) => s + r.returningRevenue, 0);
 
-  // One summary card (the Wallet's): what customers spent, large, and
+  // One flat summary: what customers spent, large, and
   // how much of it came back from returning customers; the head counts in
   // the band. Was four tinted tiles.
   const totalRevenue = totalRevNew + totalRevReturning;
@@ -81,7 +81,7 @@ export function NewVsReturning({
 
   return (
     <View style={styles.wrapper}>
-      <SummaryHero
+      <SummaryStats
         lead={{
           label: "Customer revenue",
           value: fromMinor(totalRevenue),
@@ -193,15 +193,7 @@ export function NewVsReturning({
 
 const styles = StyleSheet.create({
   wrapper: { gap: 16 },
-  chartCard: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 12,
-  },
+  chartCard: { marginHorizontal: 12, gap: 12 },
   chartTitle: {
     fontSize: 14,
     fontWeight: "600",

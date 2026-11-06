@@ -150,12 +150,7 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 12 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,

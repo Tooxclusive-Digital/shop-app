@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, StyleSheet } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import type { WalletOverview, WalletPayout } from "../types/wallet.type";
@@ -73,7 +73,7 @@ export function InternationalWallet({
 
   return (
     <View style={styles.stack}>
-      <SummaryHero
+      <SummaryStats
         lead={{
           label: "Next payout",
           value: fromMinor(

@@ -135,7 +135,7 @@ export function CreateCustomerScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="New Customer" onBack={() => router.back()} />
+        <WashHeader title="New customer" onBack={() => router.back()} />
           <KeyboardAwareScrollView
             style={styles.body}
             keyboardShouldPersistTaps="handled"

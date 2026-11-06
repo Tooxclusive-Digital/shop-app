@@ -374,14 +374,7 @@ const styles = StyleSheet.create({
   headText: { fontSize: 11, fontWeight: "700", color: Colors.foregroundMuted },
 
   cards: { gap: 10 },
-  card: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 14,
-    backgroundColor: Colors.card,
-    gap: 6,
-  },
+  card: { gap: 6 },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   cardTitle: {
     flex: 1,

@@ -1,7 +1,7 @@
-import { View, Text, Pressable, StyleSheet, Alert } from "react-native";
+import { Text, Pressable, StyleSheet, Alert } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Colors } from "@/shared/constants/colors";
-import { Toggle } from "@/shared/ui/toggle";
+import { SwitchRow } from "@/shared/ui/switch-row";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
@@ -25,9 +25,11 @@ type BookingsSwitch = {
 export function StoreBookingsSection({
   storeId,
   canEdit,
+  last,
 }: {
   storeId: string;
   canEdit: boolean;
+  last?: boolean;
 }) {
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
@@ -72,51 +74,23 @@ export function StoreBookingsSection({
     );
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Bookings</Text>
-      <View style={styles.row}>
-        <View style={styles.text}>
-          <Text style={styles.label}>This store takes bookings</Text>
-          <Text style={styles.hint}>
-            Appointments for services, with Bookings in this store&apos;s
-            menu.
-          </Text>
-          {locked && (
-            <Pressable onPress={explainLock} hitSlop={6}>
-              <Text style={styles.why}>Why can&apos;t I turn this off?</Text>
-            </Pressable>
-          )}
-        </View>
-        <Toggle
-          value={data.enabled}
-          disabled={!canEdit || locked || update.isPending}
-          onValueChange={(v) => update.mutate(v)}
-          accessibilityLabel="This store takes bookings"
-        />
-      </View>
-    </View>
+    <SwitchRow
+      label="Takes bookings"
+      hint="Appointments for services, with Bookings in this store's menu."
+      value={data.enabled}
+      disabled={!canEdit || locked || update.isPending}
+      onValueChange={(v) => update.mutate(v)}
+      last={last}
+    >
+      {locked && (
+        <Pressable onPress={explainLock} hitSlop={6}>
+          <Text style={styles.why}>Why can&apos;t I turn this off?</Text>
+        </Pressable>
+      )}
+    </SwitchRow>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 14,
-  },
-  cardTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  text: { flex: 1, minWidth: 0, gap: 2 },
-  label: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  hint: { fontSize: 12, color: Colors.placeholder, lineHeight: 17 },
-  why: { fontSize: 12, fontWeight: "600", color: Colors.primary, marginTop: 4 },
+  why: { marginTop: 4, fontSize: 13, fontWeight: "600", color: Colors.primary },
 });

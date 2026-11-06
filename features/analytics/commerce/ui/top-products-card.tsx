@@ -71,15 +71,7 @@ export function TopProductsCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    marginHorizontal: 12,
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 12,
-    gap: 12,
-  },
+  card: { marginHorizontal: 12, gap: 12 },
   cardTitle: {
     fontSize: 15,
     fontWeight: "600",

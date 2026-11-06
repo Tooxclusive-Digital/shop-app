@@ -132,20 +132,19 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
 
   return (
     <View style={styles.list}>
-      {items.map((item) => {
+      {items.map((item, index) => {
         const isBusy = pendingId === item.id;
         const isEditingThisQty = editingQty?.id === item.id;
 
         return (
-          <View key={item.id} style={styles.item}>
-            {/* Image */}
+          <View
+            key={item.id}
+            style={[styles.item, index < items.length - 1 && styles.divider]}
+          >
+            {/* The photo when there is one; no grey placeholder box. */}
             {item.imageUrl ? (
               <Image source={{ uri: item.imageUrl }} style={styles.image} />
-            ) : (
-              <View style={styles.imagePlaceholder}>
-                <Feather name="box" size={20} color={Colors.border} />
-              </View>
-            )}
+            ) : null}
 
             {/* Info */}
             <View style={styles.info}>
@@ -156,9 +155,10 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     <Text style={styles.customBadge}> · Custom</Text>
                   )}
                 </Text>
+                <Text style={styles.lineTotal}>
+                  {money(Number(item.lineTotal ?? 0), currency)}
+                </Text>
               </View>
-
-              {item.sku && <Text style={styles.itemSku}>SKU: {item.sku}</Text>}
 
               <View style={styles.priceRow}>
                 <Pressable
@@ -177,23 +177,18 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                   }}
                   disabled={isLocked}
                 >
-                  <Text style={styles.unitPrice}>
-                    {money(Number(item.unitPrice ?? 0), currency)}
-                    {!isLocked && <Text style={styles.editHint}> · edit</Text>}
+                  <Text style={styles.sub}>
+                    {item.quantity} ×{" "}
+                    <Text style={!isLocked && styles.unitPriceEditable}>
+                      {money(Number(item.unitPrice ?? 0), currency)}
+                    </Text>
+                    {item.sku ? ` · ${item.sku}` : ""}
                   </Text>
                 </Pressable>
-                <Text style={styles.lineTotal}>
-                  {money(Number(item.lineTotal ?? 0), currency)}
-                </Text>
               </View>
 
               {/* Qty controls */}
-              {isLocked ? (
-                <View style={styles.qtyRow}>
-                  <Text style={styles.qtyLabel}>Qty:</Text>
-                  <Text style={styles.qty}>{item.quantity}</Text>
-                </View>
-              ) : (
+              {isLocked ? null : (
                 <View style={styles.qtyRow}>
                   <Pressable
                     style={[
@@ -291,56 +286,47 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 16 },
-  empty: { fontSize: 13, color: Colors.placeholder },
-  item: {
-    flexDirection: "row",
-    gap: 12,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderFaint,
-  },
+  list: {},
+  empty: { fontSize: 14, color: Colors.foregroundMuted, paddingVertical: 8 },
+  item: { flexDirection: "row", gap: 12, paddingVertical: 12 },
+  divider: { borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
   image: {
-    width: 56,
-    height: 56,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 8,
     backgroundColor: Colors.muted,
   },
-  imagePlaceholder: {
-    width: 56,
-    height: 56,
-    borderRadius: 10,
-    backgroundColor: Colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  info: { flex: 1, gap: 4 },
+  info: { flex: 1, gap: 3 },
   nameRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    gap: 8,
+    gap: 12,
   },
   itemName: {
     flex: 1,
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 15,
+    fontWeight: "500",
     color: Colors.foreground,
   },
-  itemSku: { fontSize: 11, color: Colors.placeholder },
   customBadge: {
-    fontSize: 11,
+    fontSize: 13,
+    fontWeight: "400",
+    color: Colors.foregroundMuted,
+  },
+  priceRow: { flexDirection: "row", alignItems: "center" },
+  sub: {
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    fontVariant: ["tabular-nums"],
+  },
+  unitPriceEditable: { color: Colors.primary },
+  lineTotal: {
+    fontSize: 15,
     fontWeight: "500",
-    color: Colors.placeholder,
+    color: Colors.foreground,
+    fontVariant: ["tabular-nums"],
   },
-  priceRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  unitPrice: { fontSize: 12, color: Colors.primary },
-  editHint: { fontSize: 10, color: Colors.placeholder },
-  lineTotal: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   qtyRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -383,5 +369,4 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryLight,
     paddingHorizontal: 4,
   },
-  qtyLabel: { fontSize: 12, color: Colors.placeholder },
 });

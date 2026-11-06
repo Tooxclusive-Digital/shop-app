@@ -363,7 +363,7 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Edit Campaign" />
+        <WashHeader title="Edit campaign" />
         <View style={styles.loadingBox}>
           <ActivityIndicator color={Colors.primary} />
         </View>
@@ -381,7 +381,7 @@ export function CampaignBuilderScreen({ id }: { id?: string }) {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <WashHeader
-        title={isEditing ? "Edit Campaign" : "New Campaign"}
+        title={isEditing ? "Edit campaign" : "New campaign"}
         onBack={() =>
           router.canGoBack()
             ? router.back()
@@ -963,16 +963,7 @@ const styles = StyleSheet.create({
   previewBlockHalf: { width: "48%", gap: 4 },
   previewLink: { fontSize: 11, color: Colors.info },
 
-  audienceCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 14,
-    backgroundColor: Colors.card,
-  },
+  audienceCard: { flexDirection: "row", alignItems: "center", gap: 12 },
   audienceCountBox: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -986,14 +977,7 @@ const styles = StyleSheet.create({
   audienceCountLabel: { fontSize: 13, color: Colors.foregroundMuted },
   audienceCountValue: { fontSize: 18, fontWeight: "600", color: Colors.foreground },
 
-  summaryCard: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 16,
-    backgroundColor: Colors.card,
-    gap: 10,
-  },
+  summaryCard: { gap: 10 },
   summaryRow: {
     flexDirection: "row",
     justifyContent: "space-between",

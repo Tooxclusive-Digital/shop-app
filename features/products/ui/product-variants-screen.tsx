@@ -42,9 +42,24 @@ import { QuickField } from "./variant-quick-edit";
 import { useColors } from "@/features/products/colors/hooks/use-colors";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
+/** Quick picks, not a limit: an option can be named anything (Shade,
+ * Length, Scent), as admin #98, and the storefront shows that name. */
 const OPTION_PRESETS = ["Color", "Size", "Material", "Style", "Type"];
+const CUSTOM_OPTION = "__custom__";
+const MAX_OPTION_NAME = 30;
 
 const norm = (s?: string | null) => (s ?? "").trim().toLowerCase();
+
+const PLAIN_PRESETS = new Set(["size", "material", "style", "type"]);
+
+/** Whether an option's values can be colours from the palette: colour
+ * itself, and any option the merchant named (a Shade, a Finish), as
+ * admin's optionUsesPalette. The plain presets stay text. */
+const optionUsesPalette = (name?: string | null) => {
+  const n = norm(name);
+  if (/colou?r/.test(n)) return true;
+  return n.length > 0 && !PLAIN_PRESETS.has(n);
+};
 
 const VALUE_PLACEHOLDER_BY_OPTION: Record<string, string> = {
   color: "e.g. Red, Blue, Black",
@@ -78,10 +93,10 @@ function OptionCard({
   const [newValue, setNewValue] = useState("");
   const [adding, setAdding] = useState(false);
 
-  // Only a colour option gets swatches, and only when the palette knows
-  // the name — a typed "Sage" that matches shows its colour, one that
-  // does not stays plain text rather than guessing.
-  const isColourOption = norm(option.name).includes("colo");
+  // Colour, and options the merchant named themselves, get swatches, and
+  // only where the palette knows the name: a typed "Sage" that matches
+  // shows its colour, one that doesn't stays plain text.
+  const isColourOption = optionUsesPalette(option.name);
   const { data: palette = [] } = useColors();
   const paletteByName = useMemo(
     () =>
@@ -210,14 +225,7 @@ function OptionCard({
 }
 
 const optStyles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-    marginBottom: 10,
-  },
+  card: { overflow: "hidden", marginBottom: 10 },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -329,6 +337,9 @@ export function ProductVariantsScreen({ productId }: Props) {
   const deleteVariant = useDeleteVariant(productId);
 
   const [selectedPreset, setSelectedPreset] = useState("Size");
+  const [customName, setCustomName] = useState("");
+  const isCustom = selectedPreset === CUSTOM_OPTION;
+  const newOptionName = isCustom ? customName.trim() : selectedPreset;
   const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(
     null,
   );
@@ -449,17 +460,22 @@ export function ProductVariantsScreen({ productId }: Props) {
         ).sort((a, b) => a.localeCompare(b));
 
   const handleAddOption = async () => {
+    if (!newOptionName) {
+      Alert.alert("Name the option", "For example Shade, Length or Scent.");
+      return;
+    }
     const alreadyExists = options.some(
-      (o) => o.name.toLowerCase() === selectedPreset.toLowerCase(),
+      (o) => norm(o.name) === norm(newOptionName),
     );
     if (alreadyExists) {
       Alert.alert(
         "Already added",
-        `Option "${selectedPreset}" already exists.`,
+        `Option "${newOptionName}" already exists.`,
       );
       return;
     }
-    await createOption.mutateAsync({ name: selectedPreset });
+    await createOption.mutateAsync({ name: newOptionName });
+    setCustomName("");
   };
 
   const handleAddValue = async (optionId: string, value: string) => {
@@ -526,7 +542,7 @@ export function ProductVariantsScreen({ productId }: Props) {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Options & Variants" />
+      <WashHeader title="Options and variants" />
 
 
       {/* Tab bar */}
@@ -567,7 +583,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                   <Text style={styles.addOptionTitle}>Add Option</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                     <View style={styles.presetRow}>
-                      {OPTION_PRESETS.map((p) => (
+                      {[...OPTION_PRESETS, CUSTOM_OPTION].map((p) => (
                         <Pressable
                           key={p}
                           style={[
@@ -582,12 +598,25 @@ export function ProductVariantsScreen({ productId }: Props) {
                               selectedPreset === p && styles.presetTextActive,
                             ]}
                           >
-                            {p}
+                            {p === CUSTOM_OPTION ? "Custom…" : p}
                           </Text>
                         </Pressable>
                       ))}
                     </View>
                   </ScrollView>
+                  {isCustom && (
+                    <TextInput
+                      style={styles.customNameInput}
+                      value={customName}
+                      onChangeText={setCustomName}
+                      placeholder="Option name, e.g. Shade"
+                      placeholderTextColor={Colors.placeholder}
+                      maxLength={MAX_OPTION_NAME}
+                      autoFocus
+                      returnKeyType="done"
+                      onSubmitEditing={handleAddOption}
+                    />
+                  )}
                   <Pressable
                     style={({ pressed }) => [
                       styles.addOptionBtn,
@@ -606,7 +635,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                       />
                     )}
                     <Text style={styles.addOptionBtnText}>
-                      Add {selectedPreset}
+                      Add {newOptionName || "option"}
                     </Text>
                   </Pressable>
                 </View>
@@ -704,6 +733,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                             numbers they do. Still on the edit sheet. */}
                         {money(v.regularPrice ?? 0)} · Stock:{" "}
                         {v.inventory?.stockQuantity ?? 0}
+                        {v.weight != null ? ` · ${Number(v.weight)} kg` : ""}
                       </Text>
                       {/* Cost is the number a merchant checks against the
                           price, so it reads on the row rather than only
@@ -801,6 +831,21 @@ export function ProductVariantsScreen({ productId }: Props) {
                                 salePrice: next,
                                 removeSalePrice: next === null,
                               },
+                            })
+                          }
+                        />
+                        {/* As admin #143: delivery options priced by
+                            weight add up the cart's weight, and a variant
+                            with none counts as 0 kg. Number() drops the
+                            column's trailing zeros, so 1.500 reads 1.5. */}
+                        <QuickField
+                          label="Weight"
+                          value={v.weight == null ? null : Number(v.weight)}
+                          suffix="kg"
+                          onSave={(next) =>
+                            updateVariant.mutateAsync({
+                              variantId: v.id,
+                              payload: { weight: next },
                             })
                           }
                         />
@@ -914,6 +959,16 @@ const styles = StyleSheet.create({
   },
   presetText: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
   presetTextActive: { color: Colors.primary },
+  customNameInput: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 15,
+    color: Colors.foreground,
+    backgroundColor: Colors.background,
+  },
   addOptionBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -932,8 +987,6 @@ const styles = StyleSheet.create({
     color: Colors.foregroundMuted,
     marginTop: 28,
     marginBottom: 10,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
   },
   generateBtn: {
     flexDirection: "row",
@@ -968,13 +1021,7 @@ const styles = StyleSheet.create({
     borderColor: "#fecaca",
   },
   errorText: { fontSize: 13, color: Colors.error },
-  variantsList: {
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  variantsList: { overflow: "hidden" },
   variantRow: {
     flexDirection: "row",
     alignItems: "center",

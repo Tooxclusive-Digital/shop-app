@@ -936,7 +936,7 @@ function CustomiserLiteInner() {
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="Edit Website"
+          title="Edit website"
           right={
             siteDomain ? (
               <Pressable
@@ -1886,14 +1886,7 @@ const styles = StyleSheet.create({
   loading: { paddingVertical: 48, alignItems: "center" },
   content: { paddingHorizontal: 16, paddingBottom: 16 },
   tabsWrapper: { paddingTop: 12, paddingBottom: 4 },
-  statusCard: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    marginTop: 4,
-  },
+  statusCard: { marginTop: 4 },
   statusTopRow: { flexDirection: "row", alignItems: "center" },
   statusLeft: { flexDirection: "row", alignItems: "center", gap: 8 },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
@@ -1909,19 +1902,10 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginTop: 18,
     marginBottom: 8,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.borderFaint,
-    padding: 14,
-    gap: 6,
-  },
+  card: { gap: 6 },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",

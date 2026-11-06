@@ -18,12 +18,15 @@ export function QuickField({
   label,
   value,
   prefix,
+  suffix,
   onSave,
   keyboardType = "decimal-pad",
 }: {
   label: string;
   value: string | number | null | undefined;
   prefix?: string;
+  /** A unit after the number, e.g. "kg". */
+  suffix?: string;
   onSave: (next: string | null) => Promise<unknown>;
   keyboardType?: "decimal-pad" | "number-pad";
 }) {
@@ -75,6 +78,8 @@ export function QuickField({
         />
         {saving ? (
           <ActivityIndicator size="small" color={Colors.placeholder} />
+        ) : suffix ? (
+          <Text style={styles.prefix}>{suffix}</Text>
         ) : null}
       </View>
     </View>
@@ -102,5 +107,11 @@ const styles = StyleSheet.create({
   },
   inputWrapError: { borderColor: Colors.error },
   prefix: { fontSize: 13, color: Colors.placeholder },
-  input: { flex: 1, fontSize: 14, color: Colors.foreground, padding: 0 },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 14,
+    color: Colors.foreground,
+    padding: 0,
+  },
 });

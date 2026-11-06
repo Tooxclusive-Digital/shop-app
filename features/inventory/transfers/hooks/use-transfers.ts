@@ -2,7 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
-import type { TransferListItem, TransferStatus } from "../types/transfer.type";
+import type {
+  TransferActivity,
+  TransferListItem,
+  TransferStatus,
+} from "../types/transfer.type";
 
 function useEnabled() {
   const { session } = useAuthStore();
@@ -22,6 +26,26 @@ export function useListTransfers() {
         `/api/inventory/transfers/store/${activeStoreId}`,
       );
       return res.data.data as TransferListItem[];
+    },
+  });
+}
+
+/**
+ * One transfer's audit trail, from its detail endpoint (admin #158). The
+ * rest of the screen still reads the list row. Keyed under "inventory",
+ * "transfers" so a status or items change refreshes it too.
+ */
+export function useTransferActivity(transferId: string) {
+  const axios = useAxiosAuth();
+  const enabled = useEnabled();
+
+  return useQuery({
+    queryKey: ["inventory", "transfers", "detail", transferId],
+    enabled: enabled && !!transferId,
+    queryFn: async (): Promise<TransferActivity[]> => {
+      const res = await axios.get(`/api/inventory/transfers/${transferId}`);
+      return ((res.data.data ?? res.data)?.activity ??
+        []) as TransferActivity[];
     },
   });
 }

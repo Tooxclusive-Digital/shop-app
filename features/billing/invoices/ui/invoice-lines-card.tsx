@@ -274,13 +274,7 @@ export function InvoiceLinesCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  card: {},
   cardTitle: {
     fontSize: 15,
     fontWeight: "600",

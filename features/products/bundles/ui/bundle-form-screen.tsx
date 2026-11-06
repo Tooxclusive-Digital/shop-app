@@ -249,7 +249,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
       <View style={styles.container}>
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title={isEdit ? "Edit Bundle" : "Create Bundle"} />
+        <WashHeader title={isEdit ? "Edit bundle" : "New bundle"} />
 
         {loading ? (
           <View style={styles.loadingWrap}>

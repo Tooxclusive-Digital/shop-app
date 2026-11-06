@@ -76,7 +76,7 @@ export function DeleteAccountScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Delete Account" />
+        <WashHeader title="Delete account" />
 
         <KeyboardAwareScrollView
           style={styles.scroll}
@@ -155,14 +155,7 @@ const styles = StyleSheet.create({
   },
   warningTitle: { fontSize: 14, fontWeight: "600", color: Colors.error },
   warningBody: { fontSize: 13, color: Colors.error, lineHeight: 19 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 8,
-  },
+  card: { gap: 8 },
   label: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   input: {
     borderWidth: 1,

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View, StyleSheet, Linking } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { ErrorState } from "@/shared/ui/error-state";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -103,7 +103,7 @@ export function LocalPayouts({
 
   return (
     <View style={styles.stack}>
-      <SummaryHero
+      <SummaryStats
         lead={{
           label: "On the way to your bank",
           value: fromMinor(awaiting?.totalMinor ?? 0, currency),

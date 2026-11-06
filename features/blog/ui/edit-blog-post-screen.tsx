@@ -88,7 +88,7 @@ export function EditBlogPostScreen({ postId }: Props) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader title="Edit Post" />
+          <WashHeader title="Edit post" />
 
           <KeyboardAwareScrollView contentContainerStyle={styles.scrollContent}>
             <SkeletonDetailCard rows={4} />
@@ -107,7 +107,7 @@ export function EditBlogPostScreen({ postId }: Props) {
       <SafeAreaView style={styles.safe} edges={["top"]}>
         <HeaderWash />
         <WashHeader
-          title="Edit Post"
+          title="Edit post"
           right={
             <Pressable
               style={({ pressed }) => [
@@ -314,7 +314,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 8,
     marginTop: 16,
   },
@@ -375,14 +374,7 @@ const styles = StyleSheet.create({
   toggleInfo: { gap: 2 },
   toggleLabel: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   toggleSub: { fontSize: 12, color: Colors.placeholder },
-  seoSection: {
-    marginTop: 24,
-    padding: 16,
-    backgroundColor: Colors.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
+  seoSection: { marginTop: 24 },
   sectionHeading: {
     fontSize: 15,
     fontWeight: "600",

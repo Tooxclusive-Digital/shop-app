@@ -59,20 +59,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
-  card: {
-    backgroundColor: "#f0fdf4",
-    borderWidth: 1,
-    borderColor: "#bbf7d0",
-    borderRadius: 12,
-    padding: 16,
-    gap: 8,
-  },
+  card: { gap: 8 },
   cardLabel: {
     fontSize: 11,
     fontWeight: "600",
     color: "#15803d",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
     marginBottom: 4,
   },
   row: {

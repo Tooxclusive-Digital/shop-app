@@ -1,8 +1,8 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import type { ProductListRow } from "../types/product.type";
+import { StatusDot } from "@/shared/ui/status-dot";
+import { STATUS_LABEL, type ProductListRow } from "../types/product.type";
 
 function priceLabel(
   product: ProductListRow,
@@ -11,64 +11,76 @@ function priceLabel(
   const { minPrice, maxPrice } = product;
   if (minPrice == null) return "—";
   if (maxPrice == null || maxPrice === minPrice) return money(minPrice);
-  return `${money(minPrice)} – ${money(maxPrice)}`;
+  // A full range doesn't fit beside the name on a phone.
+  return `From ${money(minPrice)}`;
 }
 
-const NAME_MAX_LENGTH = 34;
-
-function truncateName(name: string): string {
-  return name.length > NAME_MAX_LENGTH
-    ? `${name.slice(0, NAME_MAX_LENGTH).trimEnd()}…`
-    : name;
-}
+const STATUS_COLOR: Record<string, string> = {
+  active: Colors.success,
+  draft: Colors.cancelledText,
+  archived: Colors.placeholder,
+};
 
 type Props = {
   product: ProductListRow;
   onPress: () => void;
+  /** The status under the price, when the list mixes statuses (All). */
+  showStatus?: boolean;
+  last?: boolean;
 };
 
-export function ProductRow({ product, onPress }: Props) {
+/**
+ * One product as a ledger row (redesign, 2026-11-06): its photo, name,
+ * then stock and variants as text; the price on the right, with its
+ * status under it when the list mixes statuses. A product with no photo
+ * keeps the photo's space, plain, so the names line up.
+ */
+export function ProductRow({ product, onPress, showStatus, last }: Props) {
   const { money } = useFormatMoney();
+  const stock = product.stock ?? 0;
+  const variants =
+    product.variantCount > 0
+      ? `${product.variantCount} variant${product.variantCount !== 1 ? "s" : ""}`
+      : null;
+
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+      style={({ pressed }) => [
+        styles.row,
+        !last && styles.divider,
+        pressed && styles.pressed,
+      ]}
       onPress={onPress}
+      accessibilityRole="button"
     >
-      {/* Image */}
       <View style={styles.thumb}>
         {product.imageUrl ? (
           <Image source={{ uri: product.imageUrl }} style={styles.thumbImg} />
-        ) : (
-          <Feather name="box" size={18} color={Colors.placeholder} />
-        )}
+        ) : null}
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
-        {/* No status label: STATUS_OPTIONS has no "All", so the list is
-            always filtered to a single status and every row would repeat
-            the same word. */}
         <Text style={styles.name} numberOfLines={1}>
-          {truncateName(product.name)}
+          {product.name}
         </Text>
-
-        {/* Price alongside stock + variant count */}
-        <View style={styles.metaRow}>
-          <Text style={styles.price} numberOfLines={1}>
-            {priceLabel(product, money)}
+        <Text style={styles.meta} numberOfLines={1}>
+          <Text style={stock <= 0 && styles.out}>
+            {stock <= 0 ? "Out of stock" : `${stock} in stock`}
           </Text>
-          <Text style={styles.metaDot}>·</Text>
-          <Text style={styles.meta}>Stock: {product.stock ?? 0}</Text>
-          {product.variantCount > 0 && (
-            <>
-              <Text style={styles.metaDot}>·</Text>
-              <Text style={styles.meta}>
-                {product.variantCount} variant
-                {product.variantCount !== 1 ? "s" : ""}
-              </Text>
-            </>
-          )}
-        </View>
+          {variants ? ` · ${variants}` : ""}
+        </Text>
+      </View>
+
+      <View style={styles.right}>
+        <Text style={styles.price} numberOfLines={1}>
+          {priceLabel(product, money)}
+        </Text>
+        {showStatus && (
+          <StatusDot
+            label={STATUS_LABEL[product.status] ?? product.status}
+            color={STATUS_COLOR[product.status] ?? Colors.placeholder}
+          />
+        )}
       </View>
     </Pressable>
   );
@@ -78,33 +90,29 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 10,
+    gap: 12,
+    paddingVertical: 10,
   },
-  rowPressed: { backgroundColor: Colors.muted },
+  divider: { borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
+  pressed: { opacity: 0.6 },
   thumb: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 8,
     backgroundColor: Colors.muted,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
     flexShrink: 0,
   },
   thumbImg: { width: "100%", height: "100%" },
-  content: { flex: 1, gap: 4 },
-  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
-  metaRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flexWrap: "wrap",
+  content: { flex: 1, minWidth: 0, gap: 3 },
+  name: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  meta: { fontSize: 13, color: Colors.foregroundMuted },
+  out: { color: Colors.error },
+  right: { alignItems: "flex-end", gap: 3, flexShrink: 0, maxWidth: "42%" },
+  price: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.foreground,
+    fontVariant: ["tabular-nums"],
   },
-  price: { fontSize: 11, color: Colors.foregroundMuted, fontWeight: "600" },
-  meta: { fontSize: 11, color: Colors.foregroundMuted },
-  metaDot: { fontSize: 10, color: Colors.subtle },
 });

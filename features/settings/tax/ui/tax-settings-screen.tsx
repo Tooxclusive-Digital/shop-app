@@ -462,7 +462,7 @@ function TaxSettingsScreenInner() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="Tax Settings"
+          title="Tax settings"
           right={
             canCreateTax ? (
               <Pressable style={styles.headerAddBtn} onPress={openCreate}>
@@ -627,7 +627,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
     marginBottom: 6,
     marginTop: 16,
   },

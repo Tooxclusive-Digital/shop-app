@@ -242,13 +242,7 @@ const styles = StyleSheet.create({
   pageSubtitle: { fontSize: 13, color: Colors.placeholder, lineHeight: 18 },
 
   section: { gap: 12, marginBottom: 8 },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
+  sectionTitle: { fontSize: 13, fontWeight: "600", color: Colors.placeholder },
 
   themeGrid: { gap: 12 },
 

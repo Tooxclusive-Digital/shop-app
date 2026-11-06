@@ -1,32 +1,24 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { PAYMENT_METHOD_LABEL } from "../constants/payment-status";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
-import { FormattedDate } from "@/shared/utils/format-date";
-import { useMemo } from "react";
 
 type Props = {
   payment: Payment;
   onPress: () => void;
-  showDivider?: boolean;
+  last?: boolean;
 };
 
-export function PaymentRow({ payment, onPress, showDivider }: Props) {
+export function PaymentRow({ payment, onPress, last }: Props) {
   const { money } = useFormatMoney();
-  const date = payment.createdAt ? (
-    <FormattedDate date={payment.createdAt} />
-  ) : (
-    "—"
-  );
   const method = PAYMENT_METHOD_LABEL[payment.method] ?? payment.method;
   const amount = money(Number(payment.amountMinor ?? 0) / 100, payment.currency);
   const customer = customerName(payment);
   const invoiceNumber = (payment as any).invoiceNumber;
   const orderNumber = (payment as any).orderNumber;
 
-  function customerName(payment: Payment): string {
+  function customerName(payment: Payment): string | null {
     // 1. customerSnapshot from invoice join
     const snap = (payment as any).customerSnapshot as any;
     if (snap?.name) return snap.name;
@@ -43,74 +35,39 @@ export function PaymentRow({ payment, onPress, showDivider }: Props) {
     if (payMeta?.customerName) return payMeta.customerName;
     if (payMeta?.email) return payMeta.email;
 
-    // 4. fallback by method/provider
-    if (payment.provider === "paystack" || payment.provider === "stripe") {
-      return "Online Payment";
-    }
-    if (payment.method === "gateway") return "Online Payment";
-    if (payment.method === "bank_transfer") return "Bank Transfer";
-    if (payment.method === "cash") return "Cash Payment";
-    if (payment.method === "card_manual") return "Card Payment";
-
-    return "—";
+    // No name anywhere: the method is already on the line under it.
+    return null;
   }
+
+  // Who paid leads; how, and against which invoice and order, under it
+  // as plain text (redesign, 2026-11-06: no tinted ID chips). The
+  // reference is on the payment's own sheet.
+  const sub = [method, invoiceNumber, orderNumber]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Pressable
       style={({ pressed }) => [
         styles.row,
-        showDivider && styles.rowDivider,
+        !last && styles.divider,
         pressed && styles.pressed,
       ]}
       onPress={onPress}
+      accessibilityRole="button"
     >
-      <View style={styles.info}>
-        {/* Top row: customer name (left) + amount (right) */}
-        <View style={styles.topRow}>
-          <Text style={styles.customer} numberOfLines={1}>
-            {customer}
-          </Text>
-          <Text style={styles.amount}>{amount}</Text>
-        </View>
-
-        {/* Method + date */}
-        <Text style={styles.meta}>
-          {method} · {date}
+      <View style={styles.left}>
+        <Text
+          style={[styles.customer, !customer && styles.customerMuted]}
+          numberOfLines={1}
+        >
+          {customer ?? "No customer"}
         </Text>
-
-        {/* Invoice / order chips */}
-        {(invoiceNumber || orderNumber) && (
-          <View style={styles.refRow}>
-            {invoiceNumber && (
-              <View style={styles.refChip}>
-                <Feather
-                  name="file-text"
-                  size={10}
-                  color={Colors.placeholder}
-                />
-                <Text style={styles.refChipText}>{invoiceNumber}</Text>
-              </View>
-            )}
-            {orderNumber && (
-              <View style={styles.refChip}>
-                <Feather
-                  name="file-text"
-                  size={10}
-                  color={Colors.placeholder}
-                />
-                <Text style={styles.refChipText}>{orderNumber}</Text>
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* Payment reference */}
-        {payment.reference && (
-          <Text style={styles.ref} numberOfLines={1}>
-            Ref: {payment.reference}
-          </Text>
-        )}
+        <Text style={styles.sub} numberOfLines={1}>
+          {sub}
+        </Text>
       </View>
+      <Text style={styles.amount}>{amount}</Text>
     </Pressable>
   );
 }
@@ -118,48 +75,21 @@ export function PaymentRow({ payment, onPress, showDivider }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    gap: 10,
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderFaint,
-  },
-  pressed: { backgroundColor: Colors.muted },
-  info: { flex: 1, gap: 4 },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
+    gap: 12,
+    paddingVertical: 12,
   },
-  customer: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: "500",
-    color: Colors.foreground,
-  },
+  divider: { borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
+  pressed: { opacity: 0.6 },
+  left: { flex: 1, minWidth: 0, gap: 3 },
+  customer: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  customerMuted: { color: Colors.foregroundMuted },
+  sub: { fontSize: 13, color: Colors.foregroundMuted },
   amount: {
     fontSize: 15,
     fontWeight: "600",
     color: Colors.foreground,
+    fontVariant: ["tabular-nums"],
     flexShrink: 0,
   },
-  meta: { fontSize: 12, color: Colors.placeholder },
-  refRow: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
-  refChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    backgroundColor: Colors.muted,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  refChipText: { fontSize: 10, fontWeight: "600", color: Colors.placeholder },
-  ref: { fontSize: 11, color: Colors.subtle },
 });

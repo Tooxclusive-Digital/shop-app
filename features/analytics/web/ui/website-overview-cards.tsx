@@ -1,6 +1,6 @@
 import type { DashboardOverview } from "../hooks/use-dashboard-overview";
 import { ErrorState } from "@/shared/ui/error-state";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 
 function fmtInt(n: number) {
   return new Intl.NumberFormat().format(Math.round(n));
@@ -35,7 +35,7 @@ export function WebsiteOverviewCards({
 }) {
   if (isLoading) {
     return (
-      <SummaryHero
+      <SummaryStats
         loading
         lead={{ label: "Visits", value: "" }}
         stats={[
@@ -63,7 +63,7 @@ export function WebsiteOverviewCards({
   if (!hasWebsiteData(data)) return null;
 
   return (
-    <SummaryHero
+    <SummaryStats
       lead={{
         label: "Visits",
         value: fmtInt(data.visits),

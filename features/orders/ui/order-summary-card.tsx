@@ -1,62 +1,25 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { View, StyleSheet } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { Colors } from "@/shared/constants/colors";
 import type { OrderWithItems } from "../types/order.type";
-import { FormattedDate } from "@/shared/utils/format-date";
+import { format } from "date-fns";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
 import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SectionHeading } from "@/shared/ui/section-heading";
+import { KeyValueRow } from "@/shared/ui/key-value-row";
 import { describeDelivery } from "../lib/order-delivery";
 
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
-    </View>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const cfg = ORDER_STATUS_CONFIG[status] ?? {
-    label: status,
-    bg: "transparent",
-    color: Colors.cancelledText,
-  };
-  return (
-    <View style={[badgeStyles.badge, { backgroundColor: cfg.bg }]}>
-      <Text style={[badgeStyles.badgeText, { color: cfg.color }]}>
-        {cfg.label}
-      </Text>
-    </View>
-  );
-}
-
-const badgeStyles = StyleSheet.create({
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: "600" },
-});
-
+/**
+ * The order's money at a glance, on the blue card (one of the two places
+ * it stays): the total large, its status under it, what's been paid and
+ * what's still owed in the band.
+ */
 export function OrderSummaryCard({
   order,
-  canEditOrigin = false,
-  onEditOrigin,
-  canEditDelivery = false,
-  onEditDelivery,
-  beforeDetails,
   paid,
   refunded,
 }: {
   order: OrderWithItems;
-  canEditOrigin?: boolean;
-  onEditOrigin?: () => void;
-  canEditDelivery?: boolean;
-  onEditDelivery?: () => void;
-  /** Shown between the total and the Order Summary card: the customer. */
-  beforeDetails?: React.ReactNode;
-  /** Sum of succeeded payments against this order, in major units — see
-   * order-detail-screen.tsx. Omitted rows entirely when undefined or 0,
-   * matching admin's order-payments-card.tsx (nothing to show for an
+  /** Sum of succeeded payments, in major units. Defaults to 0 (an
    * order with no recorded payments yet). */
   paid?: number;
   /** Sum of the order's refund records, in major units. order.total never
@@ -65,175 +28,139 @@ export function OrderSummaryCard({
   refunded?: number;
 }) {
   const { money } = useFormatMoney();
-  const delivery = describeDelivery(order);
-  const metaItems: { label: string; value: React.ReactNode }[] = [
-    { label: "Channel", value: order.channel ?? "—" },
-  ];
-  metaItems.push({
-    label: "Created",
-    value: order.createdAt ? <FormattedDate date={order.createdAt} /> : "—",
-  });
-
   const total = Number(order.total ?? 0);
   const paidSoFar = paid ?? 0;
   const statusLabel = ORDER_STATUS_CONFIG[order.status]?.label ?? order.status;
 
   return (
-    <View style={styles.stack}>
-      {/* The order's money at a glance (the Wallet's card): the total
-          large, what's been paid and what's still owed in the band. The
-          card below keeps the details and how the total was reached. */}
-      <SummaryHero
-        style={styles.hero}
-        lead={{
-          label: "Order total",
-          value: money(total, order.currency),
-          note:
-            refunded && refunded > 0
-              ? `${statusLabel} · Net ${money(total - refunded, order.currency)} after refunds`
-              : statusLabel,
-        }}
-        stats={[
-          { label: "Paid", value: money(paidSoFar, order.currency) },
-          {
-            label: "Outstanding",
-            value: money(Math.max(total - paidSoFar, 0), order.currency),
-          },
-          ...(refunded && refunded > 0
-            ? [{ label: "Refunded", value: money(refunded, order.currency) }]
-            : []),
-        ]}
+    <SummaryHero
+      style={styles.hero}
+      lead={{
+        label: "Order total",
+        value: money(total, order.currency),
+        note:
+          refunded && refunded > 0
+            ? `${statusLabel} · Net ${money(total - refunded, order.currency)} after refunds`
+            : statusLabel,
+      }}
+      stats={[
+        { label: "Paid", value: money(paidSoFar, order.currency) },
+        {
+          label: "Outstanding",
+          value: money(Math.max(total - paidSoFar, 0), order.currency),
+        },
+        ...(refunded && refunded > 0
+          ? [{ label: "Refunded", value: money(refunded, order.currency) }]
+          : []),
+      ]}
+    />
+  );
+}
+
+/** How the total was reached, under the items. Discount only when there
+ * is one. */
+export function OrderTotals({ order }: { order: OrderWithItems }) {
+  const { money } = useFormatMoney();
+  const discount = Number(order.discountTotal ?? 0);
+  return (
+    <View>
+      <KeyValueRow
+        label="Subtotal"
+        value={money(Number(order.subtotal ?? 0), order.currency)}
       />
-
-      {beforeDetails}
-
-      <View style={styles.card}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title}>Order Summary</Text>
-          <StatusBadge status={order.status} />
-        </View>
-
-        <View style={styles.metaGrid}>
-          {metaItems.map((m) => (
-            <View key={m.label} style={styles.metaItem}>
-              <Text style={styles.metaLabel}>{m.label}</Text>
-              <Text style={styles.metaValue}>{m.value}</Text>
-            </View>
-          ))}
-
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Delivery</Text>
-            <View style={styles.metaValueRow}>
-              <Text style={styles.metaValue}>
-                {delivery
-                  ? delivery.detail
-                    ? `${delivery.kind} · ${delivery.detail}`
-                    : delivery.kind
-                  : "Not set"}
-              </Text>
-              {canEditDelivery && (
-                <Pressable
-                  onPress={onEditDelivery}
-                  hitSlop={8}
-                  accessibilityLabel="Edit delivery"
-                >
-                  <Feather
-                    name="edit-2"
-                    size={13}
-                    color={Colors.foregroundMuted}
-                  />
-                </Pressable>
-              )}
-            </View>
-          </View>
-
-          <View style={styles.metaItem}>
-            <Text style={styles.metaLabel}>Fulfillment location</Text>
-            <View style={styles.metaValueRow}>
-              <Text style={styles.metaValue}>
-                {order.originLocationName ?? "—"}
-              </Text>
-              {canEditOrigin && (
-                <Pressable onPress={onEditOrigin} hitSlop={8}>
-                  <Feather
-                    name="edit-2"
-                    size={13}
-                    color={Colors.foregroundMuted}
-                  />
-                </Pressable>
-              )}
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.divider} />
-
-        <SummaryRow
-          label="Subtotal"
-          value={money(Number(order.subtotal ?? 0), order.currency)}
-        />
-        <SummaryRow
-          label="Shipping"
-          value={money(Number(order.shippingTotal ?? 0), order.currency)}
-        />
-        <SummaryRow
-          label="Tax"
-          value={money(Number(order.taxTotal ?? 0), order.currency)}
-        />
-        <SummaryRow
+      {discount > 0 && (
+        <KeyValueRow
           label="Discount"
-          value={money(Number(order.discountTotal ?? 0), order.currency)}
+          value={`−${money(discount, order.currency)}`}
         />
+      )}
+      <KeyValueRow
+        label="Shipping"
+        value={money(Number(order.shippingTotal ?? 0), order.currency)}
+      />
+      <KeyValueRow
+        label="Tax"
+        value={money(Number(order.taxTotal ?? 0), order.currency)}
+      />
+      <KeyValueRow
+        label="Total"
+        value={money(Number(order.total ?? 0), order.currency)}
+        strong
+        last
+      />
+    </View>
+  );
+}
 
-        <View style={styles.divider} />
+/** "Online store", "POS", else the channel's own name, capitalised. */
+function channelLabel(channel?: string | null) {
+  if (!channel) return "—";
+  if (channel === "online") return "Online store";
+  if (channel === "pos") return "POS";
+  return channel.charAt(0).toUpperCase() + channel.slice(1).replace(/_/g, " ");
+}
 
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Total</Text>
-          <Text style={styles.totalValue}>
-            {money(Number(order.total ?? 0), order.currency)}
-          </Text>
-        </View>
+/**
+ * The order's details as rows; the ones that can change open their sheet
+ * when tapped (was pencil icons in a grid). The fulfilment location is
+ * left out for an order of bookings only, which takes no stock.
+ */
+export function OrderDetails({
+  order,
+  showLocation = true,
+  canEditDelivery = false,
+  onEditDelivery,
+  canEditOrigin = false,
+  onEditOrigin,
+}: {
+  order: OrderWithItems;
+  showLocation?: boolean;
+  canEditDelivery?: boolean;
+  onEditDelivery?: () => void;
+  canEditOrigin?: boolean;
+  onEditOrigin?: () => void;
+}) {
+  const delivery = describeDelivery(order);
+  return (
+    <View style={styles.section}>
+      <SectionHeading title="Details" />
+      <View>
+        <KeyValueRow
+          label="Delivery"
+          value={
+            delivery
+              ? delivery.detail
+                ? `${delivery.kind} · ${delivery.detail}`
+                : delivery.kind
+              : "Not set"
+          }
+          onPress={canEditDelivery ? onEditDelivery : undefined}
+        />
+        {showLocation && (
+          <KeyValueRow
+            label="Fulfilment location"
+            value={order.originLocationName ?? "—"}
+            onPress={canEditOrigin ? onEditOrigin : undefined}
+            accessibilityLabel="Change fulfilment location"
+          />
+        )}
+        <KeyValueRow label="Channel" value={channelLabel(order.channel)} />
+        <KeyValueRow
+          label="Created"
+          value={
+            order.createdAt
+              ? format(new Date(order.createdAt), "d MMM yyyy, HH:mm")
+              : "—"
+          }
+          last
+        />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: 12 },
   // The screen already pads 16 a side.
   hero: { marginHorizontal: 0 },
-  card: {
-    backgroundColor: "#fff",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#e2e2ef",
-    padding: 16,
-    gap: 10,
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  title: { fontSize: 15, fontWeight: "600", color: "#1a1a2e" },
-  metaGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  metaItem: { width: "47%" },
-  metaLabel: { fontSize: 11, color: "#8888a0", marginBottom: 2 },
-  metaValue: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
-  metaValueRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  divider: { height: 1, backgroundColor: "#f4f4f8", marginVertical: 4 },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 3,
-  },
-  label: { fontSize: 13, color: "#8888a0" },
-  value: { fontSize: 13, fontWeight: "500", color: "#1a1a2e" },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  totalLabel: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
-  totalValue: { fontSize: 18, fontWeight: "600", color: "#1a1a2e" },
+  section: { gap: 4 },
 });

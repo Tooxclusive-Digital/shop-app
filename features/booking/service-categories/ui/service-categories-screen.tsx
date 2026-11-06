@@ -220,7 +220,7 @@ export function ServiceCategoriesScreen() {
       <View style={styles.container}>
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader
-            title="Service Categories"
+            title="Service categories"
             right={
               canCreate ? (
                 <Pressable style={styles.addBtn} onPress={openCreate}>

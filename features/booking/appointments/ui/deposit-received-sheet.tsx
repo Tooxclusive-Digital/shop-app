@@ -159,13 +159,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   body: { padding: 20, gap: 12 },
   description: { fontSize: 13, color: Colors.foregroundMuted, lineHeight: 19 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   optional: { fontWeight: "400", textTransform: "none", letterSpacing: 0 },
   input: {
     borderWidth: 1,

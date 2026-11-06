@@ -173,7 +173,7 @@ export function StockMovementsScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="Stock Movements"
+          title="Stock history"
           search={{
             value: search,
             onChange: setSearch,
@@ -287,12 +287,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   deltaGroup: { alignItems: "center", gap: 2 },
-  deltaLabel: {
-    fontSize: 9,
-    fontWeight: "600",
-    color: Colors.subtle,
-    textTransform: "uppercase",
-  },
+  deltaLabel: { fontSize: 9, fontWeight: "600", color: Colors.subtle },
   delta: { fontSize: 14, fontWeight: "600" },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 10, fontWeight: "600" },

@@ -9,6 +9,7 @@ import {
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { useState, useCallback } from "react";
 import { router } from "expo-router";
+import { format } from "date-fns";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -36,11 +37,16 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Colors } from "@/shared/constants/colors";
-import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { WashHeader } from "@/shared/ui/wash-header";
-import { OrderSummaryCard } from "./order-summary-card";
-import { OrderActionsCard } from "./order-actions-card";
+import { BackBar } from "@/shared/ui/back-bar";
+import { BottomActionBar } from "@/shared/ui/bottom-action-bar";
+import { SectionHeading } from "@/shared/ui/section-heading";
+import {
+  OrderSummaryCard,
+  OrderTotals,
+  OrderDetails,
+} from "./order-summary-card";
+import { describeDelivery } from "../lib/order-delivery";
 import { OrderAddressCard } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
@@ -59,7 +65,10 @@ import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
-import { OrderActionsMenuSheet } from "./order-actions-menu-sheet";
+import {
+  ActionMenuSheet,
+  type ActionMenuItem,
+} from "@/shared/ui/action-menu-sheet";
 import {
   SkeletonBox,
   SkeletonDetailCard,
@@ -197,8 +206,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // typically once a deposit is in (admin #165).
   const holdMut = useHoldOrderStock();
   const releaseMut = useReleaseOrderStock();
+  // An order of bookings only takes no stock: no hold, no stock warning,
+  // no fulfilment location (bookings stores see no stock, 2026-11-06).
+  const bookingsOnly =
+    !!order?.items?.length && order.items.every((i) => !!i.serviceId);
   const canHoldStock =
     !!order &&
+    !bookingsOnly &&
     order.fulfillmentModel === "payment_first" &&
     !!order.originInventoryLocationId &&
     !isLocked;
@@ -225,9 +239,14 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const insufficientItems =
     stockCheck.data?.items.filter((i) => !i.sufficient) ?? [];
 
+  // Where each action goes (redesign, 2026-11-06): the lowest-ranked one
+  // that applies is the bottom bar's blue button, the next its plain
+  // second button; unranked and destructive ones go in the ⋯ menu.
   const statusActions: {
     label: string;
+    icon: keyof typeof Feather.glyphMap;
     onPress: () => void;
+    rank?: number;
     destructive?: boolean;
     disabled?: boolean;
   }[] = [];
@@ -237,7 +256,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     if (!isLocked) {
       if (isAwaitingDispatch && canUpdate) {
         statusActions.push({
-          label: "Cancel Dispatch",
+          label: "Cancel dispatch",
+          icon: "x-circle",
           onPress: () =>
             setConfirmAction({
               title: "Cancel dispatch request?",
@@ -257,7 +277,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         isCustomPlan
       ) {
         statusActions.push({
-          label: "Request Dispatch",
+          label: "Request dispatch",
+          icon: "send",
+          rank: 2,
           onPress: () =>
             setConfirmAction({
               title: "Send to warehouse?",
@@ -281,7 +303,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         canFulfilDirectly
       ) {
         statusActions.push({
-          label: "Fulfill Order",
+          label: "Fulfill order",
+          icon: "check-circle",
+          rank: 3,
           onPress: () =>
             setConfirmAction({
               title: "Fulfill this order?",
@@ -300,6 +324,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
           stockHeld
             ? {
                 label: "Release stock",
+                icon: "unlock",
+                rank: 5,
                 onPress: () =>
                   setConfirmAction({
                     title: "Release held stock?",
@@ -313,6 +339,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
               }
             : {
                 label: holdMut.isPending ? "Holding stock…" : "Hold stock",
+                icon: "lock",
+                rank: 5,
                 disabled: holdMut.isPending,
                 onPress: holdStock,
               },
@@ -324,7 +352,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         canCancel
       ) {
         statusActions.push({
-          label: isPaid ? "Cancel & Refund" : "Cancel Order",
+          label: isPaid ? "Cancel and refund" : "Cancel order",
+          icon: "x-circle",
           destructive: true,
           onPress: () =>
             setConfirmAction({
@@ -358,11 +387,14 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     if ((isFulfilled || isPartiallyRefunded) && canRefund) {
       statusActions.push({
         label: "Return",
+        icon: "corner-up-left",
+        rank: 4,
         disabled: hasOpenReturn,
         onPress: () => setStartReturnOpen(true),
       });
       statusActions.push({
         label: "Refund",
+        icon: "rotate-ccw",
         destructive: true,
         disabled: hasOpenReturn || !isFulfilled,
         onPress: () =>
@@ -384,7 +416,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     if (isManual && !isLocked) {
       if ((isPendingPayment || isDraft) && canUpdate && !isCustomPlan) {
         statusActions.push({
-          label: "Record Payment",
+          label: "Record payment",
+          icon: "credit-card",
+          rank: 1,
           onPress: () => setRecordPaymentOpen(true),
         });
       }
@@ -396,14 +430,16 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         loyaltyEnabled
       ) {
         statusActions.push({
-          label: "Apply Loyalty Discount",
+          label: "Apply loyalty discount",
+          icon: "gift",
           onPress: () => setLoyaltyOpen(true),
         });
       }
 
       if ((isPendingPayment || isDraft) && canUpdate && isCustomPlan) {
         statusActions.push({
-          label: "Convert to Lay-buy",
+          label: "Convert to lay-buy",
+          icon: "calendar",
           onPress: () =>
             setConfirmAction({
               title: "Convert to lay-buy?",
@@ -418,7 +454,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
       if (isDraft && canDeleteManual) {
         statusActions.push({
-          label: "Delete Order",
+          label: "Delete order",
+          icon: "trash-2",
           destructive: true,
           onPress: () =>
             setConfirmAction({
@@ -437,76 +474,98 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     }
   }
 
-  const moreMenuItems: { label: string; icon: keyof typeof Feather.glyphMap; onPress: () => void }[] = [];
+  // Items, discount and shipping only while the totals can change: the
+  // backend refuses them once paid or with the warehouse (admin #132).
+  const canAddItems =
+    !!order &&
+    (order.sourceType === "manual" || order.sourceType === "quote") &&
+    canEditManual &&
+    !totalsLocked;
+  const moreMenuItems: ActionMenuItem[] = [];
   if (order) {
-    // Items, discount and shipping only while the totals can change: the
-    // backend refuses them once paid or with the warehouse (admin #132).
-    if (
-      (order.sourceType === "manual" || order.sourceType === "quote") &&
-      canEditManual &&
-      !totalsLocked
-    ) {
+    if (canAddItems) {
       moreMenuItems.push({
-        label: "Add Item",
-        icon: "plus-circle",
-        onPress: () => setAddItemOpen(true),
-      });
-      moreMenuItems.push({
-        label: "Add Custom Item",
+        label: "Add custom item",
         icon: "edit-3",
         onPress: () => setAddCustomItemOpen(true),
       });
     }
     if (canUpdate && !totalsLocked) {
       moreMenuItems.push({
-        label: "Apply Discount",
+        label: "Apply discount",
         icon: "percent",
         onPress: () => setDiscountOpen(true),
       });
       moreMenuItems.push({
-        label: "Edit Shipping",
+        label: "Edit shipping fee",
         icon: "truck",
         onPress: () => setShippingOpen(true),
       });
     }
     if (canUpdate) {
       moreMenuItems.push({
-        label: "Edit Customer",
+        label: order.customer ? "Change customer" : "Add customer",
         icon: "user",
         onPress: () => setEditCustomerOpen(true),
       });
     }
     if (isPendingPayment && canUpdate) {
       moreMenuItems.push({
-        label: "Sync Invoice",
+        label: "Sync invoice",
         icon: "refresh-cw",
         onPress: () => submitForPayment.mutate(),
       });
     }
   }
 
+  const ranked = statusActions
+    .filter((a) => !a.destructive && a.rank != null)
+    .sort((a, b) => a.rank! - b.rank!);
+  const primaryAction = ranked[0];
+  const secondaryAction = ranked[1];
+  const menuItems: ActionMenuItem[] = [
+    ...statusActions
+      .filter((a) => a !== primaryAction && a !== secondaryAction)
+      .map(({ label, icon, onPress, destructive, disabled }) => ({
+        label,
+        icon,
+        onPress,
+        destructive,
+        disabled,
+      })),
+    ...moreMenuItems,
+  ];
+
+  const actionNote = !order
+    ? undefined
+    : canRefund && hasOpenReturn && (isFulfilled || isPartiallyRefunded)
+      ? "A return is already in progress. Process it below before starting another."
+      : canRefund && isPartiallyRefunded
+        ? "This order has already been partly refunded. Use Return for what's left."
+        : (isPaid || isLayBuy) && !isAwaitingDispatch && directShortReason
+          ? `${directShortReason} Send it to the warehouse instead.`
+          : stockHeld
+            ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+            : undefined;
+
+  const delivery = order ? describeDelivery(order) : null;
+  const subtitle = order
+    ? [
+        order.createdAt ? format(new Date(order.createdAt), "d MMM yyyy") : null,
+        delivery?.kind,
+        bookingsOnly ? null : order.originLocationName,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
       <View style={styles.container}>
-        {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader
-            title={order ? `#${order.orderNumber}` : ""}
-            right={
-              order && isManual && !isLocked ? (
-                <Pressable
-                  style={styles.roundBackBtn}
-                  hitSlop={8}
-                  onPress={() => setMoreMenuOpen(true)}
-                >
-                  <Feather
-                    name="more-horizontal"
-                    size={20}
-                    color={Colors.foreground}
-                  />
-                </Pressable>
-              ) : undefined
+          <BackBar
+            onMore={
+              order && menuItems.length ? () => setMoreMenuOpen(true) : undefined
             }
           />
 
@@ -552,86 +611,121 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 />
               }
             >
-              <StockWarning
-                insufficientItems={insufficientItems}
-                fulfillmentModel={stockCheck.data?.fulfillmentModel}
-              />
-              <OrderSummaryCard
-                order={order}
-                canEditOrigin={canUpdate && canChangeOriginLocation}
-                onEditOrigin={() => setOriginLocationOpen(true)}
-                canEditDelivery={canEditDelivery}
-                onEditDelivery={() => setDeliveryOpen(true)}
-                paid={alreadyPaid}
-                refunded={totalRefunded}
-                // Who it's for, above the Order Summary: in-store and till
-                // sales often have no address, so the customer isn't in
-                // the address.
-                beforeDetails={
-                  order.customer ? (
-                    <OrderCustomerCard
-                      customer={order.customer}
-                      canOpenCustomer={canReadCustomers}
+              <View style={styles.titleBlock}>
+                <Text style={styles.title} accessibilityRole="header">
+                  #{order.orderNumber}
+                </Text>
+                {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+              </View>
+
+              {!bookingsOnly && (
+                <StockWarning
+                  insufficientItems={insufficientItems}
+                  fulfillmentModel={stockCheck.data?.fulfillmentModel}
+                />
+              )}
+
+              <View style={styles.summary}>
+                <OrderSummaryCard
+                  order={order}
+                  paid={alreadyPaid}
+                  refunded={totalRefunded}
+                />
+                {actionNote ? (
+                  <View style={styles.note}>
+                    <Feather
+                      name="info"
+                      size={15}
+                      color={Colors.foregroundMuted}
                     />
-                  ) : undefined
-                }
-              />
-              <OrderActionsCard
-                statusActions={statusActions}
-                note={
-                  canRefund &&
-                  hasOpenReturn &&
-                  (isFulfilled || isPartiallyRefunded)
-                    ? "A return is already in progress — process it below before starting another."
-                    : canRefund && isPartiallyRefunded
-                      ? "This order has already been partially refunded — use Return for what's left."
-                      : (isPaid || isLayBuy) &&
-                          !isAwaitingDispatch &&
-                          directShortReason
-                        ? `${directShortReason} Send it to the warehouse instead.`
-                        : stockHeld
-                          ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
-                          : undefined
-                }
-              />
-              {/* Right under Actions, as admin: an open return waiting to
-                  be processed is the most actionable thing here. */}
+                    <Text style={styles.noteText}>{actionNote}</Text>
+                  </View>
+                ) : null}
+              </View>
+
+              {/* Who it's for: in-store and till sales often have no
+                  address, so the customer isn't in the address. */}
+              {order.customer ? (
+                <OrderCustomerCard
+                  customer={order.customer}
+                  canOpenCustomer={canReadCustomers}
+                />
+              ) : null}
+
+              {/* An open return waiting to be processed is the most
+                  actionable thing here, as admin. */}
               {canRefund && (
                 <OrderReturnsCard orderId={order.id} returns={returns} />
               )}
 
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>
-                  Items ({order.items?.length ?? 0})
-                </Text>
+              <View style={styles.section}>
+                <SectionHeading
+                  title={`Items (${order.items?.length ?? 0})`}
+                  action={
+                    canAddItems
+                      ? { label: "Add", onPress: () => setAddItemOpen(true) }
+                      : undefined
+                  }
+                />
                 <OrderItemsList
                   orderId={order.id}
                   items={order.items ?? []}
                   currency={order.currency}
                   isLocked={totalsLocked}
                 />
+                <View style={styles.totals}>
+                  <OrderTotals order={order} />
+                </View>
               </View>
+
+              <OrderDetails
+                order={order}
+                showLocation={!bookingsOnly}
+                canEditDelivery={canEditDelivery}
+                onEditDelivery={() => setDeliveryOpen(true)}
+                canEditOrigin={canUpdate && canChangeOriginLocation}
+                onEditOrigin={() => setOriginLocationOpen(true)}
+              />
 
               <OrderAddressCard order={order} />
 
               {(order.events?.length ?? 0) > 0 && (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Audit Trail</Text>
+                <View style={styles.section}>
+                  <SectionHeading title="Activity" />
                   <OrderAuditList events={order.events ?? []} />
                 </View>
               )}
 
-              <View style={{ height: 40 }} />
+              <View style={{ height: 16 }} />
             </KeyboardAwareScrollView>
           )}
 
           {order && (
+            <BottomActionBar
+              primary={
+                primaryAction && {
+                  label: primaryAction.label,
+                  onPress: primaryAction.onPress,
+                  disabled: primaryAction.disabled,
+                }
+              }
+              secondary={
+                secondaryAction && {
+                  label: secondaryAction.label,
+                  onPress: secondaryAction.onPress,
+                  disabled: secondaryAction.disabled,
+                }
+              }
+            />
+          )}
+
+          {order && (
             <>
-              <OrderActionsMenuSheet
+              <ActionMenuSheet
                 open={moreMenuOpen}
                 onClose={() => setMoreMenuOpen(false)}
-                orderNumber={order.orderNumber}
-                items={moreMenuItems}
+                title={`#${order.orderNumber}`}
+                items={menuItems}
               />
               <AddOrderItemSheet
                 open={addItemOpen}
@@ -744,24 +838,27 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     marginTop: 12,
   },
-  roundBackBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#ffffff",
-    alignItems: "center",
-    justifyContent: "center",
-  },
   scroll: { flex: 1 },
-  scrollContent: { padding: 12, gap: 12 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 10,
+  scrollContent: { paddingHorizontal: 16, paddingTop: 4, gap: 28 },
+  titleBlock: { gap: 2 },
+  title: {
+    fontSize: 24,
+    fontWeight: "600",
+    letterSpacing: -0.3,
+    color: Colors.foreground,
   },
+  subtitle: { fontSize: 13, color: Colors.foregroundMuted },
+  summary: { gap: 12 },
+  note: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
+  noteText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.foregroundMuted,
+  },
+  section: { gap: 4 },
+  totals: { marginTop: 4 },
+  card: { gap: 10 },
   cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   backBtn2: {
     marginTop: 16,

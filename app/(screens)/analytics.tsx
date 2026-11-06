@@ -1,12 +1,11 @@
 import { View, Text, StyleSheet } from "react-native";
 import { useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { WashHeader } from "@/shared/ui/wash-header";
+import { BackBar } from "@/shared/ui/back-bar";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { usePersistedState } from "@/features/analytics/core/hooks/use-persisted-state";
-import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { FilterTabs } from "@/shared/ui/filter-tabs";
 import {
   DateRangeSelector,
   presetToRange,
@@ -28,7 +27,7 @@ import {
 } from "@/features/analytics/web/hooks/use-web-insights";
 import { useDashboardOverview } from "@/features/analytics/web/hooks/use-dashboard-overview";
 import { WebsiteOverviewCards } from "@/features/analytics/web/ui/website-overview-cards";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 import { RecentOrdersCard } from "@/features/analytics/commerce/ui/recent-orders-card";
 import { LatestPaymentsCard } from "@/features/analytics/commerce/ui/latest-payments-card";
 import { TopProductsCard } from "@/features/analytics/commerce/ui/top-products-card";
@@ -138,10 +137,16 @@ function AnalyticsScreenContent() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
-      {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-      <WashHeader title="Analytics" />
+      <BackBar />
+      <Text style={styles.title} accessibilityRole="header">
+        Analytics
+      </Text>
+      <FilterTabs
+        tabs={SECTIONS}
+        value={activeSection}
+        onChange={handleSectionChange}
+      />
 
       <KeyboardAwareScrollView
         style={styles.scroll}
@@ -151,15 +156,6 @@ function AnalyticsScreenContent() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs
-            tabs={SECTIONS}
-            value={activeSection}
-            onChange={handleSectionChange}
-            scrollable
-          />
-        </View>
-
         <View style={styles.rangeRow}>
           <DateRangeSelector
             preset={datePreset}
@@ -167,16 +163,15 @@ function AnalyticsScreenContent() {
             onPresetChange={setDatePreset}
             onCompareModeChange={setCompareMode}
           />
-          <Text style={styles.rangeHint}>Tap to change range</Text>
         </View>
 
         {/* Sales */}
         {activeSection === "sales" && canViewSales && (
           <View style={styles.tabContent}>
-            {/* Orders and refunds as one summary (the Wallet's card): total
+            {/* Orders and refunds as one flat summary: total
                 orders large, the rest in the band. Was five tiles in four
                 tints, every figure the same weight. */}
-            <SummaryHero
+            <SummaryStats
               loading={isLoading || !data?.grossCards}
               lead={{
                 label: "Total orders",
@@ -430,7 +425,14 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   scroll: { flex: 1 },
   content: { paddingTop: 8, gap: 16 },
-  tabsWrapper: { paddingHorizontal: 16 },
+  title: {
+    paddingHorizontal: 16,
+    paddingBottom: 4,
+    fontSize: 28,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: Colors.foreground,
+  },
   tabContent: { gap: 16 },
   sectionLabel: {
     fontSize: 12,
@@ -501,10 +503,5 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingHorizontal: 16,
     paddingVertical: 6,
-  },
-  rangeHint: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.foreground,
   },
 });

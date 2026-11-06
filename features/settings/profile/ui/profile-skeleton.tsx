@@ -23,12 +23,5 @@ export function ProfileSkeleton() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 16 },
-  hero: {
-    alignItems: "center",
-    paddingVertical: 28,
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
+  hero: { alignItems: "center", paddingVertical: 28 },
 });

@@ -13,12 +13,10 @@ import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useServices, useDeleteService } from "../hooks/use-services";
 import { ServiceRow } from "./service-row";
-import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useServicePermissions } from "../hooks/use-service-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { WashHeader } from "@/shared/ui/wash-header";
-import { RowCard } from "@/shared/ui/row-card";
+import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { Colors } from "@/shared/constants/colors";
 import type { Service } from "../types/service.type";
 import { SkeletonCollectionRow, SkeletonList } from "@/shared/ui/skeleton";
@@ -65,7 +63,7 @@ function ServiceListRow({
   };
 
   return (
-    <RowCard>
+    <View style={styles.item}>
       <ServiceRow
         service={service}
         onPress={() => (canUpdate ? onEdit(service) : undefined)}
@@ -81,13 +79,14 @@ function ServiceListRow({
           ) : undefined
         }
       />
-    </RowCard>
+    </View>
   );
 }
 
 export function ServicesScreen() {
   const { permissions } = useAuthPermissions();
-  const { canCreate, canUpdate, canDelete } = useServicePermissions(permissions);
+  const { canCreate, canUpdate, canDelete } =
+    useServicePermissions(permissions);
   const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -120,28 +119,28 @@ export function ServicesScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
       <View style={styles.container}>
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader
+          <ListScreenHeader
             title="Services"
-            right={
-              canCreate ? (
-                <Pressable style={styles.addBtn} onPress={openCreate}>
-                  <Feather name="plus" size={20} color="#fff" />
-                </Pressable>
-              ) : undefined
+            onAdd={canCreate ? openCreate : undefined}
+            addLabel="New service"
+            actions={
+              <Pressable
+                style={({ pressed }) => [
+                  styles.headerLink,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() =>
+                  router.push("/(screens)/bookings/categories" as any)
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Service categories"
+              >
+                <Text style={styles.headerLinkText}>Categories</Text>
+              </Pressable>
             }
           />
-
-          <Pressable
-            style={styles.categoriesLink}
-            onPress={() => router.push("/(screens)/bookings/categories" as any)}
-          >
-            <Feather name="folder" size={14} color={Colors.primary} />
-            <Text style={styles.categoriesLinkText}>Manage Categories</Text>
-            <Feather name="chevron-right" size={14} color={Colors.primary} />
-          </Pressable>
 
           {isLoading ? (
             <SkeletonList count={6} RowComponent={SkeletonCollectionRow} />
@@ -152,7 +151,7 @@ export function ServicesScreen() {
               description="Create services that customers can book"
               primaryAction={
                 canCreate
-                  ? { label: "Create Service", onPress: openCreate }
+                  ? { label: "New service", onPress: openCreate }
                   : undefined
               }
             />
@@ -170,17 +169,8 @@ export function ServicesScreen() {
               }
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.listContent}
-              ListHeaderComponent={
-                <View style={styles.countRow}>
-                  <Text style={styles.countText}>
-                    {services.length} service
-                    {services.length !== 1 ? "s" : ""}
-                  </Text>
-                </View>
-              }
             />
           )}
-
         </View>
       </View>
     </SafeAreaView>
@@ -191,30 +181,14 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  addBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
+  listContent: { paddingTop: 4, paddingBottom: 40 },
+  item: {
+    marginHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
   },
-  categoriesLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start",
-    marginLeft: 16,
-    marginBottom: 4,
-    paddingVertical: 4,
-  },
-  categoriesLinkText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.primary,
-  },
-  listContent: { paddingTop: 10, paddingBottom: 40 },
-  countRow: { paddingHorizontal: 16, paddingBottom: 6 },
-  countText: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
+  headerLink: { height: 36, justifyContent: "center", paddingHorizontal: 4 },
+  headerLinkText: { fontSize: 15, fontWeight: "600", color: Colors.primary },
+  pressed: { opacity: 0.6 },
   deleteBtn: { padding: 2 },
 });

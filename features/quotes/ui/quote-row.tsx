@@ -3,6 +3,7 @@ import { QUOTE_STATUS_CONFIG } from "../constants/quote-status";
 import { Colors } from "@/shared/constants/colors";
 import type { Quote } from "../types/quote.type";
 import { FormattedDate } from "@/shared/utils/format-date";
+import { StatusDot } from "@/shared/ui/status-dot";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
@@ -10,11 +11,7 @@ function StatusBadge({ status }: { status: string }) {
     bg: "transparent",
     color: Colors.cancelledText,
   };
-  return (
-    <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
-      <Text style={[styles.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
-    </View>
-  );
+  return <StatusDot label={cfg.label} color={cfg.color} />;
 }
 
 type Props = {
@@ -38,7 +35,7 @@ export function QuoteRow({ quote, onPress }: Props) {
           {quote.quoteNumber ? `#${quote.quoteNumber} · ` : ""}
           {date}
         </Text>
-        {quote.customerNote && (
+        {!!quote.customerNote && (
           <Text style={styles.note} numberOfLines={1}>
             {quote.customerNote}
           </Text>
@@ -47,7 +44,7 @@ export function QuoteRow({ quote, onPress }: Props) {
 
       <View style={styles.right}>
         <StatusBadge status={quote.status} />
-        {quote.convertedOrderId && (
+        {!!quote.convertedOrderId && (
           <Text style={styles.converted}>Has order</Text>
         )}
       </View>
@@ -59,17 +56,15 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     gap: 12,
   },
-  pressed: { backgroundColor: Colors.muted },
-  left: { flex: 1, gap: 3 },
-  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
-  meta: { fontSize: 12, color: Colors.placeholder },
-  note: { fontSize: 11, color: Colors.placeholder, fontStyle: "italic" },
+  pressed: { opacity: 0.6 },
+  left: { flex: 1, minWidth: 0, gap: 3 },
+  name: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  meta: { fontSize: 13, color: Colors.foregroundMuted },
+  note: { fontSize: 13, color: Colors.foregroundMuted, fontStyle: "italic" },
   right: { alignItems: "flex-end", gap: 4 },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: "600" },
-  converted: { fontSize: 10, color: Colors.info },
+  converted: { fontSize: 12, color: Colors.foregroundMuted },
 });

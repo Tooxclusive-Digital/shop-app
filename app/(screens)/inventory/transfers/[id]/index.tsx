@@ -74,13 +74,7 @@ export default function TransferDetailPage() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 16, gap: 12 },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-  },
+  card: {},
   routeRow: {
     flexDirection: "row",
     alignItems: "center",

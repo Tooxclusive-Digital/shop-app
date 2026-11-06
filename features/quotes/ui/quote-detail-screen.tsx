@@ -358,7 +358,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                     </Pressable>
                   )}
 
-                  {quote.customerNote && (
+                  {!!quote.customerNote && (
                     <>
                       <View style={styles.divider} />
                       <View>
@@ -455,7 +455,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                                 </Text>
                               )}
                             </Text>
-                            {item.variantSnapshot && (
+                            {!!item.variantSnapshot && (
                               <Text style={styles.itemVariant}>
                                 {item.variantSnapshot}
                               </Text>
@@ -746,14 +746,7 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 12, gap: 12 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 10,
-  },
+  card: { gap: 10 },
   cardHeader: {
     flexDirection: "row",
     alignItems: "center",

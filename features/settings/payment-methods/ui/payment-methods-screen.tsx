@@ -298,7 +298,7 @@ export function PaymentMethodsScreen() {
       <HeaderWash />
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
-        <WashHeader title="Payment Methods" />
+        <WashHeader title="Payment methods" />
 
         <View style={styles.tabsWrapper}>
           <SegmentedTabs tabs={TABS} value={tab} onChange={setTab} />
@@ -390,13 +390,7 @@ const styles = StyleSheet.create({
   tabsWrapper: { paddingTop: 10, paddingBottom: 10, paddingHorizontal: 16 },
   cardsGroup: { gap: 10, marginBottom: 12 },
 
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 14,
-  },
+  card: {},
   // A connected method is the one a merchant is looking for in a list of
   // eight, so it carries a border rather than sitting identical to the
   // rest.

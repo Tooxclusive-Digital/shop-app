@@ -1,114 +1,80 @@
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { StatusDot } from "@/shared/ui/status-dot";
 import type { Order } from "../types/order.type";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
-import { FormattedDate } from "@/shared/utils/format-date";
-
-function StatusBadge({ status }: { status: string }) {
-  const cfg = ORDER_STATUS_CONFIG[status] ?? {
-    label: status,
-    bg: "transparent",
-    color: Colors.cancelledText,
-  };
-  return (
-    <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
-      <Text style={[styles.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
-    </View>
-  );
-}
 
 type Props = {
   order: Order;
   onPress: () => void;
-  showDivider?: boolean;
+  last?: boolean;
 };
 
-export function OrderRow({ order, onPress, showDivider }: Props) {
-  const date = order.createdAt ? (
-    <FormattedDate date={new Date(order.createdAt)} />
-  ) : (
-    "—"
-  );
+/** "Walnut lobby sofa +3 more", or "4 items" when there's no name. */
+export function itemSummary(order: Order): string | null {
+  const count = order.itemCount ?? 0;
+  if (order.firstItemName) {
+    return count > 1
+      ? `${order.firstItemName} +${count - 1} more`
+      : order.firstItemName;
+  }
+  return count > 0 ? `${count} item${count !== 1 ? "s" : ""}` : null;
+}
 
-  const itemCount = order.itemCount ?? 0;
-  const firstItemName = order.firstItemName ?? null;
-  const firstItemImageUrl = order.firstItemImageUrl ?? null;
-  const appointmentAt = order.firstItemAppointmentAt
-    ? new Date(order.firstItemAppointmentAt)
-    : null;
-
-  const itemSummary = firstItemName
-    ? itemCount > 1
-      ? `${firstItemName} +${itemCount - 1} more`
-      : firstItemName
-    : itemCount > 0
-      ? `${itemCount} item${itemCount !== 1 ? "s" : ""}`
-      : null;
-
-  // Two bookings for the same service otherwise render as visually
-  // identical rows ("Standard Glam +1 more" twice) — the appointment
-  // time is what actually tells them apart.
-  const appointmentLabel = appointmentAt
-    ? appointmentAt.toLocaleString("en-GB", {
-        day: "2-digit",
+/**
+ * One order in the list: who it's for first, then the number and what's
+ * in it; the total in a right-hand column with the status under it as a
+ * dot (redesign, 2026-11-06). No product thumbnail: most orders had the
+ * grey placeholder box, which said nothing.
+ */
+export function OrderRow({ order, onPress, last }: Props) {
+  const { money } = useFormatMoney();
+  const status = ORDER_STATUS_CONFIG[order.status] ?? {
+    label: order.status,
+    color: Colors.cancelledText,
+  };
+  const items = itemSummary(order);
+  // Two bookings for the same service otherwise read the same; the
+  // appointment time tells them apart.
+  const appointment = order.firstItemAppointmentAt
+    ? new Date(order.firstItemAppointmentAt).toLocaleString("en-GB", {
+        day: "numeric",
         month: "short",
         hour: "numeric",
         minute: "2-digit",
       })
     : null;
+  const sub = [`#${order.orderNumber}`, appointment ?? items]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.row,
-        showDivider && styles.rowDivider,
+        !last && styles.divider,
         pressed && styles.pressed,
       ]}
-      onPress={onPress}
     >
-      {/* Product image or placeholder */}
-      {firstItemImageUrl ? (
-        <Image
-          source={{ uri: firstItemImageUrl }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-      ) : (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="box" size={18} color={Colors.subtle} />
-        </View>
-      )}
-
-      {/* Main info */}
-      <View style={styles.info}>
-        {/* Item name */}
-        {itemSummary && (
-          <Text style={styles.itemName} numberOfLines={1}>
-            {itemSummary}
-          </Text>
-        )}
-
-        {/* Item count + date */}
-        <Text style={styles.meta}>
-          {itemCount > 0
-            ? `${itemCount} item${itemCount !== 1 ? "s" : ""}`
-            : "—"}{" "}
-          · {date}
+      <View style={styles.left}>
+        <Text
+          style={[styles.title, !order.customerName && styles.titleMuted]}
+          numberOfLines={1}
+        >
+          {order.customerName || "No customer"}
         </Text>
-
-        {appointmentLabel && (
-          <View style={styles.appointmentRow}>
-            <Feather name="clock" size={11} color={Colors.primary} />
-            <Text style={styles.appointmentText}>{appointmentLabel}</Text>
-          </View>
-        )}
+        <Text style={styles.sub} numberOfLines={1}>
+          {sub}
+        </Text>
       </View>
-
-      {/* Right: status + order number */}
       <View style={styles.right}>
-        <StatusBadge status={order.status} />
-        <Text style={styles.orderNumber}>#{order.orderNumber}</Text>
+        <Text style={styles.amount} numberOfLines={1}>
+          {money(Number(order.total ?? 0), order.currency)}
+        </Text>
+        <StatusDot label={status.label} color={status.color} />
       </View>
     </Pressable>
   );
@@ -117,72 +83,21 @@ export function OrderRow({ order, onPress, showDivider }: Props) {
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    justifyContent: "space-between",
     gap: 12,
+    paddingVertical: 12,
   },
-  rowDivider: {
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderFaint,
-  },
-  pressed: { backgroundColor: Colors.muted },
-  image: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: Colors.muted,
-    flexShrink: 0,
-  },
-  imagePlaceholder: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: Colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  info: { flex: 1, gap: 3 },
-  itemName: {
-    fontSize: 14,
-    fontWeight: "500",
+  divider: { borderBottomWidth: 1, borderBottomColor: Colors.borderLight },
+  pressed: { opacity: 0.6 },
+  left: { flex: 1, minWidth: 0, gap: 3 },
+  title: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  titleMuted: { color: Colors.foregroundMuted },
+  sub: { fontSize: 13, color: Colors.foregroundMuted },
+  right: { alignItems: "flex-end", gap: 3, flexShrink: 0, maxWidth: "45%" },
+  amount: {
+    fontSize: 15,
+    fontWeight: "600",
     color: Colors.foreground,
-  },
-  meta: {
-    fontSize: 12,
-    color: Colors.foregroundMuted,
-  },
-  appointmentRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 2,
-  },
-  appointmentText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.primary,
-  },
-  right: {
-    alignItems: "flex-end",
-    gap: 4,
-    flexShrink: 0,
-  },
-  orderNumber: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: Colors.subtle,
-  },
-  badge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
   },
 });

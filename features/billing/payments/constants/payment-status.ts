@@ -14,9 +14,9 @@ export const PAYMENT_STATUS_CONFIG: Record<
 };
 
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  bank_transfer: "Bank Transfer",
+  bank_transfer: "Bank transfer",
   cash: "Cash",
   card_manual: "Card",
-  gateway: "Gateway",
+  gateway: "Online",
   other: "Other",
 };

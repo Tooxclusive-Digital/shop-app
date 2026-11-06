@@ -118,12 +118,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  categoryLabel: {
-    fontSize: 10,
-    fontWeight: "600",
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  categoryLabel: { fontSize: 10, fontWeight: "600" },
   title: {
     fontSize: 14,
     fontWeight: "600",

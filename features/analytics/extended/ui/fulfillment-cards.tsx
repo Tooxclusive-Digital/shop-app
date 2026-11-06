@@ -1,5 +1,5 @@
 import type { FulfillmentStats } from "../types/extended-analytics.type";
-import { SummaryHero } from "@/shared/ui/summary-hero";
+import { SummaryStats } from "@/shared/ui/summary-stats";
 
 /** Hours as "5.0h" under a day, "1.4d" from a day up. */
 function fmtDuration(hours: number) {
@@ -21,7 +21,7 @@ export function FulfillmentCards({
   const loading = isLoading || !data;
 
   return (
-    <SummaryHero
+    <SummaryStats
       loading={loading}
       lead={{
         label: "Average time to fulfil",

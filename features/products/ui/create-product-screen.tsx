@@ -91,7 +91,7 @@ function CreateProductScreenInner() {
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="New Product"
+          title="New product"
           right={
             <Pressable
               style={({ pressed }) => [
@@ -227,8 +227,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
     marginBottom: 8,
     marginTop: 20,
   },

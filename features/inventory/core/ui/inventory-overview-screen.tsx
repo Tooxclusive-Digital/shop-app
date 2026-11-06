@@ -324,7 +324,7 @@ export function InventoryOverviewScreen() {
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader
-            title="Stock Overview"
+            title="Stock overview"
             search={{
               value: search,
               onChange: setSearch,
@@ -343,7 +343,7 @@ export function InventoryOverviewScreen() {
       <SafeAreaView style={styles.safe} edges={["top"]}>
         <HeaderWash />
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader title="Stock Overview" />
+          <WashHeader title="Stock overview" />
           <EmptyState
             icon="archive"
             title="No active locations"
@@ -360,7 +360,7 @@ export function InventoryOverviewScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title="Stock Overview"
+          title="Stock overview"
           right={
             canAdjust && mine.length > 0 ? (
               <>
@@ -544,12 +544,7 @@ const styles = StyleSheet.create({
   lowStockBadgeText: { fontSize: 9, fontWeight: "600", color: Colors.warning },
   stockCols: { flexDirection: "row", gap: 12 },
   stockCol: { alignItems: "center", minWidth: 44 },
-  stockColLabel: {
-    fontSize: 9,
-    color: Colors.placeholder,
-    fontWeight: "600",
-    textTransform: "uppercase",
-  },
+  stockColLabel: { fontSize: 9, color: Colors.placeholder, fontWeight: "600" },
   stockColValue: {
     fontSize: 16,
     fontWeight: "600",

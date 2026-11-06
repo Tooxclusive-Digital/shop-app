@@ -1,32 +1,28 @@
 import {
   View,
-  Text,
-  Pressable,
   StyleSheet,
   RefreshControl,
   FlatList,
   ActivityIndicator,
 } from "react-native";
 import { useState, useMemo, useCallback } from "react";
-import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { useInfiniteOrders } from "../hooks/use-orders";
 import { useOrderCountsForTabs } from "../hooks/use-order-counts";
-import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { FilterTabs } from "@/shared/ui/filter-tabs";
+import { ListScreenHeader } from "@/shared/ui/list-screen-header";
+import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { OrderRow } from "./order-row";
-import { ManageSalesSheet } from "./manage-sales-sheet";
 import type { OrderTab } from "../constants/order-tabs";
 import { ORDER_TAB_TO_STATUS } from "../constants/order-tabs";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "@/shared/constants/colors";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
-import { HeaderWash } from "@/shared/ui/header-wash";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { RowCardGroup } from "@/shared/ui/row-card";
-import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import type { Order } from "../types/order.type";
 import { SkeletonList, SkeletonOrderRow } from "@/shared/ui/skeleton";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
@@ -47,42 +43,12 @@ const TABS: { label: string; value: OrderTab }[] = [
 
 type Section = { title: string; data: Order[] };
 
-function getSectionTitle(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  );
-  const startOfYesterday = new Date(startOfToday);
-  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
-
-  const startOfThisWeek = new Date(startOfToday);
-  startOfThisWeek.setDate(startOfThisWeek.getDate() - startOfThisWeek.getDay());
-
-  const startOfLastWeek = new Date(startOfThisWeek);
-  startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
-
-  const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  if (date >= startOfToday) return "Today";
-  if (date >= startOfYesterday) return "Yesterday";
-  if (date >= startOfThisWeek) return "This Week";
-  if (date >= startOfLastWeek) return "Last Week";
-  if (date >= startOfThisMonth) return "This Month";
-
-  // Older — show month + year
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
-
 function groupOrdersIntoSections(orders: Order[]): Section[] {
   const map = new Map<string, Order[]>();
 
   for (const order of orders) {
     if (!order.createdAt) continue;
-    const title = getSectionTitle(order.createdAt);
+    const title = dayGroupTitle(order.createdAt);
     if (!map.has(title)) map.set(title, []);
     map.get(title)!.push(order);
   }
@@ -102,10 +68,19 @@ export function OrdersScreen() {
   const { permissions } = useAuthPermissions();
   const { canCreateManual } = useOrderPermissions(permissions);
 
-  const [tab, setTab] = useState<OrderTab>("all");
+  // Home's "Needs you" rows open a filter: /orders?tab=on_hold. The tab
+  // stays mounted, so a new param switches the filter during render.
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const paramTab = TABS.find((t) => t.value === tabParam)?.value;
+  const [tab, setTab] = useState<OrderTab>(paramTab ?? "all");
+  const [seenParam, setSeenParam] = useState(tabParam);
+  if (tabParam !== seenParam) {
+    setSeenParam(tabParam);
+    if (paramTab) setTab(paramTab);
+  }
+  const { money } = useFormatMoney();
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
-  const [manageOpen, setManageOpen] = useState(false);
 
   const counts = useOrderCountsForTabs(activeStoreId);
   const debouncedSearch = useDebounceValue(search, 400);
@@ -174,59 +149,56 @@ export function OrdersScreen() {
     setRefreshing(false);
   }, [refetch]);
 
+  // Each day's heading carries what that day's orders add up to (only
+  // when they share a currency; a mixed day shows the count instead).
   const renderSection = useCallback(
-    ({ item: section }: { item: Section }) => (
-      <RowCardGroup>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{section.title}</Text>
-          <Text style={styles.sectionCount}>
-            {section.data.length} order{section.data.length !== 1 ? "s" : ""}
-          </Text>
+    ({ item: section }: { item: Section }) => {
+      const currencies = new Set(section.data.map((o) => o.currency));
+      const total =
+        currencies.size === 1
+          ? money(
+              section.data.reduce((sum, o) => sum + Number(o.total ?? 0), 0),
+              section.data[0].currency,
+            )
+          : `${section.data.length} orders`;
+      return (
+        <View>
+          <DayHeading title={section.title} total={total} />
+          {section.data.map((order, index) => (
+            <OrderRow
+              key={order.id}
+              order={order}
+              onPress={() =>
+                router.push(`/(screens)/orders/${order.id}` as any)
+              }
+              last={index === section.data.length - 1}
+            />
+          ))}
         </View>
-        {section.data.map((order, index) => (
-          <OrderRow
-            key={order.id}
-            order={order}
-            onPress={() => router.push(`/(screens)/orders/${order.id}` as any)}
-            showDivider={index > 0}
-          />
-        ))}
-      </RowCardGroup>
-    ),
-    [],
+      );
+    },
+    [money],
   );
 
   const contentWidth = useContentWidth();
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <HeaderWash />
       <View style={[styles.container, contentWidth]}>
         <ListScreenHeader
           title="Orders"
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Search orders..."
-          onAdd={canCreateManual ? () => router.push("/(screens)/orders/new" as any) : undefined}
-          actions={
-            <Pressable
-              style={styles.manageBtn}
-              onPress={() => setManageOpen(true)}
-              hitSlop={8}
-            >
-              <Feather name="settings" size={20} color={Colors.foreground} />
-            </Pressable>
+          searchPlaceholder="Search orders"
+          onAdd={
+            canCreateManual
+              ? () => router.push("/(screens)/orders/new" as any)
+              : undefined
           }
+          addLabel="New order"
         />
 
-        <View style={styles.tabsWrapper}>
-          <SegmentedTabs
-            tabs={chips}
-            value={tab}
-            onChange={setTab}
-            scrollable
-          />
-        </View>
+        <FilterTabs tabs={chips} value={tab} onChange={setTab} />
 
         {isLoading ? (
           <SkeletonList count={8} RowComponent={SkeletonOrderRow} />
@@ -258,7 +230,6 @@ export function OrdersScreen() {
             data={sections}
             keyExtractor={(section) => section.title}
             renderItem={renderSection}
-            ItemSeparatorComponent={() => <View style={styles.sectionGap} />}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -286,7 +257,6 @@ export function OrdersScreen() {
           />
         )}
 
-        <ManageSalesSheet open={manageOpen} onClose={() => setManageOpen(false)} />
       </View>
     </SafeAreaView>
   );
@@ -295,45 +265,5 @@ export function OrdersScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  manageBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tabsWrapper: { paddingTop: 10, paddingBottom: 12, paddingHorizontal: 16 },
-  listContent: { paddingTop: 4 },
-  sectionGap: { height: 14 },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    backgroundColor: Colors.card,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-  },
-  sectionCount: {
-    fontSize: 11,
-    color: Colors.subtle,
-  },
-  loadingBox: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  loadingMore: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    paddingVertical: 16,
-  },
-  loadingMoreText: { fontSize: 13, color: Colors.placeholder },
-  endRow: { paddingVertical: 20, alignItems: "center" },
-  endText: { fontSize: 12, color: Colors.placeholder },
+  listContent: { paddingHorizontal: 16 },
 });

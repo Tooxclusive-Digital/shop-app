@@ -1,5 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
+import { SectionHeading } from "@/shared/ui/section-heading";
 import type { OrderAddress, OrderWithItems } from "../types/order.type";
 import { orderAddresses } from "../lib/order-addresses";
 
@@ -49,7 +50,7 @@ export function OrderAddressCard({ order }: { order: OrderWithItems }) {
 
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Address</Text>
+      <SectionHeading title="Address" />
       {fromCustomer && (
         <Text style={styles.note}>The customer&apos;s saved address</Text>
       )}
@@ -62,22 +63,13 @@ export function OrderAddressCard({ order }: { order: OrderWithItems }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 12,
-    gap: 10,
-  },
-  title: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
-  note: { fontSize: 12, color: Colors.placeholder, marginTop: -4 },
+  card: { gap: 10 },
+  note: { fontSize: 13, color: Colors.foregroundMuted, marginTop: -6 },
   block: { gap: 2 },
   blockTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#8888a0",
-    marginBottom: 4,
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    marginBottom: 2,
   },
-  addressText: { fontSize: 13, color: "#4b4b6b" },
+  addressText: { fontSize: 15, color: Colors.foreground },
 });

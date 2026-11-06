@@ -69,12 +69,12 @@ export const ORDER_STATUS_CONFIG: Record<
     color: Colors.error,
   },
   pending_payment: {
-    label: "Awaiting Payment",
+    label: "Awaiting payment",
     bg: "transparent",
     color: Colors.pendingText,
   },
   pending_whatsapp: {
-    label: "Awaiting Confirmation",
+    label: "Awaiting confirmation",
     bg: "transparent",
     color: Colors.pendingText,
   },

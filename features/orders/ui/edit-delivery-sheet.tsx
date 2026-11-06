@@ -292,12 +292,7 @@ const styles = StyleSheet.create({
   choiceTitle: { fontSize: 14, fontWeight: "600", color: "#1a1a2e" },
   choiceDescription: { fontSize: 12, color: "#8888a0" },
   hint: { fontSize: 12, color: "#8888a0" },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#8888a0",
-    textTransform: "uppercase",
-  },
+  label: { fontSize: 12, fontWeight: "600", color: "#8888a0" },
   input: {
     borderWidth: 1,
     borderColor: "#e2e2ef",

@@ -28,6 +28,11 @@ export type ProductImage = {
   url: string;
   altText?: string | null;
   position?: number;
+  fileName?: string | null;
+  /** "video/mp4" or "video/webm" for the product's one video (#101). */
+  mimeType?: string | null;
+  /** Bytes, when known. */
+  size?: number | null;
 };
 
 export type Product = {

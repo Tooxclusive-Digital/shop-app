@@ -213,13 +213,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "600", color: Colors.foreground },
   subtitle: { fontSize: 12, color: Colors.foregroundMuted, marginTop: 2 },
   body: { padding: 20, gap: 12 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   dayRow: { gap: 8, paddingVertical: 2 },
   dayChip: {
     width: 52,

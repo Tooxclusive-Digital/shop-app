@@ -69,7 +69,6 @@ export function StoreEmailRecipients({
 
   return (
     <View style={styles.card}>
-      <Text style={styles.cardTitle}>Store emails</Text>
       <Text style={styles.hint}>
         Paid orders, payment proofs, quote and booking requests, and contact
         form messages go to{" "}
@@ -180,34 +179,21 @@ export function StoreEmailRecipients({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 12,
-  },
-  cardTitle: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  hint: { fontSize: 13, color: Colors.foregroundMuted, lineHeight: 18 },
+  card: { gap: 12 },
+  hint: { fontSize: 14, color: Colors.foregroundMuted, lineHeight: 20 },
   strong: { fontWeight: "600", color: Colors.foreground },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    minHeight: 50,
     paddingVertical: 8,
-    borderTopWidth: 1,
-    borderTopColor: Colors.borderFaint,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
   },
   rowText: { flex: 1, minWidth: 0 },
-  name: { fontSize: 14, color: Colors.foreground },
-  email: { fontSize: 12, color: Colors.foregroundMuted },
+  name: { fontSize: 15, color: Colors.foreground },
+  email: { fontSize: 13, color: Colors.foregroundMuted },
   select: {
     flexDirection: "row",
     alignItems: "center",

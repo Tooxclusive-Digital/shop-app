@@ -504,8 +504,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "600",
     color: Colors.foregroundMuted,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
     marginBottom: 4,
   },
   noteText: {

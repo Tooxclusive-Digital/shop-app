@@ -5,10 +5,13 @@ import {
   TextInput,
   Pressable,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { router } from "expo-router";
+import { useQueryClient } from "@tanstack/react-query";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { Feather } from "@expo/vector-icons";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import {
@@ -34,6 +37,13 @@ import {
   useUploadProductImages,
 } from "../hooks/use-product-images";
 import { ProductImages } from "./product-images";
+import { ProductVideoField } from "./product-video-field";
+import { useProductVideo } from "../hooks/use-product-video";
+import {
+  formatVideoMeta,
+  isVideoMime,
+  maxProductPhotos,
+} from "../config/media-limits";
 import { MediaPickerSheet } from "@/features/media/ui/media-picker-sheet";
 import { SkeletonDetailCard } from "@/shared/ui/skeleton";
 import { Toggle } from "@/shared/ui/toggle";
@@ -92,13 +102,7 @@ function Field({
 
 const fieldStyles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   input: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -204,13 +208,7 @@ function RichField({
 
 const richStyles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: Colors.placeholder,
-    textTransform: "uppercase",
-    letterSpacing: 0.3,
-  },
+  label: { fontSize: 12, fontWeight: "600", color: Colors.placeholder },
   editorWrapper: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -249,15 +247,53 @@ export function EditProductScreen({ productId }: Props) {
     useGenerateProductContent();
 
   const isSimple = product?.productType === "simple";
-  // Matches backend's per-productType cap exactly (products.service.ts:
-  // maxImages = productType === 'variable' ? 25 : 9) — variants no longer
-  // upload their own image, they pick from this shared gallery, so a
-  // variable product needs the full 25-image allowance, not the old
-  // 3-image cap left over from the per-variant-upload model.
-  const maxImages = isSimple ? 9 : 25;
-  // New picks are limited by what's left after the saved images.
-  const savedImageCount = product?.images?.length ?? 0;
+  // The backend's photo cap: 40 with options, 9 without (#190). Variants
+  // pick their photos from this gallery rather than uploading their own.
+  const maxImages = maxProductPhotos(product?.productType);
+  // The gallery's one video (admin #101) shows on its own and doesn't
+  // count as a photo.
+  const savedPhotos = (product?.images ?? []).filter(
+    (img) => !isVideoMime(img.mimeType),
+  );
+  const savedVideo = (product?.images ?? []).find((img) =>
+    isVideoMime(img.mimeType),
+  );
+  // New picks are limited by what's left after the saved photos.
+  const savedImageCount = savedPhotos.length;
   const maxNewImages = Math.max(0, maxImages - savedImageCount);
+  const video = useProductVideo();
+  const axios = useAxiosAuth();
+  const queryClient = useQueryClient();
+  const [removingVideo, setRemovingVideo] = useState(false);
+
+  // Removing the saved video is immediate, as on admin, and leaves the
+  // default photo alone.
+  const removeSavedVideo = (imageId: string) =>
+    Alert.alert("Remove the video?", "It comes off the product straight away.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: async () => {
+          setRemovingVideo(true);
+          try {
+            await axios.delete(`/api/product-images/${imageId}`);
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ["product", productId] }),
+              queryClient.invalidateQueries({
+                queryKey: ["product-gallery", productId],
+              }),
+            ]);
+          } catch (e: any) {
+            video.setError(
+              getApiErrorMessage(e) ?? "Could not remove the video.",
+            );
+          } finally {
+            setRemovingVideo(false);
+          }
+        },
+      },
+    ]);
 
   const {
     images: localImages,
@@ -438,10 +474,10 @@ export function EditProductScreen({ productId }: Props) {
 
     try {
       let imagesDto: any[] | undefined;
-      if (localImages.length > 0) {
+      if (localImages.length > 0 || video.pending) {
         // The backend replaces the whole image set — saved images must be
         // re-submitted (by url) ahead of the new ones or they'd be deleted.
-        const saved = (product?.images ?? []).map((img: any, idx: number) => ({
+        const saved = savedPhotos.map((img: any, idx: number) => ({
           url: img.url,
           fileName: img.fileName ?? undefined,
           mimeType: img.mimeType ?? "image/jpeg",
@@ -453,6 +489,22 @@ export function EditProductScreen({ productId }: Props) {
           ...saved,
           ...fresh.map((f) => ({ ...f, position: saved.length + f.position })),
         ];
+
+        // The video goes last: a new pick replaces the saved one, which
+        // is otherwise re-submitted so the save doesn't drop it.
+        const videoDto = video.pending
+          ? await video.upload(productId, name.trim())
+          : savedVideo
+            ? {
+                url: savedVideo.url,
+                fileName: savedVideo.fileName ?? undefined,
+                mimeType: savedVideo.mimeType!,
+                altText: savedVideo.altText ?? name.trim(),
+              }
+            : null;
+        if (videoDto) {
+          imagesDto.push({ ...videoDto, position: imagesDto.length });
+        }
       }
 
       const md: Record<string, string> = {};
@@ -495,6 +547,7 @@ export function EditProductScreen({ productId }: Props) {
 
       await updateMutation.mutateAsync(payload);
       clear();
+      video.clear();
       router.back();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not save — please try again.");
@@ -509,7 +562,7 @@ export function EditProductScreen({ productId }: Props) {
         <HeaderWash />
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader title="Edit Product" />
+          <WashHeader title="Edit product" />
 
           <KeyboardAwareScrollView contentContainerStyle={styles.content}>
             <SkeletonDetailCard rows={4} />
@@ -532,7 +585,7 @@ export function EditProductScreen({ productId }: Props) {
             full-bleed. */}
         <View style={[styles.contentColumn, contentWidth]}>
           <WashHeader
-            title="Edit Product"
+            title="Edit product"
             right={
               <Pressable
                 style={({ pressed }) => [
@@ -672,12 +725,37 @@ export function EditProductScreen({ productId }: Props) {
               <View style={styles.card}>
                 <ProductImages
                   images={localImages}
-                  savedImages={product?.images ?? []}
+                  savedImages={savedPhotos}
                   maxImages={maxImages}
                   defaultIndex={defaultIndex}
                   onPick={() => setImagePickerOpen(true)}
                   onRemove={remove}
                   onSetDefault={setDefaultIndex}
+                />
+                <ProductVideoField
+                  hasVideo={!!video.pending || !!savedVideo}
+                  savedUrl={savedVideo?.url ?? null}
+                  name={video.pending?.fileName ?? savedVideo?.fileName}
+                  meta={
+                    video.pending
+                      ? formatVideoMeta(
+                          video.pending.seconds,
+                          video.pending.bytes,
+                        )
+                      : formatVideoMeta(null, savedVideo?.size)
+                  }
+                  isNew={!!video.pending}
+                  progress={video.progress}
+                  heavy={video.heavy}
+                  error={video.error}
+                  removing={removingVideo}
+                  disabled={saving && video.progress == null}
+                  onPick={video.pick}
+                  onRemove={() =>
+                    video.pending
+                      ? video.clear()
+                      : savedVideo?.id && removeSavedVideo(savedVideo.id)
+                  }
                 />
               </View>
 
@@ -794,7 +872,7 @@ export function EditProductScreen({ productId }: Props) {
                     <View style={styles.row}>
                       <View style={styles.rowField}>
                         <Field
-                          label="Weight"
+                          label="Weight (kg)"
                           value={weight}
                           onChangeText={setWeight}
                           placeholder="0"
@@ -934,6 +1012,28 @@ export function EditProductScreen({ productId }: Props) {
                 </Pressable>
               )}
 
+              {/* Specifications link (admin #129) */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.variantsBtn,
+                  pressed && { opacity: 0.8 },
+                ]}
+                onPress={() =>
+                  router.push(`/(screens)/products/${productId}/specs` as any)
+                }
+              >
+                <View style={styles.variantsBtnLeft}>
+                  <Feather name="list" size={20} color={Colors.primary} />
+                  <View>
+                    <Text style={styles.variantsBtnTitle}>Specifications</Text>
+                    <Text style={styles.variantsBtnSub}>
+                      Sizes, materials and care, and a dimensions diagram
+                    </Text>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={16} color={Colors.subtle} />
+              </Pressable>
+
               {error && (
                 <View style={styles.errorBox}>
                   <Text style={styles.errorText}>{error}</Text>
@@ -1013,14 +1113,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.primary,
   },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 16,
-  },
+  card: { gap: 16 },
   cardTitle: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
   statusRow: { flexDirection: "row", gap: 8 },
   statusBtn: {

@@ -57,6 +57,8 @@ export type Order = {
   firstItemImageUrl?: string | null;
   /** Set only when the first item is a booking/service line. */
   firstItemAppointmentAt?: string | null;
+  /** The customer's display name; list rows only (enrichOrderRows). */
+  customerName?: string | null;
 };
 
 export type ListOrdersParams = {
@@ -74,6 +76,8 @@ export type OrderItem = {
   productId?: string | null;
   variantId?: string | null;
   sku?: string | null;
+  /** Set on a booking (service) line; such lines take no stock. */
+  serviceId?: string | null;
   name: string;
   quantity: number;
   unitPrice: any;

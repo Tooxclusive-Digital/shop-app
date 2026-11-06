@@ -334,14 +334,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fef3c7",
   },
   featuredText: { fontSize: 12, fontWeight: "600", color: "#b45309" },
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 16,
-    gap: 8,
-  },
+  card: { gap: 8 },
   cardTitle: {
     fontSize: 14,
     fontWeight: "600",

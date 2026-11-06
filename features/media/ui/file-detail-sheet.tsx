@@ -245,13 +245,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.placeholder,
   },
-  metaCard: {
-    backgroundColor: Colors.background,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    overflow: "hidden",
-  },
+  metaCard: { overflow: "hidden" },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
