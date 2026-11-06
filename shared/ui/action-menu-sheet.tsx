@@ -3,7 +3,7 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 
-export type OrderMenuItem = {
+export type ActionMenuItem = {
   label: string;
   icon: keyof typeof Feather.glyphMap;
   onPress: () => void;
@@ -15,27 +15,26 @@ export type OrderMenuItem = {
 type Props = {
   open: boolean;
   onClose: () => void;
-  orderNumber: string;
-  items: OrderMenuItem[];
+  /** The record it's for ("#ORD-000010", the product's name). */
+  title: string;
+  items: ActionMenuItem[];
 };
 
 /**
- * The order's ⋯ menu: everything that isn't the page's main action, with
- * the destructive ones (cancel, refund, delete) last and in red.
+ * A record page's ⋯ menu (redesign, 2026-11-06): everything that isn't
+ * the page's main action, with plain icons, and the destructive ones
+ * (cancel, refund, delete) last and in red.
  */
-export function OrderActionsMenuSheet({
-  open,
-  onClose,
-  orderNumber,
-  items,
-}: Props) {
+export function ActionMenuSheet({ open, onClose, title, items }: Props) {
   const ordered = [
     ...items.filter((i) => !i.destructive),
     ...items.filter((i) => i.destructive),
   ];
   return (
     <SheetModal visible={open} onClose={onClose}>
-      <Text style={styles.title}>{`#${orderNumber}`}</Text>
+      <Text style={styles.title} numberOfLines={1}>
+        {title}
+      </Text>
       <View style={styles.list}>
         {ordered.map((item, i) => {
           const color = item.disabled

@@ -66,9 +66,9 @@ import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 import {
-  OrderActionsMenuSheet,
-  type OrderMenuItem,
-} from "./order-actions-menu-sheet";
+  ActionMenuSheet,
+  type ActionMenuItem,
+} from "@/shared/ui/action-menu-sheet";
 import {
   SkeletonBox,
   SkeletonDetailCard,
@@ -481,7 +481,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     (order.sourceType === "manual" || order.sourceType === "quote") &&
     canEditManual &&
     !totalsLocked;
-  const moreMenuItems: OrderMenuItem[] = [];
+  const moreMenuItems: ActionMenuItem[] = [];
   if (order) {
     if (canAddItems) {
       moreMenuItems.push({
@@ -523,7 +523,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     .sort((a, b) => a.rank! - b.rank!);
   const primaryAction = ranked[0];
   const secondaryAction = ranked[1];
-  const menuItems: OrderMenuItem[] = [
+  const menuItems: ActionMenuItem[] = [
     ...statusActions
       .filter((a) => a !== primaryAction && a !== secondaryAction)
       .map(({ label, icon, onPress, destructive, disabled }) => ({
@@ -721,10 +721,10 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
           {order && (
             <>
-              <OrderActionsMenuSheet
+              <ActionMenuSheet
                 open={moreMenuOpen}
                 onClose={() => setMoreMenuOpen(false)}
-                orderNumber={order.orderNumber}
+                title={`#${order.orderNumber}`}
                 items={menuItems}
               />
               <AddOrderItemSheet
