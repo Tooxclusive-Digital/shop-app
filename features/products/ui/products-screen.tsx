@@ -61,7 +61,7 @@ const PRODUCT_SORT_OPTIONS: { label: string; value: ProductSort }[] = [
 ];
 
 export function ProductsScreen() {
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, currentLocation } = useStoreScope();
   const tabBarHeight = useTabBarHeight();
   const [search, setSearch] = useState("");
   // Defaults to "active"/Published — the list a merchant checks day to
@@ -108,6 +108,9 @@ export function ProductsScreen() {
     ? collectionFilter
     : undefined;
 
+  // Stock is counted where the person is working, so switching location
+  // in the header changes what's in and out of stock here.
+  const locationId = currentLocation?.id ?? null;
   const productParams = useMemo(
     () => ({
       storeId: activeStoreId ?? undefined,
@@ -115,8 +118,16 @@ export function ProductsScreen() {
       status: statusFilter,
       sort: productSort as ProductSortParam,
       categoryId: collectionId,
+      locationId,
     }),
-    [activeStoreId, debouncedSearch, statusFilter, productSort, collectionId],
+    [
+      activeStoreId,
+      debouncedSearch,
+      statusFilter,
+      productSort,
+      collectionId,
+      locationId,
+    ],
   );
 
   const {

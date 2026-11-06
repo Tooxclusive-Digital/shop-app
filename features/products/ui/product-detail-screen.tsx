@@ -37,6 +37,7 @@ import {
   ActionMenuSheet,
   type ActionMenuItem,
 } from "@/shared/ui/action-menu-sheet";
+import { useGetInventoryOverview } from "@/features/inventory/core/hooks/use-inventory";
 
 const STATUS_COLOR: Record<string, string> = {
   active: Colors.success,
@@ -59,7 +60,21 @@ export function ProductDetailScreen({ productId }: Props) {
   const deleteMutation = useDeleteProduct();
   const { permissions } = useAuthPermissions();
   const { canUpdate, canDelete } = useProductPermissions(permissions);
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, currentLocation } = useStoreScope();
+  // Stock where the person is working, from the stock overview (the
+  // product's own stock figure takes whichever location's row comes
+  // first). Found by name, then narrowed to this product's variants.
+  const { data: stockRows = [], isLoading: stockLoading } =
+    useGetInventoryOverview(
+      product && activeStoreId
+        ? {
+            storeId: activeStoreId,
+            locationId: currentLocation?.id,
+            search: product.name,
+            limit: 100,
+          }
+        : null,
+    );
   const channelsMutation = useUpdateProductChannels(productId);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
@@ -162,14 +177,23 @@ export function ProductDetailScreen({ productId }: Props) {
   }
 
   const price = product.salePrice ?? product.regularPrice;
-  const stats = isSimple
-    ? [
-        ...(price != null ? [{ label: "Price", value: money(price) }] : []),
-        ...(product.stockQuantity != null
-          ? [{ label: "In stock", value: String(product.stockQuantity) }]
-          : []),
-      ]
-    : [];
+  const mine = stockRows.filter((r) => r.productId === product.id);
+  const stockHere = mine.reduce((sum, r) => sum + Number(r.inStock ?? 0), 0);
+  const stats = [
+    ...(isSimple && price != null
+      ? [{ label: "Price", value: money(price) }]
+      : []),
+    ...(!stockLoading && mine.length > 0
+      ? [
+          {
+            label: currentLocation
+              ? `In stock at ${currentLocation.name}`
+              : "In stock",
+            value: String(stockHere),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>

@@ -28,6 +28,9 @@ export type GetProductsParams = {
   sort?: ProductSortParam;
   /** A collection; the backend includes its sub-collections (admin #130). */
   categoryId?: string;
+  /** Count stock at this location (the person's working location),
+   * not the online-fulfilment ones (backend #211). */
+  locationId?: string | null;
   limit?: number;
   offset?: number;
 };
@@ -84,6 +87,7 @@ export function useInfiniteProducts(
           status: params.status || undefined,
           categoryId: params.categoryId || undefined,
           sort: params.sort || undefined,
+          locationId: params.locationId || undefined,
           limit: PRODUCTS_PAGE_SIZE,
           offset: pageParam,
         },
