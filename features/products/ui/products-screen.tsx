@@ -20,7 +20,7 @@ import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { FilterSheet, type FilterGroup } from "@/shared/ui/filter-sheet";
 import { useGetCollections } from "@/features/collections/hooks/use-collections";
-import type { Collection } from "@/features/collections/types/collection.type";
+import { collectionsInTreeOrder } from "@/features/collections/lib/collection-tree";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
@@ -36,32 +36,6 @@ import { EmptyState } from "@/shared/ui/empty-state";
 
 type StatusFilter = "all" | "active" | "draft" | "archived";
 
-/** Each collection followed by its sub-collections, alphabetical at each
- * level and with their depth, so the list reads like the tree. */
-function collectionsInTreeOrder(all: Collection[]) {
-  const byParent = new Map<string | null, Collection[]>();
-  const ids = new Set(all.map((c) => c.id));
-  for (const c of all) {
-    // A parent that isn't in the list puts the child at the top level.
-    const key = c.parentId && ids.has(c.parentId) ? c.parentId : null;
-    byParent.set(key, [...(byParent.get(key) ?? []), c]);
-  }
-  const out: { collection: Collection; depth: number }[] = [];
-  const seen = new Set<string>();
-  const walk = (parentId: string | null, depth: number) => {
-    const kids = [...(byParent.get(parentId) ?? [])].sort((a, b) =>
-      a.name.localeCompare(b.name),
-    );
-    for (const c of kids) {
-      if (seen.has(c.id)) continue;
-      seen.add(c.id);
-      out.push({ collection: c, depth });
-      walk(c.id, depth + 1);
-    }
-  };
-  walk(null, 0);
-  return out;
-}
 type ProductSort =
   | "newest"
   | "oldest"
