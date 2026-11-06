@@ -37,9 +37,13 @@ function ContactButton({
 export function OrderCustomerCard({
   customer,
   canOpenCustomer,
+  guest,
 }: {
   customer: OrderCustomer;
   canOpenCustomer: boolean;
+  /** Someone who checked out without an account: their details come
+   * from the order's address, and there's no customer to open. */
+  guest?: boolean;
 }) {
   const name = customerName(customer) ?? customer.email ?? "Customer";
   const initials =
@@ -49,7 +53,11 @@ export function OrderCustomerCard({
       .map((w) => w[0])
       .join("")
       .toUpperCase() || "?";
-  const contact = [customer.email !== name ? customer.email : null, customer.phone]
+  const contact = [
+    guest ? "Guest" : null,
+    customer.email !== name ? customer.email : null,
+    customer.phone,
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -57,11 +65,11 @@ export function OrderCustomerCard({
     <View style={styles.row}>
       <Pressable
         style={({ pressed }) => [styles.main, pressed && styles.pressed]}
-        disabled={!canOpenCustomer}
+        disabled={!canOpenCustomer || guest}
         onPress={() =>
           router.push(`/(screens)/customers/${customer.id}` as any)
         }
-        accessibilityRole={canOpenCustomer ? "button" : undefined}
+        accessibilityRole={canOpenCustomer && !guest ? "button" : undefined}
       >
         <View style={styles.avatar}>
           <Text style={styles.initials}>{initials}</Text>

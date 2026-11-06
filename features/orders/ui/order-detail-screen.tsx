@@ -47,6 +47,7 @@ import {
   OrderDetails,
 } from "./order-summary-card";
 import { describeDelivery } from "../lib/order-delivery";
+import type { OrderAddress, OrderCustomer } from "../types/order.type";
 import { OrderAddressCard } from "./order-address-card";
 import { OrderCustomerCard } from "./order-customer-card";
 import { useCustomerPermissions } from "@/features/customers/hooks/use-customer-permissions";
@@ -502,13 +503,6 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPress: () => setShippingOpen(true),
       });
     }
-    if (canUpdate) {
-      moreMenuItems.push({
-        label: order.customer ? "Change customer" : "Add customer",
-        icon: "user",
-        onPress: () => setEditCustomerOpen(true),
-      });
-    }
     if (isPendingPayment && canUpdate) {
       moreMenuItems.push({
         label: "Sync invoice",
@@ -547,6 +541,27 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
           : stockHeld
             ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
             : undefined;
+
+  // A guest checkout has no customer record; who it was is on the
+  // order's own address.
+  const guestAddress = (order?.shippingAddress ?? order?.billingAddress) as
+    | OrderAddress
+    | null
+    | undefined;
+  const guestName = [guestAddress?.firstName, guestAddress?.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const guestCustomer: OrderCustomer | null =
+    order && !order.customer && (guestName || guestAddress?.email)
+      ? {
+          id: "",
+          firstName: guestAddress?.firstName ?? null,
+          lastName: guestAddress?.lastName ?? null,
+          email: guestAddress?.email ?? null,
+          phone: guestAddress?.phone ?? null,
+        }
+      : null;
 
   const delivery = order ? describeDelivery(order) : null;
   const subtitle = order
@@ -643,14 +658,37 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 ) : null}
               </View>
 
-              {/* Who it's for: in-store and till sales often have no
-                  address, so the customer isn't in the address. */}
-              {order.customer ? (
-                <OrderCustomerCard
-                  customer={order.customer}
-                  canOpenCustomer={canReadCustomers}
+              {/* Who it's for, always shown: the linked customer; else a
+                  guest checkout's name and contact from the address;
+                  else "No customer" (till and walk-in sales), with Add
+                  on the heading. */}
+              <View style={styles.section}>
+                <SectionHeading
+                  title="Customer"
+                  action={
+                    canUpdate
+                      ? {
+                          label: order.customer ? "Change" : "Add",
+                          onPress: () => setEditCustomerOpen(true),
+                        }
+                      : undefined
+                  }
                 />
-              ) : null}
+                {order.customer ? (
+                  <OrderCustomerCard
+                    customer={order.customer}
+                    canOpenCustomer={canReadCustomers}
+                  />
+                ) : guestCustomer ? (
+                  <OrderCustomerCard
+                    customer={guestCustomer}
+                    canOpenCustomer={false}
+                    guest
+                  />
+                ) : (
+                  <Text style={styles.noCustomer}>No customer</Text>
+                )}
+              </View>
 
               {/* An open return waiting to be processed is the most
                   actionable thing here, as admin. */}
@@ -857,6 +895,7 @@ const styles = StyleSheet.create({
     color: Colors.foregroundMuted,
   },
   section: { gap: 4 },
+  noCustomer: { fontSize: 15, color: Colors.foregroundMuted, paddingVertical: 6 },
   totals: { marginTop: 4 },
   card: { gap: 10 },
   cardTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
