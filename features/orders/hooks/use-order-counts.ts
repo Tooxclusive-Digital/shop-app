@@ -7,10 +7,15 @@ type StatusCountsResponse = {
   byStatus: Record<string, number>;
 };
 
-export function useOrderCountsForTabs(storeId: string | null) {
+export function useOrderCountsForTabs(
+  storeId: string | null,
+  /** Off for people who can't read orders (Home asks for everyone). */
+  allowed = true,
+) {
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
-  const enabled = Boolean(session?.backendTokens?.accessToken) && !!storeId;
+  const enabled =
+    allowed && Boolean(session?.backendTokens?.accessToken) && !!storeId;
 
   const query = useQuery({
     queryKey: ["orders", "status-counts", storeId],
