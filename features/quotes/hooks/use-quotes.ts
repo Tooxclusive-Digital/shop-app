@@ -199,6 +199,8 @@ export function useConvertQuoteToOrder() {
         fulfillmentModel: string;
         skipDraft: boolean;
         customerId?: string | null;
+        shippingAddress?: unknown;
+        billingAddress?: unknown;
       };
     }) => {
       const res = await axios.post(
