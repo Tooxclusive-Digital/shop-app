@@ -1,9 +1,8 @@
-import {
-  View,
-  StyleSheet,
-} from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
+import { useResourcePermissions } from "@/features/booking/resources/hooks/use-resource-permissions";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import { PermissionScreenGate } from "@/shared/ui/permission-screen-gate";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -18,13 +17,36 @@ import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view"
 function AvailabilityContent({ resourceId }: { resourceId: string }) {
   const { data: resource } = useResource(resourceId);
   const contentWidth = useContentWidth();
+  const { permissions } = useAuthPermissions();
+  const { canUpdate } = useResourcePermissions(permissions);
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <HeaderWash />
       <View style={styles.container}>
         <View style={[styles.contentColumn, contentWidth]}>
-          <WashHeader title={resource?.name ?? "Availability"} />
+          {/* Their name, role and services are edited on their own
+              page; this one is their hours. */}
+          <WashHeader
+            title={resource?.name ?? "Availability"}
+            right={
+              canUpdate ? (
+                <Pressable
+                  style={styles.edit}
+                  onPress={() =>
+                    router.push(
+                      `/(screens)/bookings/staff/${resourceId}/edit` as any,
+                    )
+                  }
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit staff member"
+                >
+                  <Text style={styles.editText}>Edit</Text>
+                </Pressable>
+              ) : undefined
+            }
+          />
             <KeyboardAwareScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
               <WeeklyHoursEditor resourceId={resourceId} />
               <DateOverridesList resourceId={resourceId} />
@@ -55,4 +77,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
   scrollContent: { paddingBottom: 40 },
+  edit: { height: 44, justifyContent: "center", paddingHorizontal: 12 },
+  editText: { fontSize: 15, fontWeight: "600", color: Colors.primary },
 });

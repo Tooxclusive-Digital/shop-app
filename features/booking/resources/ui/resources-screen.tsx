@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { useResources } from "../hooks/use-resources";
 import { ResourceRow } from "./resource-row";
-import { ResourceFormSheet } from "./resource-form-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useResourcePermissions } from "../hooks/use-resource-permissions";
@@ -22,7 +21,8 @@ export function ResourcesScreen() {
   const { canCreate: canCreateResource } = useResourcePermissions(permissions);
   const contentWidth = useContentWidth();
   const [refreshing, setRefreshing] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
+  // New staff is its own page now (it was a sheet).
+  const openNew = () => router.push("/(screens)/bookings/staff/new" as any);
 
   const { data: resources = [], isLoading, refetch } = useResources();
 
@@ -55,7 +55,7 @@ export function ResourcesScreen() {
             title="Staff"
             right={
               canCreateResource ? (
-                <NewButton onPress={() => setCreateOpen(true)} />
+                <NewButton onPress={openNew} />
               ) : undefined
             }
           />
@@ -69,7 +69,7 @@ export function ResourcesScreen() {
               description="Add staff or resources that customers can book"
               primaryAction={
                 canCreateResource
-                  ? { label: "Add Staff", onPress: () => setCreateOpen(true) }
+                  ? { label: "New staff member", onPress: openNew }
                   : undefined
               }
             />
@@ -98,12 +98,6 @@ export function ResourcesScreen() {
             />
           )}
 
-          {/* Mounted only while open, so closing discards its state and
-              the next open starts clean — the sheet seeded its fields in
-              an effect otherwise. */}
-          {createOpen && (
-            <ResourceFormSheet open onClose={() => setCreateOpen(false)} />
-          )}
         </View>
       </View>
     </SafeAreaView>
