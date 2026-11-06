@@ -29,7 +29,6 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useGetOrderRefunds, useGetReturns } from "../hooks/use-returns";
 import { isOpenReturn } from "../constants/return-status";
 import { OrderReturnsCard } from "./order-returns-card";
-import { StartReturnSheet } from "./start-return-sheet";
 import { useMySubscription } from "@/features/subscriptions/hooks/use-my-subscription";
 import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.map";
 import { useManualOrders } from "../hooks/use-manual-orders";
@@ -147,7 +146,6 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [recordPaymentOpen, setRecordPaymentOpen] = useState(false);
   const [loyaltyOpen, setLoyaltyOpen] = useState(false);
-  const [startReturnOpen, setStartReturnOpen] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
     title: string;
     description: string;
@@ -391,7 +389,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         icon: "corner-up-left",
         rank: 4,
         disabled: hasOpenReturn,
-        onPress: () => setStartReturnOpen(true),
+        onPress: () =>
+          router.push(`/(screens)/orders/${order.id}/returns/new` as any),
       });
       statusActions.push({
         label: "Refund",
@@ -819,13 +818,6 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   storeId={order.storeId ?? null}
                 />
               )}
-              <StartReturnSheet
-                open={startReturnOpen}
-                onClose={() => setStartReturnOpen(false)}
-                orderId={order.id}
-                items={order.items ?? []}
-                currency={order.currency}
-              />
               <RecordPaymentSheet
                 open={recordPaymentOpen}
                 onClose={() => setRecordPaymentOpen(false)}
