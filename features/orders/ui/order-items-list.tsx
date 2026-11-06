@@ -198,7 +198,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     onPress={() => handleQty(item, item.quantity - 1)}
                     disabled={isBusy || item.quantity <= 1}
                   >
-                    <Feather name="minus" size={14} color={Colors.primary} />
+                    <Feather name="minus" size={16} color={Colors.foreground} />
                   </Pressable>
 
                   {isEditingThisQty ? (
@@ -233,26 +233,20 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     onPress={() => handleQty(item, item.quantity + 1)}
                     disabled={isBusy}
                   >
-                    <Feather name="plus" size={14} color={Colors.primary} />
+                    <Feather name="plus" size={16} color={Colors.foreground} />
                   </Pressable>
 
                   <Pressable
                     onPress={() => handleRemove(item)}
                     disabled={isBusy}
                     hitSlop={8}
+                    style={styles.remove}
+                    accessibilityLabel={`Remove ${item.name}`}
                   >
                     {isBusy ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={Colors.primary}
-                        style={{ marginLeft: 4 }}
-                      />
+                      <ActivityIndicator size="small" color={Colors.error} />
                     ) : (
-                      <Feather
-                        name="trash-2"
-                        size={16}
-                        color={Colors.error}
-                      />
+                      <Text style={styles.removeText}>Remove</Text>
                     )}
                   </Pressable>
                 </View>
@@ -330,20 +324,21 @@ const styles = StyleSheet.create({
   qtyRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 4,
+    gap: 6,
+    marginTop: 6,
   },
   qtyBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: Colors.muted,
     alignItems: "center",
     justifyContent: "center",
   },
   qtyBtnDisabled: { opacity: 0.4 },
+  remove: { marginLeft: "auto" },
+  removeText: { fontSize: 14, fontWeight: "500", color: Colors.error },
   qtyDisplay: {
     minWidth: 32,
     height: 30,
@@ -358,7 +353,7 @@ const styles = StyleSheet.create({
   },
   qtyInput: {
     width: 48,
-    height: 30,
+    height: 32,
     borderWidth: 1,
     borderColor: Colors.primary,
     borderRadius: 8,
@@ -366,7 +361,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
-    backgroundColor: Colors.primaryLight,
     paddingHorizontal: 4,
   },
 });
