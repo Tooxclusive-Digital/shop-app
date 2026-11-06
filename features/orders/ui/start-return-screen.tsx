@@ -6,11 +6,15 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { SheetModal } from "@/shared/ui/sheet-modal";
-import { Button } from "@/shared/ui/button";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { useGetOrder } from "../hooks/use-orders";import { Button } from "@/shared/ui/button";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useRequestReturn } from "../hooks/use-returns";
 import type { OrderItem } from "../types/order.type";
@@ -18,11 +22,11 @@ import type { OrderItem } from "../types/order.type";
 type ReturnableLine = OrderItem & { remaining: number };
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
   orderId: string;
   items: OrderItem[];
   currency?: string;
+  /** Called once the return is requested. */
+  onDone: () => void;
 };
 
 /**
@@ -31,13 +35,37 @@ type Props = {
  * restock, refund or exchange — is decided when the return is processed,
  * once the items are back in hand.
  */
-export function StartReturnSheet({
-  open,
-  onClose,
-  orderId,
-  items,
-  currency,
-}: Props) {
+/**
+ * Start a return on its own page (it was a tall sheet): loads the order
+ * and shows the form. Requesting the return goes back to the order.
+ */
+export function StartReturnScreen({ orderId }: { orderId: string }) {
+  const contentWidth = useContentWidth();
+  const { data: order, isLoading } = useGetOrder(orderId);
+  return (
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={[styles.column, contentWidth]}>
+        <WashHeader title="Start a return" />
+        {isLoading || !order ? (
+          isLoading ? (
+            <ActivityIndicator color={Colors.primary} style={styles.loading} />
+          ) : (
+            <Text style={styles.missing}>This order was removed.</Text>
+          )
+        ) : (
+          <StartReturnForm
+            orderId={order.id}
+            items={order.items ?? []}
+            currency={order.currency}
+            onDone={() => router.back()}
+          />
+        )}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export function StartReturnForm({ orderId, items, currency, onDone }: Props) {
   const { money } = useFormatMoney();
   const requestReturn = useRequestReturn();
 
@@ -72,7 +100,7 @@ export function StartReturnSheet({
 
   const close = () => {
     reset();
-    onClose();
+    onDone();
   };
 
   const toggle = (line: ReturnableLine) => {
@@ -144,31 +172,15 @@ export function StartReturnSheet({
   };
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={close}
-      keyboardAvoiding
-      padded={false}
-      sheetStyle={{ maxHeight: "88%" }}
-    >
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>Start a return</Text>
-          <Text style={styles.subtitle}>
-            Pick which items are coming back. You&apos;ll decide what happens to
-            each — restock, refund or exchange — once you&apos;ve inspected
-            them.
-          </Text>
-        </View>
-        <Pressable onPress={close} hitSlop={8}>
-          <Feather name="x" size={22} color={Colors.foregroundMuted} />
-        </Pressable>
-      </View>
-
+    <View style={styles.form}>
       <ScrollView
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
       >
+        <Text style={styles.intro}>
+          Pick which items are coming back. You&apos;ll decide what happens to
+          each (restock, refund or exchange) once you&apos;ve inspected them.
+        </Text>
         {returnable.length === 0 ? (
           <View style={styles.empty}>
             <Feather name="package" size={28} color={Colors.subtle} />
@@ -305,11 +317,22 @@ export function StartReturnSheet({
           Start return
         </Button>
       </View>
-    </SheetModal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  column: { flex: 1 },
+  form: { flex: 1 },
+  loading: { marginTop: 40 },
+  missing: {
+    marginTop: 16,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: Colors.foregroundMuted,
+  },
+  intro: { fontSize: 14, lineHeight: 20, color: Colors.foregroundMuted },
   header: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -393,6 +416,7 @@ const styles = StyleSheet.create({
   multiline: { height: 80, paddingTop: 12, textAlignVertical: "top" },
   footer: {
     padding: 16,
+    paddingBottom: 32,
     gap: 10,
     borderTopWidth: 1,
     borderTopColor: Colors.borderFaint,
