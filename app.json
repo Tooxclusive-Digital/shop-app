@@ -67,7 +67,8 @@
         }
       ],
       "expo-iap",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "./plugins/with-pod-deployment-target"
     ],
     "experiments": {
       "typedRoutes": true
