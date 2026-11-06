@@ -5,7 +5,6 @@ import {
   TextInput,
   Pressable,
   FlatList,
-  Image,
   StyleSheet,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
@@ -15,6 +14,7 @@ import { Button } from "@/shared/ui/button";
 import { useDebounceValue } from "@/shared/hooks/use-debounce";
 import { useGetProducts } from "@/features/products/hooks/use-products";
 import type { ProductListRow } from "@/features/products/types/product.type";
+import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
   open: boolean;
@@ -87,13 +87,7 @@ export function ProductPickerSheet({
           ]}
           onPress={() => handlePickRow(item)}
         >
-          <View style={styles.thumb}>
-            {item.imageUrl ? (
-              <Image source={{ uri: item.imageUrl }} style={styles.thumbImg} />
-            ) : (
-              <Feather name="box" size={20} color={Colors.placeholder} />
-            )}
-          </View>
+          <Thumb uri={item.imageUrl} size={40} />
           <View style={styles.rowContent}>
             <Text style={styles.rowName} numberOfLines={1}>
               {item.name}

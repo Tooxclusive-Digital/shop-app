@@ -1,7 +1,8 @@
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { BlogPostListRow } from "../types/blog-post.type";
+import { Thumb } from "@/shared/ui/thumb";
 
 function fmtDate(raw: string | Date | null) {
   if (!raw) return "—";
@@ -31,13 +32,7 @@ export function BlogPostRow({ post, onPress, showDivider }: Props) {
       onPress={onPress}
     >
       {/* Thumb */}
-      <View style={styles.thumb}>
-        {post.coverImageUrl ? (
-          <Image source={{ uri: post.coverImageUrl }} style={styles.thumbImg} />
-        ) : (
-          <Feather name="book-open" size={22} color={Colors.placeholder} />
-        )}
-      </View>
+      <Thumb uri={post.coverImageUrl} />
 
       {/* Content */}
       <View style={styles.content}>

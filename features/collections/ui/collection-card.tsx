@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
 
@@ -21,9 +20,7 @@ export function CollectionCard({ collection, onPress }: Props) {
           resizeMode="cover"
         />
       ) : (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="tag" size={22} color={Colors.subtle} />
-        </View>
+        <View style={styles.imagePlaceholder} />
       )}
       <Text style={styles.name} numberOfLines={1}>
         {collection.name}
@@ -53,10 +50,6 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: 12,
     backgroundColor: Colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: Colors.border,
   },
   name: {
     fontSize: 14,

@@ -5,7 +5,6 @@ import {
   StyleSheet,
   RefreshControl,
   Pressable,
-  Image,
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,6 +24,7 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { PlanScreenGate } from "@/features/subscriptions/ui/plan-gate";
 import type { BundleListRow } from "../types/bundle.type";
 import { NewButton } from "@/shared/ui/new-button";
+import { Thumb } from "@/shared/ui/thumb";
 
 function BundleRow({
   bundle,
@@ -41,13 +41,7 @@ function BundleRow({
       onPress={onPress}
       onLongPress={onDelete}
     >
-      <View style={styles.thumb}>
-        {bundle.imageUrl ? (
-          <Image source={{ uri: bundle.imageUrl }} style={styles.thumbImg} />
-        ) : (
-          <Feather name="box" size={22} color={Colors.placeholder} />
-        )}
-      </View>
+      <Thumb uri={bundle.imageUrl} size={60} />
       <View style={styles.content}>
         <Text style={styles.name} numberOfLines={1}>
           {bundle.name}

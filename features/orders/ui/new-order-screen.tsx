@@ -4,7 +4,6 @@ import {
   Pressable,
   StyleSheet,
   TextInput,
-  Image,
 } from "react-native";
 import { useMemo, useState } from "react";
 import { router } from "expo-router";
@@ -38,6 +37,7 @@ import {
 import { AddOrderItemSheet, type PickedVariant } from "./add-order-item-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
+import { Thumb } from "@/shared/ui/thumb";
 
 type ProductLine = {
   variantId: string;
@@ -91,13 +91,7 @@ function LineRow({
   return (
     <View style={styles.line}>
       <View style={styles.lineTop}>
-        <View style={styles.thumb}>
-          {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={styles.thumbImage} />
-          ) : (
-            <Feather name="package" size={16} color={Colors.placeholder} />
-          )}
-        </View>
+        <Thumb uri={imageUrl} radius={6} />
         <View style={styles.lineText}>
           <Text style={styles.lineName} numberOfLines={2}>
             {name}

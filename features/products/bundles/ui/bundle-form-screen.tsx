@@ -4,7 +4,6 @@ import {
   Text,
   TextInput,
   Pressable,
-  Image,
   StyleSheet,
   Alert,
 } from "react-native";
@@ -30,6 +29,7 @@ import {
 import { ProductPickerSheet } from "./product-picker-sheet";
 import type { BundleComponentProduct, PlanLimitErrorBody } from "../types/bundle.type";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
   mode: "create" | "edit";
@@ -321,19 +321,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                 <View style={styles.componentsList}>
                   {components.map((c) => (
                     <View key={c.componentProductId} style={styles.componentRow}>
-                      <View style={styles.componentThumb}>
-                        {c.imageUrl ? (
-                          <Image
-                            source={{ uri: c.imageUrl }}
-                            style={styles.componentThumbImg}
-                          />
-                        ) : (
-                          <Feather name="box"
-                            size={18}
-                            color={Colors.placeholder}
-                          />
-                        )}
-                      </View>
+                      <Thumb uri={c.imageUrl} size={40} />
                       <View style={styles.componentContent}>
                         <Text style={styles.componentName} numberOfLines={1}>
                           {c.productName}

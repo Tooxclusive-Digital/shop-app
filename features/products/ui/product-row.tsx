@@ -1,8 +1,9 @@
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { StatusDot } from "@/shared/ui/status-dot";
 import { STATUS_LABEL, type ProductListRow } from "../types/product.type";
+import { Thumb } from "@/shared/ui/thumb";
 
 function priceLabel(
   product: ProductListRow,
@@ -53,11 +54,7 @@ export function ProductRow({ product, onPress, showStatus, last }: Props) {
       onPress={onPress}
       accessibilityRole="button"
     >
-      <View style={styles.thumb}>
-        {product.imageUrl ? (
-          <Image source={{ uri: product.imageUrl }} style={styles.thumbImg} />
-        ) : null}
-      </View>
+      <Thumb uri={product.imageUrl} />
 
       <View style={styles.content}>
         <Text style={styles.name} numberOfLines={1}>

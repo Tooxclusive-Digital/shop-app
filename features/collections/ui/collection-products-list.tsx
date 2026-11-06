@@ -2,7 +2,6 @@ import {
   View,
   Text,
   StyleSheet,
-  Image,
   ActivityIndicator,
   Pressable,
 } from "react-native";
@@ -14,6 +13,7 @@ import DraggableFlatList, {
 import { Feather } from "@expo/vector-icons";
 import { useReorderCollectionProducts } from "../hooks/use-reorder-collection-products";
 import { Colors } from "@/shared/constants/colors";
+import { Thumb } from "@/shared/ui/thumb";
 
 export type CollectionProductRow = {
   id: string;
@@ -107,17 +107,7 @@ export function CollectionProductsList({
         <View
           style={[styles.productRow, isActive && styles.productRowDragging]}
         >
-          {item.imageUrl ? (
-            <Image
-              source={{ uri: item.imageUrl }}
-              style={styles.productImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.productImagePlaceholder}>
-              <Feather name="box" size={16} color={Colors.subtle} />
-            </View>
-          )}
+          <Thumb uri={item.imageUrl} />
 
           <View style={styles.productInfo}>
             <Text style={styles.productName} numberOfLines={1}>

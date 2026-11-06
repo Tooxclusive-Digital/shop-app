@@ -4,7 +4,6 @@ import {
   StyleSheet,
   Pressable,
   Alert,
-  Image,
   RefreshControl,
   TextInput,
 } from "react-native";
@@ -58,6 +57,7 @@ import {
 } from "@/shared/ui/skeleton";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { Thumb } from "@/shared/ui/thumb";
 
 const STATUSES: {
   label: string;
@@ -443,12 +443,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                           i < quote.items.length - 1 && styles.divider,
                         ]}
                       >
-                        {item.imageUrl ? (
-                          <Image
-                            source={{ uri: item.imageUrl }}
-                            style={styles.itemImage}
-                          />
-                        ) : null}
+                        <Thumb uri={item.imageUrl} />
                         <View style={styles.itemInfo}>
                           <View style={styles.itemTop}>
                             <Text style={styles.itemName} numberOfLines={2}>

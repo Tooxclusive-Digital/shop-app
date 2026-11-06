@@ -1,7 +1,8 @@
-import { View, Text, Image, StyleSheet, ScrollView } from "react-native";
+import { View, Text, StyleSheet, ScrollView } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { TopProductRow } from "../types/commerce-analytics.type";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
+import { Thumb } from "@/shared/ui/thumb";
 
 export function TopProductsCard({
   rows,
@@ -38,11 +39,7 @@ export function TopProductsCard({
             <Text style={styles.rank}>{i + 1}</Text>
 
             {/* Image */}
-            {p.imageUrl ? (
-              <Image source={{ uri: p.imageUrl }} style={styles.image} />
-            ) : (
-              <View style={styles.imagePlaceholder} />
-            )}
+            <Thumb uri={p.imageUrl} size={36} />
 
             {/* Info */}
             <View style={styles.info}>

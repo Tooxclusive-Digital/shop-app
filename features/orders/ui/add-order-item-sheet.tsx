@@ -23,6 +23,7 @@ import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-shee
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { Thumb } from "@/shared/ui/thumb";
 
 /** What pick mode hands back instead of adding to an order. */
 export type PickedVariant = {
@@ -370,13 +371,7 @@ export function AddOrderItemSheet({
                               resizeMode="cover"
                             />
                           ) : (
-                            <View style={styles.gridImagePlaceholder}>
-                              <Feather
-                                name="box"
-                                size={32}
-                                color={Colors.border}
-                              />
-                            </View>
+                            <View style={styles.gridImagePlaceholder} />
                           )}
                           {!!picked && (
                             <View style={styles.gridCheck}>
@@ -460,21 +455,7 @@ export function AddOrderItemSheet({
                           picked ? `Remove ${name}` : `Add ${name}`
                         }
                       >
-                        <View style={styles.listThumb}>
-                          {v.imageUrl ? (
-                            <Image
-                              source={{ uri: v.imageUrl }}
-                              style={styles.listThumbImage}
-                              resizeMode="cover"
-                            />
-                          ) : (
-                            <Feather
-                              name="box"
-                              size={20}
-                              color={Colors.border}
-                            />
-                          )}
-                        </View>
+                        <Thumb uri={v.imageUrl} />
 
                         <View style={styles.variantInfo}>
                           <Text style={styles.variantName} numberOfLines={1}>

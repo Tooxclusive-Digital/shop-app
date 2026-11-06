@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Image,
   Pressable,
   StyleSheet,
   Alert,
@@ -23,6 +22,7 @@ import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
   orderId: string;
@@ -142,9 +142,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
             style={[styles.item, index < items.length - 1 && styles.divider]}
           >
             {/* The photo when there is one; no grey placeholder box. */}
-            {item.imageUrl ? (
-              <Image source={{ uri: item.imageUrl }} style={styles.image} />
-            ) : null}
+            <Thumb uri={item.imageUrl} />
 
             {/* Info */}
             <View style={styles.info}>

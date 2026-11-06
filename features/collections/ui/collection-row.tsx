@@ -1,7 +1,7 @@
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import type { Collection } from "../types/collection.type";
+import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
   collection: Collection;
@@ -15,17 +15,7 @@ export function CollectionRow({ collection, onPress }: Props) {
       onPress={onPress}
     >
       {/* Image */}
-      {collection.imageUrl ? (
-        <Image
-          source={{ uri: collection.imageUrl }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-      ) : (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="tag" size={16} color={Colors.subtle} />
-        </View>
-      )}
+      <Thumb uri={collection.imageUrl} size={40} />
 
       {/* Info */}
       <View style={styles.info}>

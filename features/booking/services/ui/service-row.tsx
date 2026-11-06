@@ -1,7 +1,8 @@
-import { View, Text, Pressable, StyleSheet, Image } from "react-native";
+import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { Service } from "../types/service.type";
+import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
   service: Service;
@@ -51,13 +52,7 @@ export function ServiceRow({ service, onPress, trailing }: Props) {
       onPress={onPress}
       accessibilityRole="button"
     >
-      {service.imageUrl ? (
-        <Image
-          source={{ uri: service.imageUrl }}
-          style={styles.image}
-          resizeMode="cover"
-        />
-      ) : null}
+      <Thumb uri={service.imageUrl} />
 
       <View style={styles.info}>
         <Text
