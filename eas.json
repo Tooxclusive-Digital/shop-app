@@ -13,7 +13,7 @@
         "EXPO_PUBLIC_ADMIN_URL": "http://192.168.1.207:3000"
       },
       "ios": {
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
     "preview": {
@@ -24,7 +24,7 @@
         "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
       },
       "ios": {
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
     "production": {
@@ -35,7 +35,7 @@
         "EXPO_PUBLIC_ADMIN_URL": "https://app.salescenta.com"
       },
       "ios": {
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     },
     "development-simulator": {
@@ -48,7 +48,7 @@
       },
       "ios": {
         "simulator": true,
-        "image": "latest"
+        "image": "macos-tahoe-26.5-xcode-26.6"
       }
     }
   },
