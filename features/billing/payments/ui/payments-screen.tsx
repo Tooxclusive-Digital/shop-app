@@ -17,7 +17,6 @@ import { useContentWidth } from "@/shared/ui/content-container";
 import { BackBar } from "@/shared/ui/back-bar";
 import { SearchField } from "@/shared/ui/search-field";
 import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
-import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
@@ -43,7 +42,6 @@ export function PaymentsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
-  const { money } = useFormatMoney();
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounceValue(search, 400);
   const params = useMemo(
@@ -72,24 +70,12 @@ export function PaymentsScreen() {
     setRefreshing(false);
   }, [refetch]);
 
-  // Each day's heading carries what came in that day (when the payments
-  // share a currency; a mixed day shows the count).
+  // Each day's heading is just the day: no total beside it.
   const renderSection = useCallback(
     ({ item: section }: { item: Section }) => {
-      const currencies = new Set(section.data.map((p) => p.currency));
-      const total =
-        currencies.size === 1
-          ? money(
-              section.data.reduce(
-                (sum, p) => sum + Number(p.amountMinor ?? 0),
-                0,
-              ) / 100,
-              section.data[0].currency,
-            )
-          : `${section.data.length} payments`;
       return (
         <View>
-          <DayHeading title={section.title} total={total} />
+          <DayHeading title={section.title} />
           {section.data.map((payment, index) => (
             <PaymentRow
               key={payment.id}
@@ -101,7 +87,7 @@ export function PaymentsScreen() {
         </View>
       );
     },
-    [money],
+    [],
   );
 
   return (

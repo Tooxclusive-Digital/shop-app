@@ -15,7 +15,6 @@ import { useOrderCountsForTabs } from "../hooks/use-order-counts";
 import { FilterTabs } from "@/shared/ui/filter-tabs";
 import { ListScreenHeader } from "@/shared/ui/list-screen-header";
 import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
-import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { OrderRow } from "./order-row";
 import type { OrderTab } from "../constants/order-tabs";
 import { ORDER_TAB_TO_STATUS } from "../constants/order-tabs";
@@ -78,7 +77,6 @@ export function OrdersScreen() {
     setSeenParam(tabParam);
     if (paramTab) setTab(paramTab);
   }
-  const { money } = useFormatMoney();
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
@@ -149,21 +147,12 @@ export function OrdersScreen() {
     setRefreshing(false);
   }, [refetch]);
 
-  // Each day's heading carries what that day's orders add up to (only
-  // when they share a currency; a mixed day shows the count instead).
+  // Each day's heading is just the day: no total beside it.
   const renderSection = useCallback(
     ({ item: section }: { item: Section }) => {
-      const currencies = new Set(section.data.map((o) => o.currency));
-      const total =
-        currencies.size === 1
-          ? money(
-              section.data.reduce((sum, o) => sum + Number(o.total ?? 0), 0),
-              section.data[0].currency,
-            )
-          : `${section.data.length} orders`;
       return (
         <View>
-          <DayHeading title={section.title} total={total} />
+          <DayHeading title={section.title} />
           {section.data.map((order, index) => (
             <OrderRow
               key={order.id}
@@ -177,7 +166,7 @@ export function OrdersScreen() {
         </View>
       );
     },
-    [money],
+    [],
   );
 
   const contentWidth = useContentWidth();
