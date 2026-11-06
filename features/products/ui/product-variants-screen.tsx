@@ -31,7 +31,6 @@ import {
   useDeleteVariant,
   useUpdateVariant,
 } from "../hooks/use-product-variants";
-import { VariantSheet } from "./variant-sheet";
 import { BulkAssignImageSheet } from "./bulk-assign-image-sheet";
 import { SkeletonList, SkeletonListRow } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -41,6 +40,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { QuickField } from "./variant-quick-edit";
 import { useColors } from "@/features/products/colors/hooks/use-colors";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { router } from "expo-router";
 
 /** Quick picks, not a limit: an option can be named anything (Shade,
  * Length, Scent), as admin #98, and the storefront shows that name. */
@@ -340,9 +340,6 @@ export function ProductVariantsScreen({ productId }: Props) {
   const [customName, setCustomName] = useState("");
   const isCustom = selectedPreset === CUSTOM_OPTION;
   const newOptionName = isCustom ? customName.trim() : selectedPreset;
-  const [editingVariant, setEditingVariant] = useState<ProductVariant | null>(
-    null,
-  );
   const [generating, setGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"options" | "variants">("options");
@@ -777,7 +774,12 @@ export function ProductVariantsScreen({ productId }: Props) {
                         />
                       </Pressable>
                       <Pressable
-                        onPress={() => setEditingVariant(v)}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/(screens)/products/[id]/variant",
+                            params: { id: productId, variantId: v.id },
+                          } as any)
+                        }
                         style={({ pressed }) => [
                           styles.editBtn,
                           pressed && { opacity: 0.7 },
@@ -898,20 +900,6 @@ export function ProductVariantsScreen({ productId }: Props) {
 
         <View style={{ height: 40 }} />
       </KeyboardAwareScrollView>
-
-      {/* Keyed and mounted per variant, like BulkAssignImageSheet below:
-          the sheet seeds fourteen fields from `variant`, and remounting
-          is what makes that a fresh read rather than a sync that could
-          land on top of something already typed. */}
-      {editingVariant && (
-        <VariantSheet
-          key={editingVariant.id}
-          open
-          onClose={() => setEditingVariant(null)}
-          variant={editingVariant}
-          productId={productId}
-        />
-      )}
 
       <BulkAssignImageSheet
         key={bulkAssignFor ?? "none"}
