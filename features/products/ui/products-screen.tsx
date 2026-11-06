@@ -256,18 +256,19 @@ export function ProductsScreen() {
                 there is no tab bar to escape to, and no back arrow
                 unless this draws one. Same slot either way — the drawer
                 menu when there is a drawer, back when it was pushed. */}
-            <Pressable
-              style={styles.headerMenuBtn}
-              hitSlop={8}
-              onPress={openDrawer ?? (() => router.back())}
-            >
-              <Feather
-                name={openDrawer ? "menu" : "arrow-left"}
-                size={22}
-                color={Colors.foreground}
-              />
-            </Pressable>
-            <Text style={styles.headerTitle}>Product</Text>
+            {/* A tab has no back and no menu (More replaced the drawer);
+                pushed from More, it gets a back arrow. */}
+            {!openDrawer && (
+              <Pressable
+                style={styles.headerMenuBtn}
+                hitSlop={8}
+                onPress={() => router.back()}
+                accessibilityLabel="Back"
+              >
+                <Feather name="arrow-left" size={22} color={Colors.foreground} />
+              </Pressable>
+            )}
+            <Text style={styles.headerTitle}>Products</Text>
           </View>
           <View style={styles.headerActions}>
             <Pressable

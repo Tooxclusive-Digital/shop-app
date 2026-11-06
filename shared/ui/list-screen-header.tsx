@@ -38,13 +38,10 @@ export function ListScreenHeader({
   // nearest navigator instead, and we fall back to `router.back()` when
   // it isn't a drawer.
   const navigation = useNavigation();
-  const openMenu = () => {
-    if (typeof (navigation as any).openDrawer === "function") {
-      (navigation as any).openDrawer();
-    } else if (router.canGoBack()) {
-      router.back();
-    }
-  };
+  // A tab (inside the drawer navigator) has nothing to go back to and no
+  // menu any more: the More tab replaced the drawer. Pushed screens keep
+  // their back arrow.
+  const isTab = typeof (navigation as any).openDrawer === "function";
 
   if (open) {
     return (
@@ -78,9 +75,16 @@ export function ListScreenHeader({
   return (
     <View style={styles.header}>
       <View style={styles.titleGroup}>
-        <Pressable style={styles.iconBtn} hitSlop={8} onPress={openMenu}>
-          <Feather name="menu" size={22} color={Colors.foreground} />
-        </Pressable>
+        {!isTab && (
+          <Pressable
+            style={styles.iconBtn}
+            hitSlop={8}
+            onPress={() => router.canGoBack() && router.back()}
+            accessibilityLabel="Back"
+          >
+            <Feather name="arrow-left" size={22} color={Colors.foreground} />
+          </Pressable>
+        )}
         <Text style={styles.headerTitle}>{title}</Text>
       </View>
       <View style={styles.actions}>

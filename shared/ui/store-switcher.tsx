@@ -45,9 +45,23 @@ export function StoreSwitcher({
   // only when they work at more than one location in the store.
   const pickLocation = locations.length > 1 && !!onLocationChange;
 
-  // Nothing to switch between, and the store's identity is already implicit
-  // in everything on screen — so render nothing rather than a dead label.
-  if (stores.length <= 1 && !pickLocation) return null;
+  // Nothing to switch between: just the store's name (and where they're
+  // working), as admin's single-store switcher — the header leads with it
+  // now that the hamburger is gone.
+  if (stores.length <= 1 && !pickLocation) {
+    return (
+      <View style={styles.single}>
+        <Text style={styles.triggerText} numberOfLines={1}>
+          {active?.name ?? ""}
+        </Text>
+        {!!location && (
+          <Text style={styles.triggerLocation} numberOfLines={1}>
+            {location.name}
+          </Text>
+        )}
+      </View>
+    );
+  }
 
   return (
     <>
@@ -191,6 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primaryMuted,
   },
   triggerTextWrap: { flexShrink: 1, minWidth: 0 },
+  single: { paddingHorizontal: 8, paddingVertical: 7, maxWidth: 220 },
   triggerText: {
     fontSize: 14,
     fontWeight: "600",
