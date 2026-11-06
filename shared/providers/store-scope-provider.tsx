@@ -4,13 +4,20 @@ import React, {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStores } from "../hooks/use-stores";
+import useAxiosAuth from "../hooks/use-axios-auth";
+import {
+  MY_LOCATIONS_KEY,
+  saveCurrentLocation,
+  useMyLocations,
+  type MyLocations,
+  type PersonLocation,
+} from "../hooks/use-my-locations";
 
 type StoreScope = {
   activeStoreId: string | null;
@@ -20,6 +27,20 @@ type StoreScope = {
    * e.g. "GBP", "NGN" — falls back to "NGN" until stores have loaded or
    * if the active store somehow isn't in the accessible-stores list. */
   activeStoreCurrency: string;
+
+  /** Every location the person works at, across their stores (all of
+   * their stores' locations with locations.all). */
+  myLocations: PersonLocation[];
+  /** Their locations in the active store. */
+  storeLocations: PersonLocation[];
+  /** Where they're working, when that's in the active store. */
+  currentLocation: PersonLocation | null;
+  /** Moves them to one of their locations, switching store if needed.
+   * Saved on their account, so it follows them to the admin. */
+  setCurrentLocationId: (id: string) => void;
+  /** Their role works at every location (locations.all). */
+  allLocations: boolean;
+  locationsLoading: boolean;
 };
 
 const StoreScopeContext = createContext<StoreScope | null>(null);
@@ -28,6 +49,22 @@ function buildStorageKey(userKey: string) {
   return `activeStoreId:${userKey}`;
 }
 
+type Keyed = { userKey: string; storeId: string | null };
+
+/**
+ * The store and location the app works in, as admin's provider (#162).
+ * The active store is, in order:
+ * 1. the one picked in the switcher this session;
+ * 2. the store of where the person is working, from their account
+ *    (`GET /api/auth/my-locations`), so a location picked in the admin
+ *    follows them here;
+ * 3. the store last used on this phone, until their locations load (and
+ *    offline);
+ * 4. their first store.
+ * Switching store moves them to one of their locations there, and
+ * switching location moves the store with it. See
+ * docs/location-access/plan.md.
+ */
 export function StoreScopeProvider({
   children,
 }: {
@@ -35,85 +72,157 @@ export function StoreScopeProvider({
 }) {
   const { session, status } = useAuthStore();
   const { stores } = useStores();
+  const {
+    data: mine,
+    isError: locationsFailed,
+    isLoading: locationsLoading,
+  } = useMyLocations();
+  const axios = useAxiosAuth();
   const queryClient = useQueryClient();
 
-  const [activeStoreId, setActiveStoreIdRaw] = useState<string | null>(null);
+  const userKey: string | null =
+    status === "authenticated" && session
+      ? (session.user?.id ?? session.user?.email ?? null)
+      : null;
+
+  const [chosen, setChosen] = useState<Keyed | null>(null);
+  const [stored, setStored] = useState<Keyed | null>(null);
   const [switching, setSwitching] = useState(false);
-  const lastUserKeyRef = useRef<string | null>(null);
 
-  // Bootstrap active store
+  // The store last used on this phone, read once per person.
   useEffect(() => {
-    if (status !== "authenticated" || !session) {
-      setActiveStoreIdRaw(null);
-      lastUserKeyRef.current = null;
-      return;
-    }
-
-    const userKey = session.user?.id ?? session.user?.email ?? null;
     if (!userKey) return;
-
-    lastUserKeyRef.current = userKey;
-    const storageKey = buildStorageKey(userKey);
-
-    // Guard against overlapping invocations (e.g. this effect re-running
-    // right after setup creates the first store): without this, an older
-    // AsyncStorage.getItem() call that resolves after a newer one can
-    // overwrite activeStoreId back to a stale/null value.
     let cancelled = false;
-
-    AsyncStorage.getItem(storageKey).then((stored) => {
-      if (cancelled) return;
-
-      const storeIds = new Set(stores.map((s) => s.id));
-      const storedIsValid = stored && storeIds.has(stored);
-      const nextId = storedIsValid
-        ? stored
-        : stores.length > 0
-          ? stores[0].id
-          : null;
-
-      setActiveStoreIdRaw((prev) => (prev === nextId ? prev : nextId));
+    AsyncStorage.getItem(buildStorageKey(userKey)).then((storeId) => {
+      if (!cancelled) setStored({ userKey, storeId });
     });
-
     return () => {
       cancelled = true;
     };
-  }, [session, status, stores]);
+  }, [userKey]);
 
-  // Persist active store
+  const myLocations = useMemo(() => mine?.locations ?? [], [mine]);
+  const currentLocationId = mine?.currentLocationId ?? null;
+
+  const activeStoreId = useMemo(() => {
+    if (!userKey || stores.length === 0) return null;
+    const storeIds = new Set(stores.map((s) => s.id));
+    const valid = (k: Keyed | null) =>
+      k && k.userKey === userKey && k.storeId && storeIds.has(k.storeId)
+        ? k.storeId
+        : null;
+
+    const picked = valid(chosen);
+    if (picked) return picked;
+
+    const working = myLocations.find((l) => l.id === currentLocationId);
+    if (working && storeIds.has(working.storeId)) return working.storeId;
+
+    const onThisPhone = valid(stored);
+    if (onThisPhone) return onThisPhone;
+
+    // Not knowing yet isn't an answer: wait for the phone's saved store
+    // and the person's locations before falling back to the first store.
+    if (stored?.userKey !== userKey) return null;
+    if (!mine && !locationsFailed && locationsLoading) return null;
+    return stores[0].id;
+  }, [
+    userKey,
+    stores,
+    chosen,
+    stored,
+    myLocations,
+    currentLocationId,
+    mine,
+    locationsFailed,
+    locationsLoading,
+  ]);
+
+  // Remember it on this phone, for the next cold start or offline.
   useEffect(() => {
-    if (status !== "authenticated" || !session) return;
-    const userKey = session.user?.id ?? session.user?.email ?? null;
-    if (!userKey) return;
-
-    // Only ever saves a store. Null is also the state at start-up, before
-    // the store list has loaded; removing the saved choice then meant the
-    // bootstrap found nothing and fell back to the first store in the
-    // list. Clearing it on purpose goes through setActiveStoreId(null).
-    if (activeStoreId) {
+    if (userKey && activeStoreId) {
       AsyncStorage.setItem(buildStorageKey(userKey), activeStoreId);
     }
-  }, [activeStoreId, session, status]);
+  }, [userKey, activeStoreId]);
 
-  const setActiveStoreId = useCallback(
-    async (id: string | null) => {
-      if (id === activeStoreId) return;
-      setSwitching(true);
-      // Saved first: the refetch below can change the store list (a store
-      // just created), which re-runs the bootstrap above, and that reads
-      // storage. Saved only afterwards, it found the old store and
-      // switched straight back.
-      const userKey = session?.user?.id ?? session?.user?.email ?? null;
-      if (userKey) {
-        const storageKey = buildStorageKey(userKey);
-        if (id) await AsyncStorage.setItem(storageKey, id);
-        else await AsyncStorage.removeItem(storageKey);
+  const persistLocation = useCallback(
+    async (id: string) => {
+      try {
+        const saved = await saveCurrentLocation(axios, id);
+        queryClient.setQueryData<MyLocations>(MY_LOCATIONS_KEY, saved);
+      } catch {
+        // Offline or refused: the app still works in the chosen store;
+        // the account keeps its old location.
       }
-      setActiveStoreIdRaw(id);
-      await queryClient.invalidateQueries();
+    },
+    [axios, queryClient],
+  );
+
+  const switchStore = useCallback(
+    async (id: string | null, locationId?: string) => {
+      setSwitching(true);
+      if (userKey) {
+        setChosen({ userKey, storeId: id });
+        if (id) await AsyncStorage.setItem(buildStorageKey(userKey), id);
+      }
+
+      // Move to one of their locations in that store: the one asked for,
+      // else where they already are, else home, else the first. A store
+      // made a moment ago isn't in the cached list yet, so ask again.
+      let pool = myLocations;
+      if (id && !pool.some((l) => l.storeId === id)) {
+        await queryClient.refetchQueries({ queryKey: MY_LOCATIONS_KEY });
+        pool =
+          queryClient.getQueryData<MyLocations>(MY_LOCATIONS_KEY)?.locations ??
+          pool;
+      }
+      const inStore = pool.filter((l) => l.storeId === id);
+      const next =
+        (locationId && inStore.find((l) => l.id === locationId)) ||
+        inStore.find((l) => l.id === currentLocationId) ||
+        inStore.find((l) => l.isHome) ||
+        inStore[0];
+      if (next && next.id !== currentLocationId) await persistLocation(next.id);
+
+      await queryClient.invalidateQueries({
+        predicate: (q) => q.queryKey[0] !== MY_LOCATIONS_KEY[0],
+      });
       setSwitching(false);
     },
-    [activeStoreId, queryClient, session],
+    [userKey, myLocations, currentLocationId, persistLocation, queryClient],
+  );
+
+  const setActiveStoreId = useCallback(
+    (id: string | null) => {
+      if (id === activeStoreId) return;
+      void switchStore(id);
+    },
+    [activeStoreId, switchStore],
+  );
+
+  const setCurrentLocationId = useCallback(
+    (id: string) => {
+      const target = myLocations.find((l) => l.id === id);
+      if (!target || id === currentLocationId) return;
+      if (target.storeId !== activeStoreId) {
+        void switchStore(target.storeId, id);
+        return;
+      }
+      void (async () => {
+        await persistLocation(id);
+        await queryClient.invalidateQueries({
+          predicate: (q) => q.queryKey[0] !== MY_LOCATIONS_KEY[0],
+        });
+      })();
+    },
+    [
+      myLocations,
+      currentLocationId,
+      activeStoreId,
+      switchStore,
+      persistLocation,
+      queryClient,
+    ],
   );
 
   const activeStoreCurrency = useMemo(
@@ -122,14 +231,44 @@ export function StoreScopeProvider({
     [stores, activeStoreId],
   );
 
+  const storeLocations = useMemo(
+    () => myLocations.filter((l) => l.storeId === activeStoreId),
+    [myLocations, activeStoreId],
+  );
+
+  const currentLocation = useMemo(
+    () => storeLocations.find((l) => l.id === currentLocationId) ?? null,
+    [storeLocations, currentLocationId],
+  );
+
   const value = useMemo(
     () => ({
       activeStoreId,
       setActiveStoreId,
       switching,
       activeStoreCurrency,
+      myLocations,
+      storeLocations,
+      currentLocation,
+      setCurrentLocationId,
+      // Locations that didn't load mustn't lock anyone out of every
+      // location: the backend still checks what they act on.
+      allLocations: mine ? mine.allLocations : locationsFailed,
+      locationsLoading,
     }),
-    [activeStoreId, setActiveStoreId, switching, activeStoreCurrency],
+    [
+      activeStoreId,
+      setActiveStoreId,
+      switching,
+      activeStoreCurrency,
+      myLocations,
+      storeLocations,
+      currentLocation,
+      setCurrentLocationId,
+      mine,
+      locationsFailed,
+      locationsLoading,
+    ],
   );
 
   return (

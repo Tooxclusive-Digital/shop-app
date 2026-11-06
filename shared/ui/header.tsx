@@ -28,7 +28,13 @@ export function Header({ transparent }: HeaderProps) {
       router.back();
     }
   };
-  const { activeStoreId, setActiveStoreId } = useStoreScope();
+  const {
+    activeStoreId,
+    setActiveStoreId,
+    storeLocations,
+    currentLocation,
+    setCurrentLocationId,
+  } = useStoreScope();
   const { stores } = useStores();
   const insets = useSafeAreaInsets();
   const { data: unreadData } = useGetUnreadCount();
@@ -56,6 +62,9 @@ export function Header({ transparent }: HeaderProps) {
             stores={stores}
             value={activeStoreId}
             onChange={setActiveStoreId}
+            locations={storeLocations}
+            locationId={currentLocation?.id ?? null}
+            onLocationChange={setCurrentLocationId}
           />
         </View>
 
