@@ -13,7 +13,6 @@ import { useListTransfers } from "../hooks/use-transfers";
 import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { TransferRow } from "./transfer-row";
-import { CreateTransferSheet } from "./create-transfer-sheet";
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -31,7 +30,9 @@ export function TransfersScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
+  // New transfer is its own page now (it was a tall sheet).
+  const openNew = () =>
+    router.push("/(screens)/inventory/transfers/new" as any);
   const { permissions } = useAuthPermissions();
   const { canCreateTransfer } = useInventoryPermissions(permissions);
   const [selectedTransfer, setSelectedTransfer] =
@@ -86,7 +87,7 @@ export function TransfersScreen() {
         title="Transfers"
         right={
           defaultLocation && canCreateTransfer ? (
-            <NewButton onPress={() => setCreateOpen(true)} />
+            <NewButton onPress={openNew} />
           ) : undefined
         }
       />
@@ -135,7 +136,7 @@ export function TransfersScreen() {
               {defaultLocation && canCreateTransfer && (
                 <Pressable
                   style={styles.createBtn}
-                  onPress={() => setCreateOpen(true)}
+                  onPress={openNew}
                 >
                   <Text style={styles.createBtnText}>Create Transfer</Text>
                 </Pressable>
@@ -145,14 +146,6 @@ export function TransfersScreen() {
         }
       />
 
-      {defaultLocation && (
-        <CreateTransferSheet
-          open={createOpen}
-          onClose={() => setCreateOpen(false)}
-          fromLocationId={defaultLocation.locationId}
-          fromLocationName={defaultLocation.name}
-        />
-      )}
 
       </View>
     </SafeAreaView>
