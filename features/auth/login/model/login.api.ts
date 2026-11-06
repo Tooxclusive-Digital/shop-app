@@ -1,3 +1,5 @@
+import { APP_VERSION_HEADERS } from "@/shared/api/app-version";
+
 const BACKEND_URL = process.env.EXPO_PUBLIC_BACKEND_URL;
 
 export type CustomLoginPayload = {
@@ -10,7 +12,7 @@ export const loginApi = {
     const response = await fetch(`${BACKEND_URL}/api/auth/login`, {
       method: "POST",
       body: JSON.stringify(payload),
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...APP_VERSION_HEADERS },
     });
 
     const data = await response.json();

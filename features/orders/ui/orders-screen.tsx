@@ -17,7 +17,6 @@ import { useInfiniteOrders } from "../hooks/use-orders";
 import { useOrderCountsForTabs } from "../hooks/use-order-counts";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { OrderRow } from "./order-row";
-import { CreateManualOrderSheet } from "./create-manual-order-sheet";
 import { ManageSalesSheet } from "./manage-sales-sheet";
 import type { OrderTab } from "../constants/order-tabs";
 import { ORDER_TAB_TO_STATUS } from "../constants/order-tabs";
@@ -105,7 +104,6 @@ export function OrdersScreen() {
 
   const [tab, setTab] = useState<OrderTab>("all");
   const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
 
@@ -126,6 +124,7 @@ export function OrdersScreen() {
     data,
     isLoading,
     isError,
+    error,
     refetch,
     fetchNextPage,
     hasNextPage,
@@ -208,7 +207,7 @@ export function OrdersScreen() {
           search={search}
           onSearchChange={setSearch}
           searchPlaceholder="Search orders..."
-          onAdd={canCreateManual ? () => setCreateOpen(true) : undefined}
+          onAdd={canCreateManual ? () => router.push("/(screens)/orders/new" as any) : undefined}
           actions={
             <Pressable
               style={styles.manageBtn}
@@ -236,6 +235,7 @@ export function OrdersScreen() {
             title="Couldn't load orders"
             description="Check your connection and try again."
             onRetry={refetch}
+            error={error}
           />
         ) : rows.length === 0 ? (
           <EmptyState
@@ -248,7 +248,7 @@ export function OrdersScreen() {
               canCreateManual && !search
                 ? {
                     label: "Create Manual Order",
-                    onPress: () => setCreateOpen(true),
+                    onPress: () => router.push("/(screens)/orders/new" as any),
                   }
                 : undefined
             }
@@ -283,16 +283,6 @@ export function OrdersScreen() {
               styles.listContent,
               { paddingBottom: tabBarHeight + 20 },
             ]}
-          />
-        )}
-
-        {/* Mounted only while open, so closing discards its state and the
-            next open starts clean — the sheet used to reset every field
-            itself in an effect. */}
-        {createOpen && (
-          <CreateManualOrderSheet
-            open
-            onClose={() => setCreateOpen(false)}
           />
         )}
 

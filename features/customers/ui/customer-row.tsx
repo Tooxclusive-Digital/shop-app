@@ -1,3 +1,4 @@
+import { customerName } from "../lib/customer-name";
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import type { AdminCustomerRow } from "../types/admin-customer.type";
@@ -8,9 +9,10 @@ type Props = {
   onPress: () => void;
 };
 
+// The name invoices print (admin #96): display name, else contact, else
+// email.
 function displayName(c: AdminCustomerRow) {
-  const full = [c.firstName, c.lastName].filter(Boolean).join(" ");
-  return full || c.displayName || c.email;
+  return customerName(c);
 }
 
 function normalizeDate(dateStr: string) {
@@ -38,11 +40,7 @@ export function CustomerRow({ customer, onPress }: Props) {
     >
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>
-          {(
-            customer.firstName?.[0] ??
-            customer.email?.[0] ??
-            "?"
-          ).toUpperCase()}
+          {(displayName(customer)[0] ?? "?").toUpperCase()}
         </Text>
       </View>
 

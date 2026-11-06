@@ -8,6 +8,8 @@ export type StoreItem = {
   imageUrl?: string | null;
   imageAltText?: string | null;
   defaultCurrency?: string | null;
+  /** This store takes bookings (backend #143). */
+  bookingsEnabled?: boolean;
 };
 
 export function useStores(options?: {

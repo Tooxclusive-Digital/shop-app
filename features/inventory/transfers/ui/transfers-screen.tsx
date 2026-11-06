@@ -15,6 +15,7 @@ import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { TransferRow } from "./transfer-row";
 import { CreateTransferSheet } from "./create-transfer-sheet";
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
@@ -39,14 +40,22 @@ export function TransfersScreen() {
   const { data: transfers = [], isLoading, refetch } = useListTransfers();
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
-  const defaultLocation = locations
+  const activeLocations = locations
     .filter((l) => l.isActive)
     .sort((a, b) => {
       if (a.type === "warehouse" && b.type !== "warehouse") return -1;
       if (b.type === "warehouse" && a.type !== "warehouse") return 1;
       if (a.isPrimary && !b.isPrimary) return -1;
       return 0;
-    })[0];
+    });
+  // A transfer goes from where the person works, starting where they're
+  // working now (docs/location-access). None of theirs here: no New.
+  const { mine, preferredId } = usePersonLocations(
+    activeLocations,
+    (l) => l.locationId,
+  );
+  const defaultLocation =
+    mine.find((l) => l.locationId === preferredId) ?? mine[0];
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

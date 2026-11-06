@@ -1,4 +1,5 @@
 import Axios from "axios";
+import { APP_VERSION_HEADERS } from "./app-version";
 
 const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
 
@@ -17,6 +18,7 @@ if (!__DEV__ && backendUrl && !backendUrl.startsWith("https://")) {
 const axiosInstance = Axios.create({
   baseURL: backendUrl,
   timeout: 20000,
+  headers: APP_VERSION_HEADERS,
 });
 
 export { axiosInstance };

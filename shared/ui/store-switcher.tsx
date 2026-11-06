@@ -16,6 +16,10 @@ type StoreSwitcherProps = {
   value: string | null;
   onChange: (storeId: string) => void;
   placeholder?: string;
+  /** The person's locations in the active store, for "Working at". */
+  locations?: { id: string; name: string }[];
+  locationId?: string | null;
+  onLocationChange?: (locationId: string) => void;
 };
 
 // Same trigger + bottom-sheet pattern as DropdownButton, rather than a
@@ -26,6 +30,9 @@ export function StoreSwitcher({
   value,
   onChange,
   placeholder = "Choose a store",
+  locations = [],
+  locationId = null,
+  onLocationChange,
 }: StoreSwitcherProps) {
   const [open, setOpen] = useState(false);
 
@@ -33,10 +40,14 @@ export function StoreSwitcher({
     () => (value ? stores.find((s) => s.id === value) : undefined),
     [stores, value],
   );
+  const location = locations.find((l) => l.id === locationId);
+  // As admin's switcher (#162): where they're working is picked here, and
+  // only when they work at more than one location in the store.
+  const pickLocation = locations.length > 1 && !!onLocationChange;
 
   // Nothing to switch between, and the store's identity is already implicit
   // in everything on screen — so render nothing rather than a dead label.
-  if (stores.length <= 1) return null;
+  if (stores.length <= 1 && !pickLocation) return null;
 
   return (
     <>
@@ -55,60 +66,108 @@ export function StoreSwitcher({
           </View>
         )}
 
-        <Text style={styles.triggerText} numberOfLines={1}>
-          {active?.name ?? placeholder}
-        </Text>
+        <View style={styles.triggerTextWrap}>
+          <Text style={styles.triggerText} numberOfLines={1}>
+            {active?.name ?? placeholder}
+          </Text>
+          {!!location && (
+            <Text style={styles.triggerLocation} numberOfLines={1}>
+              {location.name}
+            </Text>
+          )}
+        </View>
 
         <Feather name="chevron-down" size={14} color={Colors.foregroundMuted} />
       </Pressable>
 
       <SheetModal visible={open} onClose={() => setOpen(false)}>
-        <Text style={styles.sectionLabel}>Select a store</Text>
+        {stores.length > 1 && (
+          <Text style={styles.sectionLabel}>Select a store</Text>
+        )}
 
-        <FlatList
-          data={stores}
-          keyExtractor={(item) => item.id}
-          scrollEnabled={false}
-          renderItem={({ item }) => {
-            const selected = item.id === value;
-            return (
-              <Pressable
-                style={({ pressed }) => [
-                  styles.storeRow,
-                  selected && styles.storeRowActive,
-                  pressed && styles.pressed,
-                ]}
-                onPress={() => {
-                  onChange(item.id);
-                  setOpen(false);
-                }}
-              >
-                {item.imageUrl ? (
-                  <Image
-                    source={{ uri: item.imageUrl }}
-                    style={styles.storeImageLg}
-                  />
-                ) : (
+        {stores.length > 1 && (
+          <FlatList
+            data={stores}
+            keyExtractor={(item) => item.id}
+            scrollEnabled={false}
+            renderItem={({ item }) => {
+              const selected = item.id === value;
+              return (
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.storeRow,
+                    selected && styles.storeRowActive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    onChange(item.id);
+                    setOpen(false);
+                  }}
+                >
+                  {item.imageUrl ? (
+                    <Image
+                      source={{ uri: item.imageUrl }}
+                      style={styles.storeImageLg}
+                    />
+                  ) : (
+                    <View style={styles.storePlaceholderLg}>
+                      <Feather
+                        name="shopping-bag"
+                        size={18}
+                        color={Colors.primary}
+                      />
+                    </View>
+                  )}
+
+                  <Text style={styles.storeName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+
+                  {selected && (
+                    <Feather name="check" size={18} color={Colors.primary} />
+                  )}
+                </Pressable>
+              );
+            }}
+          />
+        )}
+
+        {pickLocation && (
+          <View style={stores.length > 1 && styles.locationSection}>
+            <Text style={styles.sectionLabel}>Working at</Text>
+            {locations.map((loc) => {
+              const selected = loc.id === locationId;
+              return (
+                <Pressable
+                  key={loc.id}
+                  style={({ pressed }) => [
+                    styles.storeRow,
+                    selected && styles.storeRowActive,
+                    pressed && styles.pressed,
+                  ]}
+                  onPress={() => {
+                    onLocationChange?.(loc.id);
+                    setOpen(false);
+                  }}
+                >
                   <View style={styles.storePlaceholderLg}>
                     <Feather
-                      name="shopping-bag"
-                      size={18}
+                      name="map-pin"
+                      size={16}
                       color={Colors.primary}
                     />
                   </View>
-                )}
-
-                <Text style={styles.storeName} numberOfLines={1}>
-                  {item.name}
-                </Text>
-
-                {selected && (
-                  <Feather name="check" size={18} color={Colors.primary} />
-                )}
-              </Pressable>
-            );
-          }}
-        />
+                  <Text style={styles.storeName} numberOfLines={1}>
+                    {loc.name}
+                  </Text>
+                  {selected && (
+                    <Feather name="check" size={18} color={Colors.primary} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
       </SheetModal>
     </>
   );
@@ -123,7 +182,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 7,
-    maxWidth: 140,
+    maxWidth: 180,
   },
   pressed: {
     opacity: 0.75,
@@ -131,11 +190,18 @@ const styles = StyleSheet.create({
   triggerPressed: {
     backgroundColor: Colors.primaryMuted,
   },
+  triggerTextWrap: { flexShrink: 1, minWidth: 0 },
   triggerText: {
     fontSize: 14,
     fontWeight: "600",
     color: Colors.foreground,
-    flex: 1,
+  },
+  triggerLocation: { fontSize: 11, color: Colors.foregroundMuted },
+  locationSection: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderFaint,
   },
   storeImage: {
     width: 20,

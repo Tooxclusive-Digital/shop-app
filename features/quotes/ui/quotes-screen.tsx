@@ -15,7 +15,6 @@ import { useGetQuotes } from "../hooks/use-quotes";
 import { useQuoteCountsForTabs } from "../hooks/use-quote-counts";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { QuoteRow } from "./quote-row";
-import { CreateQuoteSheet } from "./create-quote-sheet";
 import { Colors } from "@/shared/constants/colors";
 import type { Quote, QuoteStatus } from "../types/quote.type";
 import { HeaderWash } from "@/shared/ui/header-wash";
@@ -53,7 +52,6 @@ function QuotesScreenInner() {
   const { activeStoreId } = useStoreScope();
   const [tab, setTab] = useState<Tab>("new");
   const [search, setSearch] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const counts = useQuoteCountsForTabs(activeStoreId);
@@ -124,7 +122,7 @@ function QuotesScreenInner() {
               canCreateQuote ? (
                 <Pressable
                   style={styles.headerAddBtn}
-                  onPress={() => setCreateOpen(true)}
+                  onPress={() => router.push("/(screens)/quotes/new" as any)}
                 >
                   <Feather name="plus" size={20} color="#fff" />
                 </Pressable>
@@ -174,18 +172,14 @@ function QuotesScreenInner() {
                     canCreateQuote
                       ? {
                           label: "Create Quote",
-                          onPress: () => setCreateOpen(true),
+                          onPress: () =>
+                            router.push("/(screens)/quotes/new" as any),
                         }
                       : undefined
                   }
                 />
               )
             }
-          />
-
-          <CreateQuoteSheet
-            open={createOpen}
-            onClose={() => setCreateOpen(false)}
           />
         </View>
       </View>

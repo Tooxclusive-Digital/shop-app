@@ -13,8 +13,12 @@ import { Colors } from "@/shared/constants/colors";
 type Props = {
   open: boolean;
   onClose: () => void;
-  orderId: string;
+  /** Leave out with onPick, for an order that doesn't exist yet. */
+  orderId?: string;
   currency?: string;
+  /** Pick mode: hand the line back instead of adding it to an order
+   * (the New order screen). */
+  onPick?: (item: { name: string; unitPrice: number; quantity: number }) => void;
   // Omit to add a new custom line — pass to edit an existing one.
   editing?: {
     itemId: string;
@@ -30,6 +34,7 @@ export function OrderCustomItemSheet({
   orderId,
   currency,
   editing,
+  onPick,
 }: Props) {
   const addItem = useAddOrderCustomItem();
   const updateItem = useUpdateOrderCustomItem();
@@ -67,6 +72,13 @@ export function OrderCustomItemSheet({
       setError("Enter a valid quantity");
       return;
     }
+
+    if (onPick) {
+      onPick({ name: name.trim(), unitPrice: priceNum, quantity: qtyNum });
+      handleClose();
+      return;
+    }
+    if (!orderId) return;
 
     try {
       if (isEditing) {

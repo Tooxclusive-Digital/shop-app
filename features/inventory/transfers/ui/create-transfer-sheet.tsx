@@ -1,3 +1,4 @@
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import {
   View,
   Text,
@@ -151,9 +152,14 @@ export function CreateTransferSheet({
     setSearch: setVariantSearchValue,
   } = useVariantSearch(activeStoreId, false);
 
-  const fromLocationOptions = useMemo(
+  // "From" is only where this person works; "To" can be anywhere.
+  const activeLocations = useMemo(
     () => locations.filter((l) => l.isActive),
     [locations],
+  );
+  const { mine: fromLocationOptions } = usePersonLocations(
+    activeLocations,
+    (l) => l.locationId,
   );
 
   const toLocationOptions = useMemo(

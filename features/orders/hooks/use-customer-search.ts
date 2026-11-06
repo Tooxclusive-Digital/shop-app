@@ -7,6 +7,9 @@ import { useDebounceValue } from "@/shared/hooks/use-debounce";
 export type CustomerSearchRow = {
   id: string;
   email: string;
+  /** Printed on invoices and quotes (admin #96). */
+  displayName?: string | null;
+  companyName?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   phone?: string | null;

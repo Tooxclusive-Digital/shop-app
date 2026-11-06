@@ -9,6 +9,7 @@ export type CompanyUser = {
   lastName: string | null;
   role?: string | null;
   isVerified?: boolean;
+  isActive?: boolean;
 };
 
 export type CompanyRole = {

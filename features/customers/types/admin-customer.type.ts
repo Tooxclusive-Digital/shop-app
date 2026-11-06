@@ -3,6 +3,7 @@ export type AdminCustomerRow = {
   entityType?: "customer" | "subscriber";
   storeId?: string | null;
   displayName?: string | null;
+  companyName?: string | null;
   firstName?: string | null;
   lastName?: string | null;
   email: string;
@@ -31,6 +32,10 @@ export type CustomerAddress = {
   isDefaultBilling: boolean | null;
   isDefaultShipping: boolean | null;
   companyName: string | null;
+  /** Attention: who the address is for ("Procurement Manager"). The
+   * customer is who's billed; first/last name and company here are
+   * storefront delivery fields the app no longer edits (admin #96). */
+  addressee?: string | null;
 };
 
 /** The customer's email, whichever field carried it back. */
@@ -56,6 +61,12 @@ export type CustomerDetail = {
    */
   billingEmail?: string | null;
   loginEmail?: string | null;
+  /** Printed on invoices and quotes (admin #96). */
+  displayName?: string | null;
+  /** Printed under the name when it differs. */
+  companyName?: string | null;
+  taxId?: string | null;
+  /** The contact person. */
   firstName: string | null;
   lastName: string | null;
   phone: string | null;

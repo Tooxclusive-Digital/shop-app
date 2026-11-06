@@ -17,6 +17,7 @@ import {
   useGetStoreLocations,
 } from "../hooks/use-inventory";
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -94,10 +95,24 @@ export function InventoryOverviewScreen() {
       });
   }, [locations]);
 
-  const effectiveLocationId = useMemo(
-    () => locationId ?? activeLocations[0]?.locationId ?? null,
-    [locationId, activeLocations],
+  // Every location's stock stays visible; adjusting is only where the
+  // person works, and the screen opens there (docs/location-access).
+  const { mine, preferredId } = usePersonLocations(
+    activeLocations,
+    (l) => l.locationId,
   );
+  const effectiveLocationId = useMemo(
+    () =>
+      locationId ??
+      (activeLocations.some((l) => l.locationId === preferredId)
+        ? preferredId
+        : null) ??
+      activeLocations[0]?.locationId ??
+      null,
+    [locationId, activeLocations, preferredId],
+  );
+  const canAdjustHere =
+    canAdjust && mine.some((l) => l.locationId === effectiveLocationId);
 
   const params = useMemo(() => {
     if (!activeStoreId || !effectiveLocationId) return null;
@@ -284,7 +299,7 @@ export function InventoryOverviewScreen() {
                         <Text style={styles.stockColValue}>{v.onHand}</Text>
                       </View>
                     </View>
-                    {canAdjust && (
+                    {canAdjustHere && (
                       <Pressable
                         style={styles.adjustBtn}
                         onPress={() => setAdjustRow(v)}
@@ -299,7 +314,7 @@ export function InventoryOverviewScreen() {
         </RowCard>
       );
     },
-    [expandedIds, toggleExpand],
+    [expandedIds, toggleExpand, canAdjustHere],
   );
 
   if (locationsLoading) {
@@ -347,7 +362,7 @@ export function InventoryOverviewScreen() {
         <WashHeader
           title="Stock Overview"
           right={
-            canAdjust ? (
+            canAdjust && mine.length > 0 ? (
               <>
                 {/* Counting a delivery or a shelf, as opposed to the
                     camera beside it, which scans one item to adjust. */}
@@ -366,15 +381,17 @@ export function InventoryOverviewScreen() {
                     color={Colors.foreground}
                   />
                 </Pressable>
-                <Pressable
-                  style={styles.scanBtn}
-                  onPress={() => setScannerOpen(true)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Scan to adjust one item"
-                >
-                  <Feather name="camera" size={18} color={Colors.foreground} />
-                </Pressable>
+                {canAdjustHere && (
+                  <Pressable
+                    style={styles.scanBtn}
+                    onPress={() => setScannerOpen(true)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="Scan to adjust one item"
+                  >
+                    <Feather name="camera" size={18} color={Colors.foreground} />
+                  </Pressable>
+                )}
               </>
             ) : undefined
           }

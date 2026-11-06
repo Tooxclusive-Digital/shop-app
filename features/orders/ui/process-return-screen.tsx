@@ -14,6 +14,7 @@ import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useGetStoreLocations } from "@/features/inventory/core/hooks/use-inventory";
+import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { useGetOrder } from "../hooks/use-orders";
 import { useGetReturn, useProcessReturn } from "../hooks/use-returns";
 import { isOpenReturn, returnStatus } from "../constants/return-status";
@@ -88,7 +89,13 @@ export function ProcessReturnScreen({ returnId }: { returnId: string }) {
 
   const { data: ret, isLoading: returnLoading } = useGetReturn(returnId);
   const { data: order, isLoading: orderLoading } = useGetOrder(ret?.orderId);
-  const { data: locations = [] } = useGetStoreLocations(activeStoreId);
+  const { data: storeLocationList = [] } = useGetStoreLocations(activeStoreId);
+  // Restocking is acting at a location: only where this person works,
+  // starting where they're working now (docs/location-access).
+  const { mine: locations, preferredId } = usePersonLocations(
+    storeLocationList as any[],
+    (l) => l.locationId as string,
+  );
   const processReturn = useProcessReturn();
 
   const [drafts, setDrafts] = useState<Record<string, LineDraft>>({});
@@ -102,9 +109,9 @@ export function ProcessReturnScreen({ returnId }: { returnId: string }) {
     [order],
   );
 
-  // Most stores have one location: default to it rather than ask.
-  const defaultLocationId =
-    locations.length === 1 ? (locations[0] as any).locationId : "";
+  // Restock where they're working; the picker below shows only when
+  // they work at more than one location here.
+  const defaultLocationId = preferredId ?? "";
   const locationOptions = (locations as any[]).map((l) => ({
     label: l.name as string,
     value: l.locationId as string,
@@ -361,8 +368,9 @@ export function ProcessReturnScreen({ returnId }: { returnId: string }) {
         currency={order?.currency}
         title="Pick a replacement item"
         submitLabel="Use item"
-        onPick={(picked) => {
-          if (exchangePickerFor) {
+        single
+        onPick={([picked]) => {
+          if (picked && exchangePickerFor) {
             setDraft(exchangePickerFor, { exchange: picked });
           }
           setExchangePickerFor(null);

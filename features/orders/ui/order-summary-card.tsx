@@ -6,6 +6,7 @@ import type { OrderWithItems } from "../types/order.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
 import { SummaryHero } from "@/shared/ui/summary-hero";
+import { describeDelivery } from "../lib/order-delivery";
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
@@ -40,12 +41,19 @@ export function OrderSummaryCard({
   order,
   canEditOrigin = false,
   onEditOrigin,
+  canEditDelivery = false,
+  onEditDelivery,
+  beforeDetails,
   paid,
   refunded,
 }: {
   order: OrderWithItems;
   canEditOrigin?: boolean;
   onEditOrigin?: () => void;
+  canEditDelivery?: boolean;
+  onEditDelivery?: () => void;
+  /** Shown between the total and the Order Summary card: the customer. */
+  beforeDetails?: React.ReactNode;
   /** Sum of succeeded payments against this order, in major units — see
    * order-detail-screen.tsx. Omitted rows entirely when undefined or 0,
    * matching admin's order-payments-card.tsx (nothing to show for an
@@ -57,13 +65,10 @@ export function OrderSummaryCard({
   refunded?: number;
 }) {
   const { money } = useFormatMoney();
+  const delivery = describeDelivery(order);
   const metaItems: { label: string; value: React.ReactNode }[] = [
     { label: "Channel", value: order.channel ?? "—" },
-    { label: "Delivery", value: order.deliveryMethodType ?? "—" },
   ];
-  if (order.shippingMethodLabel) {
-    metaItems.push({ label: "Method", value: order.shippingMethodLabel });
-  }
   metaItems.push({
     label: "Created",
     value: order.createdAt ? <FormattedDate date={order.createdAt} /> : "—",
@@ -100,6 +105,8 @@ export function OrderSummaryCard({
         ]}
       />
 
+      {beforeDetails}
+
       <View style={styles.card}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Order Summary</Text>
@@ -113,6 +120,32 @@ export function OrderSummaryCard({
               <Text style={styles.metaValue}>{m.value}</Text>
             </View>
           ))}
+
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Delivery</Text>
+            <View style={styles.metaValueRow}>
+              <Text style={styles.metaValue}>
+                {delivery
+                  ? delivery.detail
+                    ? `${delivery.kind} · ${delivery.detail}`
+                    : delivery.kind
+                  : "Not set"}
+              </Text>
+              {canEditDelivery && (
+                <Pressable
+                  onPress={onEditDelivery}
+                  hitSlop={8}
+                  accessibilityLabel="Edit delivery"
+                >
+                  <Feather
+                    name="edit-2"
+                    size={13}
+                    color={Colors.foregroundMuted}
+                  />
+                </Pressable>
+              )}
+            </View>
+          </View>
 
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Fulfillment location</Text>

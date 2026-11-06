@@ -59,6 +59,7 @@ export function InternationalWallet({
       <ErrorState
         title="Couldn't load your international sales"
         onRetry={onRetry}
+        error={error}
       />
     );
   }

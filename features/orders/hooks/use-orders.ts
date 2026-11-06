@@ -66,6 +66,64 @@ export function useGetOrder(id?: string) {
   });
 }
 
+/** Whether an Enterprise order can skip the warehouse (admin #151). */
+export type FulfilmentOptions = {
+  usesDispatch: boolean;
+  directAllowed: boolean;
+  stockAtOrigin: boolean | null;
+  reason: string | null;
+};
+
+export function useFulfilmentOptions(id: string | undefined, enabled: boolean) {
+  const axios = useAxiosAuth();
+  const authed = useEnabled();
+  return useQuery({
+    queryKey: ["orders", id, "fulfilment-options"],
+    enabled: enabled && authed && !!id,
+    queryFn: async (): Promise<FulfilmentOptions> => {
+      const res = await axios.get(`/api/orders/${id}/fulfilment-options`);
+      return res.data.data ?? res.data;
+    },
+  });
+}
+
+export type HoldStockResult = {
+  held: boolean;
+  shortfalls: { variantId: string; quantity: number; name: string | null }[];
+};
+
+/** Holds a Payment First order's stock at its location (admin #165). */
+export function useHoldOrderStock() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string): Promise<HoldStockResult> => {
+      const res = await axios.post(`/api/orders/${id}/hold-stock`);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+}
+
+/** Lets go of a Payment First order's held stock. */
+export function useReleaseOrderStock() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await axios.post(`/api/orders/${id}/release-stock`);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+}
+
 export function usePayOrder() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
