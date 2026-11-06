@@ -1,6 +1,5 @@
 import {
   View,
-  Text,
   Pressable,
   StyleSheet,
   RefreshControl,
@@ -31,7 +30,7 @@ type Tab = "new" | "in_progress" | "converted" | "archived" | "all";
 
 const TABS: { label: string; value: Tab }[] = [
   { label: "New", value: "new" },
-  { label: "In Progress", value: "in_progress" },
+  { label: "In progress", value: "in_progress" },
   { label: "Converted", value: "converted" },
   { label: "Archived", value: "archived" },
   { label: "All", value: "all" },

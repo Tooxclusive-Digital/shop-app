@@ -211,6 +211,7 @@ export function StockCountScreen() {
 
         <View style={styles.controls}>
           <SegmentedTabs<CountMode>
+            variant="segmented"
             tabs={[
               { label: "Receiving", value: "receiving" },
               { label: "Tally", value: "tally" },

@@ -39,7 +39,9 @@ import { EditQuoteItemPriceSheet } from "./edit-quote-item-price-sheet";
 import { AddQuoteCustomItemSheet } from "./add-quote-custom-item-sheet";
 import { QuoteItemTaxSheet } from "./quote-item-tax-sheet";
 import { QuotePricingPanel } from "./quote-pricing-panel";
-import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
+import { KeyValueRow } from "@/shared/ui/key-value-row";
+import { StatusDot } from "@/shared/ui/status-dot";
+import { OptionSheet } from "@/shared/ui/option-sheet";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import * as Linking from "expo-linking";
 import type { QuoteStatus, QuoteItem } from "../types/quote.type";
@@ -54,24 +56,27 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { QuoteActionsMenuSheet } from "./quote-actions-menu-sheet";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 
-function StatusBadge({ status }: { status: string }) {
-  const cfg = QUOTE_STATUS_CONFIG[status] ?? {
-    label: status,
-    bg: "transparent",
-    color: Colors.cancelledText,
-  };
-  return (
-    <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
-      <Text style={[styles.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
-    </View>
-  );
-}
-
-const STATUSES: { label: string; value: QuoteStatus }[] = [
-  { label: "New", value: "new" },
-  { label: "In Progress", value: "in_progress" },
-  { label: "Converted", value: "converted" },
-  { label: "Archived", value: "archived" },
+const STATUSES: {
+  label: string;
+  value: QuoteStatus;
+  description: string;
+}[] = [
+  { label: "New", value: "new", description: "Not picked up yet" },
+  {
+    label: "In progress",
+    value: "in_progress",
+    description: "You're working on it",
+  },
+  {
+    label: "Converted",
+    value: "converted",
+    description: "Became an order. The quote can't be edited after.",
+  },
+  {
+    label: "Archived",
+    value: "archived",
+    description: "Closed without an order. The quote can't be edited after.",
+  },
 ];
 
 export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
@@ -92,6 +97,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
   const addQuoteItems = useAddQuoteItems();
   const [sendOpen, setSendOpen] = useState(false);
   const [billToOpen, setBillToOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
   const [addItemsOpen, setAddItemsOpen] = useState(false);
   const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [editingQty, setEditingQty] = useState<{
@@ -316,7 +322,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
               >
                 {/* Summary card */}
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Quote Details</Text>
+                  <Text style={styles.cardTitle}>Quote details</Text>
 
                   <View style={styles.metaGrid}>
                     {[
@@ -344,6 +350,33 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                     ))}
                   </View>
 
+                  {/* A status you change, not tabs you switch between:
+                      a row that opens the list of statuses. Read-only
+                      once the quote is converted, archived or has an
+                      order. */}
+                  <KeyValueRow
+                    label="Status"
+                    value={
+                      <StatusDot
+                        label={
+                          QUOTE_STATUS_CONFIG[quote.status]?.label ??
+                          quote.status
+                        }
+                        color={
+                          QUOTE_STATUS_CONFIG[quote.status]?.color ??
+                          Colors.cancelledText
+                        }
+                      />
+                    }
+                    onPress={
+                      canUpdate && !isLocked && !hasOrder
+                        ? () => setStatusOpen(true)
+                        : undefined
+                    }
+                    accessibilityLabel="Change status"
+                    last
+                  />
+
                   {canUpdate && !isLocked && (
                     <Pressable
                       onPress={() => setBillToOpen(true)}
@@ -362,7 +395,7 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                     <>
                       <View style={styles.divider} />
                       <View>
-                        <Text style={styles.metaLabel}>Customer Note</Text>
+                        <Text style={styles.metaLabel}>Customer note</Text>
                         <Text style={styles.noteText}>
                           {quote.customerNote}
                         </Text>
@@ -370,19 +403,6 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                     </>
                   )}
                 </View>
-
-                {/* Status update — only if not locked */}
-                {!isLocked && !hasOrder && (
-                  <View style={styles.card}>
-                    <Text style={styles.cardTitle}>Update Status</Text>
-                    <SegmentedTabs
-                      tabs={STATUSES}
-                      value={quote.status}
-                      onChange={handleStatusChange}
-                      scrollable
-                    />
-                  </View>
-                )}
 
                 {/* Items */}
                 <View style={styles.card}>
@@ -704,6 +724,19 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             quoteId={quoteId}
           />
 
+          {quote && (
+            <OptionSheet
+              open={statusOpen}
+              title="Quote status"
+              options={STATUSES.map((st) => ({
+                ...st,
+                color: QUOTE_STATUS_CONFIG[st.value]?.color,
+              }))}
+              value={quote.status}
+              onSelect={handleStatusChange}
+              onClose={() => setStatusOpen(false)}
+            />
+          )}
           {editPriceItem && (
             <EditQuoteItemPriceSheet
               open={!!editPriceItem}

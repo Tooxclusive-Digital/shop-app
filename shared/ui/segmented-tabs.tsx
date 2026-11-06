@@ -14,19 +14,51 @@ type SegmentedTabsProps<T extends string> = {
   /** Tabs sized to their labels and scrolling sideways, for longer lists;
    * otherwise they share the row equally. */
   scrollable?: boolean;
+  /** "segmented" for a choice inside a form (Add or Remove stock, a
+   * format): a grey track with the chosen option in white. Tabs are for
+   * switching what a screen shows. */
+  variant?: "tabs" | "segmented";
 };
 
 /**
  * Tabs as underlined text with their counts beside the label (redesign,
  * 2026-11-06), the same look as FilterTabs; was a row of blue pills.
  * Kept under this name so the screens using it change in one place.
+ * With variant="segmented" it's a form's choice control instead.
  */
 export function SegmentedTabs<T extends string>({
   tabs,
   value,
   onChange,
   scrollable,
+  variant = "tabs",
 }: SegmentedTabsProps<T>) {
+  if (variant === "segmented") {
+    return (
+      <View style={styles.track} accessibilityRole="radiogroup">
+        {tabs.map((tab) => {
+          const active = tab.value === value;
+          return (
+            <Pressable
+              key={tab.value}
+              style={[styles.segment, active && styles.segmentActive]}
+              onPress={() => onChange(tab.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: active }}
+            >
+              <Text
+                style={[styles.segmentText, active && styles.segmentTextActive]}
+                numberOfLines={1}
+              >
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+
   const content = tabs.map((tab) => {
     const active = tab.value === value;
     return (
@@ -86,4 +118,29 @@ const styles = StyleSheet.create({
     color: Colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
   },
+  track: {
+    flexDirection: "row",
+    padding: 3,
+    gap: 3,
+    borderRadius: 10,
+    backgroundColor: Colors.borderLight,
+  },
+  segment: {
+    flex: 1,
+    height: 36,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  segmentActive: {
+    backgroundColor: Colors.background,
+    shadowColor: "#0b1220",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  segmentText: { fontSize: 14, fontWeight: "500", color: Colors.foregroundMuted },
+  segmentTextActive: { fontWeight: "600", color: Colors.foreground },
 });

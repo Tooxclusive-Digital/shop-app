@@ -132,6 +132,7 @@ export function AdjustInventorySheet({
             ]}
             value={direction}
             onChange={setDirection}
+            variant="segmented"
           />
           <Text style={[styles.label, { marginTop: 14 }]}>How many?</Text>
           <TextInput

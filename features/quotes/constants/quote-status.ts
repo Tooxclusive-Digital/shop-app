@@ -6,7 +6,7 @@ export const QUOTE_STATUS_CONFIG: Record<
 > = {
   new: { label: "New", bg: "transparent", color: Colors.paidText },
   in_progress: {
-    label: "In Progress",
+    label: "In progress",
     bg: "transparent",
     color: Colors.warning,
   },

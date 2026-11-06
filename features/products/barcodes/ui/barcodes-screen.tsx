@@ -180,6 +180,7 @@ function BarcodesScreenContent() {
           tabs={FORMAT_OPTIONS}
           value={format}
           onChange={setFormat}
+          variant="segmented"
         />
 
         <View style={styles.actions}>
