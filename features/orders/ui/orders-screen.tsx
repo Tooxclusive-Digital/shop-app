@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  TextInput,
   Pressable,
   StyleSheet,
   RefreshControl,
@@ -17,6 +16,8 @@ import { useOrderPermissions } from "../hooks/use-order-permissions";
 import { useInfiniteOrders } from "../hooks/use-orders";
 import { useOrderCountsForTabs } from "../hooks/use-order-counts";
 import { FilterTabs } from "@/shared/ui/filter-tabs";
+import { SearchField } from "@/shared/ui/search-field";
+import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { OrderRow } from "./order-row";
 import { ManageSalesSheet } from "./manage-sales-sheet";
@@ -46,42 +47,12 @@ const TABS: { label: string; value: OrderTab }[] = [
 
 type Section = { title: string; data: Order[] };
 
-function getSectionTitle(dateStr: string): string {
-  const date = new Date(dateStr);
-  const now = new Date();
-
-  const startOfToday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-  );
-  const startOfYesterday = new Date(startOfToday);
-  startOfYesterday.setDate(startOfYesterday.getDate() - 1);
-
-  const startOfThisWeek = new Date(startOfToday);
-  startOfThisWeek.setDate(startOfThisWeek.getDate() - startOfThisWeek.getDay());
-
-  const startOfLastWeek = new Date(startOfThisWeek);
-  startOfLastWeek.setDate(startOfLastWeek.getDate() - 7);
-
-  const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  if (date >= startOfToday) return "Today";
-  if (date >= startOfYesterday) return "Yesterday";
-  if (date >= startOfThisWeek) return "This week";
-  if (date >= startOfLastWeek) return "Last week";
-  if (date >= startOfThisMonth) return "This month";
-
-  // Older — show month + year
-  return date.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-}
-
 function groupOrdersIntoSections(orders: Order[]): Section[] {
   const map = new Map<string, Order[]>();
 
   for (const order of orders) {
     if (!order.createdAt) continue;
-    const title = getSectionTitle(order.createdAt);
+    const title = dayGroupTitle(order.createdAt);
     if (!map.has(title)) map.set(title, []);
     map.get(title)!.push(order);
   }
@@ -197,10 +168,7 @@ export function OrdersScreen() {
           : `${section.data.length} orders`;
       return (
         <View>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <Text style={styles.sectionTotal}>{total}</Text>
-          </View>
+          <DayHeading title={section.title} total={total} />
           {section.data.map((order, index) => (
             <OrderRow
               key={order.id}
@@ -249,29 +217,12 @@ export function OrdersScreen() {
           </View>
         </View>
 
-        <View style={styles.search}>
-          <Feather name="search" size={18} color={Colors.placeholder} />
-          <TextInput
-            style={styles.searchInput}
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search orders"
-            placeholderTextColor={Colors.placeholder}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            accessibilityLabel="Search orders"
-          />
-          {search !== "" && (
-            <Pressable
-              onPress={() => setSearch("")}
-              hitSlop={8}
-              accessibilityLabel="Clear search"
-            >
-              <Feather name="x" size={18} color={Colors.placeholder} />
-            </Pressable>
-          )}
-        </View>
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder="Search orders"
+          style={styles.search}
+        />
 
         <FilterTabs tabs={chips} value={tab} onChange={setTab} />
 
@@ -372,42 +323,6 @@ const styles = StyleSheet.create({
   },
   newBtnText: { fontSize: 14, fontWeight: "600", color: "#fff" },
   pressed: { opacity: 0.8 },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    height: 42,
-    marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 4,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: Colors.muted,
-  },
-  searchInput: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 15,
-    color: Colors.foreground,
-    padding: 0,
-  },
+  search: { marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
   listContent: { paddingHorizontal: 16 },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingTop: 18,
-    paddingBottom: 2,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.foregroundMuted,
-  },
-  sectionTotal: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.foregroundMuted,
-    fontVariant: ["tabular-nums"],
-  },
 });
