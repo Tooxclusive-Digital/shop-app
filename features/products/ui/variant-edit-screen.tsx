@@ -9,13 +9,16 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { useState, useMemo } from "react";
-import { SheetModal } from "@/shared/ui/sheet-modal";
-import { Feather } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useContentWidth } from "@/shared/ui/content-container";
+import { WashHeader } from "@/shared/ui/wash-header";
+import { BottomActionBar } from "@/shared/ui/bottom-action-bar";import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
-import { Button } from "@/shared/ui/button";
 import {
   useUpdateVariant,
   useGetProductGallery,
+  useGetProductVariants,
 } from "../hooks/use-product-variants";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
@@ -23,9 +26,7 @@ import type { ProductVariant } from "../types/product.type";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
-  variant: ProductVariant | null;
+  variant: ProductVariant;
   productId: string;
 };
 
@@ -74,7 +75,40 @@ const vStyles = StyleSheet.create({
   },
 });
 
-export function VariantSheet({ open, onClose, variant, productId }: Props) {
+/**
+ * One variant's photo, prices, stock, SKU and size, on its own page (it
+ * was a tall sheet). Loads the product's variants and edits the one in
+ * the route; saving goes back to the variants list.
+ */
+export function VariantEditScreen({
+  productId,
+  variantId,
+}: {
+  productId: string;
+  variantId: string;
+}) {
+  const { data: variants = [], isLoading } = useGetProductVariants(productId);
+  const variant = variants.find((v) => v.id === variantId) ?? null;
+  if (!variant) {
+    return (
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+        <WashHeader title="Variant" />
+        {isLoading ? (
+          <ActivityIndicator color={Colors.primary} style={styles.loading} />
+        ) : (
+          <Text style={styles.missing}>This variant was removed.</Text>
+        )}
+      </SafeAreaView>
+    );
+  }
+  // Keyed so the fourteen fields seed from this variant, not a sync.
+  return <VariantForm key={variant.id} variant={variant} productId={productId} />;
+}
+
+function VariantForm({ variant, productId }: Props) {
+  const contentWidth = useContentWidth();
+  const open = true;
+  const onClose = () => router.back();
   const { activeStoreId } = useStoreScope();
   const updateMutation = useUpdateVariant(productId);
   const { data: rawGalleryImages = [], isLoading: galleryLoading } =
@@ -231,8 +265,6 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     }
   };
 
-  if (!variant) return null;
-
   const variantLabel =
     [variant.option1, variant.option2, variant.option3]
       .filter(Boolean)
@@ -241,22 +273,9 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
     "Variant";
 
   return (
-    <SheetModal
-      visible={open}
-      onClose={onClose}
-      keyboardAvoiding
-      padded={false}
-      sheetStyle={{ maxHeight: "92%" }}
-    >
-        <View style={styles.header}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {variantLabel}
-          </Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Feather name="x" size={22} color={Colors.placeholder} />
-          </Pressable>
-        </View>
-
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={[styles.column, contentWidth]}>
+        <WashHeader title={variantLabel} />
         <ScrollView
           style={styles.body}
           keyboardShouldPersistTaps="handled"
@@ -462,21 +481,31 @@ export function VariantSheet({ open, onClose, variant, productId }: Props) {
             </View>
           )}
 
-          <Button
-            onPress={handleSave}
-            loading={updateMutation.isPending}
-            style={styles.saveBtn}
-          >
-            Save Changes
-          </Button>
-
-          <View style={{ height: 32 }} />
+          <View style={{ height: 24 }} />
         </ScrollView>
-    </SheetModal>
+
+        <BottomActionBar
+          primary={{
+            label: "Save changes",
+            onPress: handleSave,
+            loading: updateMutation.isPending,
+          }}
+        />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: Colors.background },
+  column: { flex: 1 },
+  loading: { marginTop: 40 },
+  missing: {
+    marginTop: 16,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    color: Colors.foregroundMuted,
+  },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,
@@ -510,7 +539,7 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     flex: 1,
   },
-  body: { padding: 16 },
+  body: { flex: 1, paddingHorizontal: 16, paddingTop: 4 },
   galleryRow: { flexDirection: "row", gap: 8, paddingBottom: 4 },
   galleryThumb: {
     width: 84,
