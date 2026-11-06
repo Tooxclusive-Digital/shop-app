@@ -85,7 +85,7 @@ export function EditCustomerSheet({
       sheetStyle={{ maxHeight: "85%" }}
     >
 <View style={styles.header}>
-          <Text style={styles.title}>Edit Customer</Text>
+          <Text style={styles.title}>Choose a customer</Text>
           <Pressable onPress={onClose} hitSlop={8}>
             <Feather name="x" size={22} color={Colors.placeholder} />
           </Pressable>
