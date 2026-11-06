@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
+  ScrollView,
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -126,59 +127,68 @@ export function EditCustomerSheet({
             </View>
           )}
 
-          {/* Customer list */}
-          <View style={styles.customerList}>
-            {customers.map((c) => {
-              const isSelected = c.id === selectedCustomerId;
-              const name = customerName(c);
-              // The company too, as admin's picker, when it isn't just
-              // the name again.
-              const company =
-                c.companyName && !sameName(c.companyName, name)
-                  ? c.companyName
-                  : null;
-              return (
-                <Pressable
-                  key={c.id}
-                  style={[
-                    styles.customerRow,
-                    isSelected && styles.customerRowActive,
-                  ]}
-                  onPress={() => setSelectedCustomerId(c.id)}
-                >
-                  <View style={styles.customerAvatar}>
-                    <Text style={styles.customerAvatarText}>
-                      {(name[0] ?? "?").toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={styles.customerInfo}>
-                    <Text style={styles.customerName}>{name}</Text>
-                    <Text style={styles.customerEmail}>
-                      {[company, c.email].filter(Boolean).join(" · ")}
-                    </Text>
-                  </View>
-                  {isSelected && (
-                    <Feather
-                      name="check-circle"
-                      size={20}
-                      color={Colors.primary}
-                    />
-                  )}
-                </Pressable>
-              );
-            })}
-            {!isLoading && customers.length === 0 && (
-              <Text style={styles.empty}>No customers found.</Text>
-            )}
-          </View>
+        </View>
 
+        {/* Customer list: scrolls between the search and the footer. */}
+        <ScrollView
+          style={styles.list}
+          contentContainerStyle={styles.customerList}
+          keyboardShouldPersistTaps="handled"
+        >
+          {customers.map((c) => {
+            const isSelected = c.id === selectedCustomerId;
+            const name = customerName(c);
+            // The company too, as admin's picker, when it isn't just
+            // the name again.
+            const company =
+              c.companyName && !sameName(c.companyName, name)
+                ? c.companyName
+                : null;
+            return (
+              <Pressable
+                key={c.id}
+                style={({ pressed }) => [
+                  styles.customerRow,
+                  pressed && styles.pressed,
+                ]}
+                onPress={() => setSelectedCustomerId(c.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+              >
+                <View style={styles.customerAvatar}>
+                  <Text style={styles.customerAvatarText}>
+                    {(name[0] ?? "?").toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.customerInfo}>
+                  <Text style={styles.customerName}>{name}</Text>
+                  <Text style={styles.customerEmail}>
+                    {[company, c.email].filter(Boolean).join(" · ")}
+                  </Text>
+                </View>
+                {isSelected && (
+                  <Feather
+                    name="check-circle"
+                    size={20}
+                    color={Colors.primary}
+                  />
+                )}
+              </Pressable>
+            );
+          })}
+          {!isLoading && customers.length === 0 && (
+            <Text style={styles.empty}>No customers found.</Text>
+          )}
+        </ScrollView>
+
+        {/* Fixed footer, as Add products: white, above the list. */}
+        <View style={styles.footer}>
           <Button
             onPress={handleSave}
             loading={updateCustomerShipping.isPending}
             disabled={!selectedCustomerId}
-            style={styles.saveBtn}
           >
-            {onPick ? "Use this customer" : "Save Customer"}
+            {onPick ? "Use this customer" : "Save customer"}
           </Button>
         </View>
       </SheetModal>
@@ -221,54 +231,52 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   searchInput: { flex: 1, fontSize: 14, color: Colors.foreground },
-  selectedBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 10,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
+  selectedBox: { flexDirection: "row", alignItems: "center", gap: 8 },
   selectedText: {
     fontSize: 13,
     color: Colors.primary,
     fontWeight: "600",
     flex: 1,
   },
-  customerList: { gap: 6, maxHeight: 300 },
+  list: { flexShrink: 1 },
+  customerList: { paddingHorizontal: 16, paddingBottom: 8 },
   customerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.muted,
+    gap: 12,
+    minHeight: 58,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
   },
-  customerRowActive: {
-    backgroundColor: Colors.primaryLight,
-    borderColor: Colors.primary,
-  },
+  pressed: { opacity: 0.6 },
   customerAvatar: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.muted,
     alignItems: "center",
     justifyContent: "center",
   },
-  customerAvatarText: { fontSize: 14, fontWeight: "600", color: "#fff" },
+  customerAvatarText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.foregroundMuted,
+  },
   customerInfo: { flex: 1 },
-  customerName: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  customerEmail: { fontSize: 11, color: Colors.placeholder },
+  customerName: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  customerEmail: { fontSize: 13, color: Colors.foregroundMuted },
   empty: {
     fontSize: 13,
     color: Colors.placeholder,
     textAlign: "center",
     padding: 16,
   },
-  saveBtn: { marginTop: 8 },
+  footer: {
+    padding: 16,
+    paddingBottom: 32,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+    backgroundColor: Colors.card,
+  },
 });
