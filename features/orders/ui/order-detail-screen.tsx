@@ -552,6 +552,10 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     .filter(Boolean)
     .join(" ")
     .trim();
+  // Only "Guest" when the order has no customer at all: a linked one
+  // whose details didn't come back (a backend from before #207) shows
+  // the address's contact without the label.
+  const isGuest = !order?.customerId;
   const guestCustomer: OrderCustomer | null =
     order && !order.customer && (guestName || guestAddress?.email)
       ? {
@@ -683,7 +687,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   <OrderCustomerCard
                     customer={guestCustomer}
                     canOpenCustomer={false}
-                    guest
+                    guest={isGuest}
                   />
                 ) : (
                   <Text style={styles.noCustomer}>No customer</Text>
