@@ -7,9 +7,10 @@ import { SearchField } from "@/shared/ui/search-field";
 
 type Props = {
   title: string;
-  /** Search state is owned by the screen so it can drive queries/debounce. */
-  search: string;
-  onSearchChange: (value: string) => void;
+  /** Search state is owned by the screen so it can drive queries/debounce.
+   * Leave both out for a list with no search. */
+  search?: string;
+  onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
   /** Rendered as a blue "New" button when provided. */
   onAdd?: () => void;
@@ -63,12 +64,14 @@ export function ListScreenHeader({
           )}
         </View>
       </View>
-      <SearchField
-        value={search}
-        onChangeText={onSearchChange}
-        placeholder={searchPlaceholder}
-        style={styles.search}
-      />
+      {onSearchChange ? (
+        <SearchField
+          value={search ?? ""}
+          onChangeText={onSearchChange}
+          placeholder={searchPlaceholder}
+          style={styles.search}
+        />
+      ) : null}
     </View>
   );
 }

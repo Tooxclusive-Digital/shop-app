@@ -1,5 +1,4 @@
 import { View, Text, Pressable, StyleSheet, Image } from "react-native";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { Service } from "../types/service.type";
@@ -10,6 +9,20 @@ type Props = {
   trailing?: React.ReactNode;
 };
 
+/** "45 min", "1 h", "1 h 30 min". */
+function formatDuration(minutes: number) {
+  if (!minutes || minutes < 60) return `${minutes ?? 0} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+/**
+ * One service as a ledger row (redesign, 2026-11-06): its name, then how
+ * long it takes and whether it can be booked online, as text; the price
+ * on the right. The photo shows when there is one; no placeholder box or
+ * tinted badges.
+ */
 export function ServiceRow({ service, onPress, trailing }: Props) {
   const { fromMinor } = useFormatMoney();
 
@@ -23,10 +36,20 @@ export function ServiceRow({ service, onPress, trailing }: Props) {
     return label;
   })();
 
+  const sub = [
+    formatDuration(service.durationMinutes),
+    !service.isActive
+      ? "Inactive"
+      : service.isBookableOnline
+        ? "Bookable online"
+        : "Not bookable online",
+  ].join(" · ");
+
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={onPress}
+      accessibilityRole="button"
     >
       {service.imageUrl ? (
         <Image
@@ -34,60 +57,24 @@ export function ServiceRow({ service, onPress, trailing }: Props) {
           style={styles.image}
           resizeMode="cover"
         />
-      ) : (
-        <View style={styles.imagePlaceholder}>
-          <Feather name="briefcase" size={16} color={Colors.subtle} />
-        </View>
-      )}
+      ) : null}
 
       <View style={styles.info}>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text
+          style={[styles.name, !service.isActive && styles.inactive]}
+          numberOfLines={1}
+        >
           {service.name}
         </Text>
-
-        <View style={styles.metaRow}>
-          <Text style={styles.meta}>{service.durationMinutes} min</Text>
-
-          <View
-            style={[
-              styles.badge,
-              {
-                backgroundColor: service.isActive
-                  ? Colors.paidBg
-                  : Colors.muted,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.badgeText,
-                {
-                  color: service.isActive
-                    ? Colors.paidText
-                    : Colors.placeholder,
-                },
-              ]}
-            >
-              {service.isActive ? "Active" : "Inactive"}
-            </Text>
-          </View>
-
-          {service.isBookableOnline && (
-            <View style={[styles.badge, styles.onlineBadge]}>
-              <Text style={[styles.badgeText, styles.onlineBadgeText]}>
-                Bookable online
-              </Text>
-            </View>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.trailingCol}>
-        <Text style={styles.price} numberOfLines={1}>
-          {priceLabel}
+        <Text style={styles.meta} numberOfLines={1}>
+          {sub}
         </Text>
-        {trailing}
       </View>
+
+      <Text style={styles.price} numberOfLines={1}>
+        {priceLabel}
+      </Text>
+      {trailing}
     </Pressable>
   );
 }
@@ -96,11 +83,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
     gap: 12,
+    paddingVertical: 12,
   },
-  pressed: { backgroundColor: Colors.muted },
+  pressed: { opacity: 0.6 },
   image: {
     width: 40,
     height: 40,
@@ -108,29 +94,16 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
     flexShrink: 0,
   },
-  imagePlaceholder: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: Colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
+  info: { flex: 1, minWidth: 0, gap: 3 },
+  name: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
+  inactive: { color: Colors.foregroundMuted },
+  meta: { fontSize: 13, color: Colors.foregroundMuted },
+  price: {
     flexShrink: 0,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    maxWidth: "40%",
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.foreground,
+    fontVariant: ["tabular-nums"],
   },
-  info: { flex: 1, gap: 4 },
-  name: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
-  trailingCol: {
-    alignItems: "flex-end",
-    justifyContent: "center",
-    gap: 8,
-  },
-  price: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  meta: { fontSize: 12, color: Colors.foregroundMuted },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: "600" },
-  onlineBadge: { backgroundColor: Colors.primaryLight },
-  onlineBadgeText: { color: Colors.primary },
 });
