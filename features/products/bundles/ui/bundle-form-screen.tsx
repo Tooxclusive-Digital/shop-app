@@ -376,7 +376,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                 Add product
               </Button>
 
-              {errorText && <Text style={styles.errorText}>{errorText}</Text>}
+              {!!errorText && <Text style={styles.errorText}>{errorText}</Text>}
 
               <Button onPress={handleSubmit} loading={submitting}>
                 {isEdit ? "Save Changes" : "Create Bundle"}

@@ -279,7 +279,7 @@ export function InventoryOverviewScreen() {
                       <Text style={styles.variantTitle}>
                         {v.variantTitle ?? "Default"}
                       </Text>
-                      {v.sku && (
+                      {!!v.sku && (
                         <Text style={styles.variantSku}>SKU: {v.sku}</Text>
                       )}
                       {v.lowStock && (

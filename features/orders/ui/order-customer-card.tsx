@@ -85,14 +85,14 @@ export function OrderCustomerCard({
           )}
         </View>
       </Pressable>
-      {customer.phone && (
+      {!!customer.phone && (
         <ContactButton
           icon="phone"
           label={`Call ${name}`}
           onPress={() => Linking.openURL(`tel:${customer.phone}`)}
         />
       )}
-      {customer.email && (
+      {!!customer.email && (
         <ContactButton
           icon="mail"
           label={`Email ${name}`}

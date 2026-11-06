@@ -201,7 +201,7 @@ export function DateOverridesList({ resourceId }: Props) {
                   </Text>
                 </View>
               </View>
-              {override.reason && (
+              {!!override.reason && (
                 <Text style={styles.overrideReason} numberOfLines={1}>
                   {override.reason}
                 </Text>

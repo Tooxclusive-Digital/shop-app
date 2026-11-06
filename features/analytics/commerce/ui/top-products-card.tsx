@@ -49,7 +49,7 @@ export function TopProductsCard({
               <Text style={styles.name} numberOfLines={1}>
                 {p.productName ?? p.name ?? "—"}
               </Text>
-              {p.variantTitle && (
+              {!!p.variantTitle && (
                 <Text style={styles.variant} numberOfLines={1}>
                   {p.variantTitle}
                 </Text>

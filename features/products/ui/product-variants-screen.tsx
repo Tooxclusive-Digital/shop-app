@@ -661,7 +661,7 @@ export function ProductVariantsScreen({ productId }: Props) {
                   </Pressable>
                 )}
 
-                {generateError && (
+                {!!generateError && (
                   <View style={styles.errorBox}>
                     <Text style={styles.errorText}>{generateError}</Text>
                   </View>

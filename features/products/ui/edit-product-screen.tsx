@@ -95,7 +95,7 @@ function Field({
         multiline={multiline}
         textAlignVertical={multiline ? "top" : "center"}
       />
-      {hint && <Text style={fieldStyles.hint}>{hint}</Text>}
+      {!!hint && <Text style={fieldStyles.hint}>{hint}</Text>}
     </View>
   );
 }

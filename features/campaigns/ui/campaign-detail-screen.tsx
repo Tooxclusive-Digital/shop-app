@@ -273,7 +273,7 @@ export function CampaignDetailScreen({ id }: { id: string }) {
         </View>
 
         <Text style={styles.subject}>{campaign.subject || "(No subject)"}</Text>
-        {campaign.previewText && (
+        {!!campaign.previewText && (
           <Text style={styles.previewText}>{campaign.previewText}</Text>
         )}
 
@@ -290,13 +290,13 @@ export function CampaignDetailScreen({ id }: { id: string }) {
               AUDIENCE_LABEL[campaign.audienceType] ?? campaign.audienceType
             }
           />
-          {campaign.scheduledAt && (
+          {!!campaign.scheduledAt && (
             <MetaRow
               label="Scheduled for"
               value={formatDate(campaign.scheduledAt) ?? "—"}
             />
           )}
-          {campaign.sentAt && (
+          {!!campaign.sentAt && (
             <MetaRow label="Sent" value={formatDate(campaign.sentAt) ?? "—"} />
           )}
         </View>

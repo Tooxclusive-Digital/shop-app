@@ -72,7 +72,7 @@ export function ConfirmActionSheet({
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.description}>{description}</Text>
 
-        {requireText && (
+        {!!requireText && (
           <View style={styles.requireBox}>
             <Text style={styles.requireLabel}>
               Type <Text style={styles.requireCode}>{requireText}</Text> to

@@ -52,7 +52,7 @@ export function TipsCarousel() {
               onPress={() => tip.ctaUrl && WebBrowser.openBrowserAsync(tip.ctaUrl)}
             >
               <Card style={styles.card} padded={false}>
-                {tip.imageUrl && (
+                {!!tip.imageUrl && (
                   <Image source={{ uri: tip.imageUrl }} style={styles.image} />
                 )}
                 <View style={styles.cardBody}>

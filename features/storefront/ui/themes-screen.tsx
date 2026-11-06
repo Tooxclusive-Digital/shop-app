@@ -92,7 +92,7 @@ function ThemeCard({
         <View style={styles.themeBottom}>
           <View style={styles.themeBottomLeft}>
             <Text style={styles.themeName}>{theme.name}</Text>
-            {theme.description && (
+            {!!theme.description && (
               <Text style={styles.themeDesc} numberOfLines={1}>
                 {theme.description}
               </Text>

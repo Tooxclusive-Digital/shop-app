@@ -273,7 +273,7 @@ export function PluginsScreen() {
                       {connection.googleAccountEmail}
                     </Text>
                   )}
-                  {connection?.lastError && (
+                  {!!connection?.lastError && (
                     <Text style={styles.cardError} numberOfLines={2}>
                       {connection.lastError}
                     </Text>

@@ -91,7 +91,7 @@ export function RecentOrdersCard({
               {/* Info */}
               <View style={styles.orderInfo}>
                 <Text style={styles.orderNumber}>{o.orderNumber}</Text>
-                {items[0] && (
+                {!!items[0] && (
                   <Text style={styles.orderItem} numberOfLines={1}>
                     {items[0].productName}
                     {items.length > 1 ? ` +${items.length - 1} more` : ""}

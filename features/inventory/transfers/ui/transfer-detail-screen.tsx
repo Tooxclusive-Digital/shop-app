@@ -158,13 +158,13 @@ export function TransferDetailScreen({ transfer }: Props) {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Details</Text>
           <InfoRow label="Created" value={createdAt} />
-          {completedAt && (
+          {!!completedAt && (
             <>
               <View style={styles.divider} />
               <InfoRow label="Completed" value={completedAt} />
             </>
           )}
-          {transfer.reference && (
+          {!!transfer.reference && (
             <>
               <View style={styles.divider} />
               <InfoRow label="Reference" value={transfer.reference} />
@@ -180,7 +180,7 @@ export function TransferDetailScreen({ transfer }: Props) {
             label="Total Qty"
             value={String(transfer.totalQuantity ?? 0)}
           />
-          {transfer.notes && (
+          {!!transfer.notes && (
             <>
               <View style={styles.divider} />
               <InfoRow label="Notes" value={transfer.notes} />
@@ -205,7 +205,7 @@ export function TransferDetailScreen({ transfer }: Props) {
                       {item.productName ?? "Product"}
                       {item.variantTitle ? ` · ${item.variantTitle}` : ""}
                     </Text>
-                    {item.sku && (
+                    {!!item.sku && (
                       <Text style={styles.itemSku}>SKU: {item.sku}</Text>
                     )}
                   </View>

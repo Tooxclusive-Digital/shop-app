@@ -34,7 +34,7 @@ export function Input({
 
   return (
     <View style={styles.wrapper}>
-      {label && (
+      {!!label && (
         <Text style={styles.label}>
           {label}
           {required && <Text style={styles.required}> *</Text>}

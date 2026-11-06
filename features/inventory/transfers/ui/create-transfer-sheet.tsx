@@ -349,7 +349,7 @@ export function CreateTransferSheet({
                     <Text style={styles.variantResultName} numberOfLines={1}>
                       {v.productName ?? "Product"} · {v.title}
                     </Text>
-                    {v.sku && (
+                    {!!v.sku && (
                       <Text style={styles.variantResultSku}>SKU: {v.sku}</Text>
                     )}
                   </View>

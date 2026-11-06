@@ -40,7 +40,7 @@ export function MoreSectionCard({
 function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
   return (
     <View style={styles.section}>
-      {title && <Text style={styles.sectionTitle}>{title}</Text>}
+      {!!title && <Text style={styles.sectionTitle}>{title}</Text>}
       <View style={styles.card}>
         {items.map((item) => (
           <View key={item.label}>

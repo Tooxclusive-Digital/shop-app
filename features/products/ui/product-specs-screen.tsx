@@ -256,7 +256,7 @@ function ProductSpecsScreenInner({ productId }: { productId: string }) {
                     </View>
                   </View>
 
-                  {row.customGroup && (
+                  {!!row.customGroup && (
                     <TextInput
                       style={styles.input}
                       value={row.group}
@@ -350,7 +350,7 @@ function ProductSpecsScreenInner({ productId }: { productId: string }) {
                   {diagram.image ? "Replace diagram" : "Upload diagram"}
                 </Button>
               </View>
-              {diagram.image && (
+              {!!diagram.image && (
                 <View style={styles.flex}>
                   <Button
                     variant="outline"
@@ -363,7 +363,7 @@ function ProductSpecsScreenInner({ productId }: { productId: string }) {
                 </View>
               )}
             </View>
-            {diagramError && <Text style={styles.error}>{diagramError}</Text>}
+            {!!diagramError && <Text style={styles.error}>{diagramError}</Text>}
           </View>
         </KeyboardAwareScrollView>
       </View>

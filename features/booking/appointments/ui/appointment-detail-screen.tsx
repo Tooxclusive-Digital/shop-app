@@ -231,7 +231,7 @@ export function AppointmentDetailScreen({
 
         <Section title="Customer">
           <Row label="Email" value={appointment.guestEmail} />
-          {appointment.guestPhone && (
+          {!!appointment.guestPhone && (
             <Row label="Phone" value={appointment.guestPhone} />
           )}
         </Section>
@@ -265,7 +265,7 @@ export function AppointmentDetailScreen({
                 </Button>
               </View>
             )}
-            {appointment.orderId && (
+            {!!appointment.orderId && (
               <Pressable
                 style={styles.linkBtn}
                 onPress={() =>
@@ -294,7 +294,7 @@ export function AppointmentDetailScreen({
           </Section>
         )}
 
-        {appointment.customerNote && (
+        {!!appointment.customerNote && (
           <Section title="Customer note">
             <Text style={styles.noteText}>{appointment.customerNote}</Text>
           </Section>

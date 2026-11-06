@@ -59,15 +59,15 @@ function PickupRow({
           </View>
         </View>
 
-        {item.state && (
+        {!!item.state && (
           <Text style={styles.rowMeta}>{item.state.replace(/_/g, " ")}</Text>
         )}
-        {item.address1 && (
+        {!!item.address1 && (
           <Text style={styles.rowAddress} numberOfLines={1}>
             {item.address1}
           </Text>
         )}
-        {item.inventoryName && (
+        {!!item.inventoryName && (
           <Text style={styles.rowInventory}>Origin: {item.inventoryName}</Text>
         )}
       </View>

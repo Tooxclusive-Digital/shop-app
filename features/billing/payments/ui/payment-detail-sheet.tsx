@@ -94,12 +94,12 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
                 : "—"
             }
           />
-          {payment.provider && (
+          {!!payment.provider && (
             <MetaItem label="Provider" value={payment.provider} />
           )}
         </View>
 
-        {payment.reference && (
+        {!!payment.reference && (
           <>
             <View style={styles.divider} />
             <View style={styles.referenceRow}>
@@ -111,7 +111,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
         {/* Links */}
         {(payment.orderId || payment.invoiceId) && (
           <View style={styles.linksRow}>
-            {payment.orderId && (
+            {!!payment.orderId && (
               <Pressable
                 style={styles.linkBtn}
                 onPress={() => {
@@ -123,7 +123,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
                 <Text style={styles.linkBtnText}>View Order</Text>
               </Pressable>
             )}
-            {payment.invoiceId && (
+            {!!payment.invoiceId && (
               <Pressable
                 style={styles.linkBtn}
                 onPress={() => {

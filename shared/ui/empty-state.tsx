@@ -29,7 +29,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={styles.wrapper}>
-      {icon && (
+      {!!icon && (
         <View style={styles.iconCircle}>
           <Feather name={icon} size={40} color={Colors.foregroundMuted} />
         </View>
@@ -37,7 +37,7 @@ export function EmptyState({
 
       <Text style={styles.title}>{title}</Text>
 
-      {description && <Text style={styles.description}>{description}</Text>}
+      {!!description && <Text style={styles.description}>{description}</Text>}
 
       {(primaryAction || secondaryAction) && (
         <View style={styles.actions}>

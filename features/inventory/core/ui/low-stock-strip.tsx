@@ -40,7 +40,7 @@ export function LowStockStrip() {
               <Text style={styles.productName} numberOfLines={1}>
                 {r.productName}
               </Text>
-              {r.variantTitle && (
+              {!!r.variantTitle && (
                 <Text style={styles.variantTitle} numberOfLines={1}>
                   {r.variantTitle}
                 </Text>

@@ -35,7 +35,7 @@ export function CollectionRow({ collection, onPress }: Props) {
           </Text>
         </View>
 
-        {collection.description && (
+        {!!collection.description && (
           <Text style={styles.desc} numberOfLines={1}>
             {collection.description}
           </Text>

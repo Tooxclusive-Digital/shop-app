@@ -539,7 +539,7 @@ function PlanCard({
       )}
 
       <Text style={styles.planName}>{plan.name}</Text>
-      {plan.description && (
+      {!!plan.description && (
         <Text style={styles.planDesc}>{plan.description}</Text>
       )}
 

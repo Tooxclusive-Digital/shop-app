@@ -113,7 +113,7 @@ export function DispatchRow({ dispatch: d }: Props) {
             </Pressable>
 
             {/* Total */}
-            {d.total && (
+            {!!d.total && (
               <Text style={styles.total}>
                 {money(Number(d.total), d.currency)}
               </Text>
@@ -136,13 +136,13 @@ export function DispatchRow({ dispatch: d }: Props) {
             )}
           </View>
 
-          {d.note && (
+          {!!d.note && (
             <Text style={styles.note} numberOfLines={1}>
               Note: {d.note}
             </Text>
           )}
 
-          {d.dispatchedAt && (
+          {!!d.dispatchedAt && (
             <Text style={styles.dispatchedAt}>
               Dispatched: {new Date(d.dispatchedAt).toLocaleString()}
             </Text>

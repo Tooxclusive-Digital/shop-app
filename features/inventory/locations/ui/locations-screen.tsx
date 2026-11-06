@@ -79,7 +79,7 @@ function LocationRow({
           </View>
         </View>
 
-        {location.code && <Text style={styles.rowCode}>{location.code}</Text>}
+        {!!location.code && <Text style={styles.rowCode}>{location.code}</Text>}
         {/* Admin's "Online orders" column (#137). */}
         <Text style={styles.rowCode}>
           {location.fulfillsOnlineOrders

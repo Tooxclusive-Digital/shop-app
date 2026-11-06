@@ -204,7 +204,7 @@ function BarcodesScreenContent() {
           </Button>
         </View>
 
-        {lastResult && (
+        {!!lastResult && (
           <ResultsPanel
             result={lastResult}
             onPrint={handlePrint}

@@ -159,7 +159,7 @@ export function RecordPaymentSheet({
               />
             )}
           />
-          {errors.amount && (
+          {!!errors.amount && (
             <Text style={styles.fieldError}>Enter a valid amount</Text>
           )}
 

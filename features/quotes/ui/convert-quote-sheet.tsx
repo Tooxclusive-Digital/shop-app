@@ -226,7 +226,7 @@ export function ConvertQuoteSheet({
                 )}
               </View>
 
-              {customerId && (
+              {!!customerId && (
                 <Pressable
                   style={styles.clearCustomerRow}
                   onPress={() => setCustomerId(null)}

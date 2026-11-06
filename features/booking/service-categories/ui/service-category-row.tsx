@@ -36,7 +36,7 @@ export function ServiceCategoryRow({
             {category.name}
           </Text>
 
-          {category.description && (
+          {!!category.description && (
             <Text style={styles.desc} numberOfLines={1}>
               {category.description}
             </Text>

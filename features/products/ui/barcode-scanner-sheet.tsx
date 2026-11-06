@@ -131,7 +131,7 @@ export function BarcodeScannerSheet({
                   <View style={[styles.corner, styles.cornerBL]} />
                   <View style={[styles.corner, styles.cornerBR]} />
 
-                  {scanned && (
+                  {!!scanned && (
                     <View style={styles.scannedOverlay}>
                       <Feather
                         name="check-circle"

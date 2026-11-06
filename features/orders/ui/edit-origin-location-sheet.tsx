@@ -72,7 +72,7 @@ export function EditOriginLocationSheet({
         </Pressable>
       </View>
 
-      {currentLocationName && (
+      {!!currentLocationName && (
         <View style={styles.currentBox}>
           <Text style={styles.currentLabel}>Current location</Text>
           <Text style={styles.currentValue}>{currentLocationName}</Text>

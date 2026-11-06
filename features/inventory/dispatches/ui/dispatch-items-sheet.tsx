@@ -68,12 +68,12 @@ export function DispatchItemsSheet({
                     {dispatch.status}
                   </Text>
                 </View>
-                {dispatch.customerName && (
+                {!!dispatch.customerName && (
                   <Text style={styles.metaCustomer} numberOfLines={1}>
                     {dispatch.customerName}
                   </Text>
                 )}
-                {dispatch.total && (
+                {!!dispatch.total && (
                   <Text style={styles.metaTotal}>
                     {money(
                       Number(dispatch.total),
@@ -114,11 +114,11 @@ export function DispatchItemsSheet({
                   <Text style={styles.itemName} numberOfLines={2}>
                     {item.name}
                   </Text>
-                  {item.sku && <Text style={styles.itemSku}>{item.sku}</Text>}
+                  {!!item.sku && <Text style={styles.itemSku}>{item.sku}</Text>}
                 </View>
                 <View style={styles.itemRight}>
                   <Text style={styles.itemQty}>×{item.quantity}</Text>
-                  {item.unitPrice && (
+                  {!!item.unitPrice && (
                     <Text style={styles.itemPrice}>
                       {money(Number(item.unitPrice), dispatch.currency)}
                     </Text>

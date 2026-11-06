@@ -216,7 +216,7 @@ export default function RegisterForm() {
                         }))}
                         onChange={onChange}
                       />
-                      {errors.country && (
+                      {!!errors.country && (
                         <FormError message={errors.country.message!} />
                       )}
                     </View>
@@ -245,7 +245,7 @@ export default function RegisterForm() {
                         }))}
                         onChange={onChange}
                       />
-                      {errors.useCase && (
+                      {!!errors.useCase && (
                         <FormError message={errors.useCase.message!} />
                       )}
                     </View>
@@ -291,7 +291,7 @@ export default function RegisterForm() {
                 </Pressable>
               )}
             />
-            {errors.terms && <FormError message={errors.terms.message!} />}
+            {!!errors.terms && <FormError message={errors.terms.message!} />}
 
             <Controller
               control={control}

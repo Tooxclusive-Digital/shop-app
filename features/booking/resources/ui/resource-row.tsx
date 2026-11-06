@@ -39,7 +39,7 @@ export function ResourceRow({ resource, onPress }: Props) {
           </Text>
         </View>
 
-        {resource.role && (
+        {!!resource.role && (
           <Text style={styles.role} numberOfLines={1}>
             {resource.role}
           </Text>

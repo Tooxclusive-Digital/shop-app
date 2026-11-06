@@ -834,7 +834,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 alreadyPaid={alreadyPaid}
                 currency={order.currency}
               />
-              {order.customerId && (
+              {!!order.customerId && (
                 <LoyaltyRedemptionSheet
                   open={loyaltyOpen}
                   onClose={() => setLoyaltyOpen(false)}

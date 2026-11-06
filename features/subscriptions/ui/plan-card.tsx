@@ -91,7 +91,7 @@ export function PlanCard({ subscription, onUpgrade, companyName }: Props) {
           <Text style={styles.planName} numberOfLines={1}>
             {plan.name}
           </Text>
-          {plan.description && (
+          {!!plan.description && (
             <Text style={styles.planDesc} numberOfLines={2}>
               {plan.description}
             </Text>

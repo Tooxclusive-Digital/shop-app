@@ -320,7 +320,7 @@ export default function SetupClient() {
                         )}
                       </View>
                     )}
-                    {formState.errors.domain && (
+                    {!!formState.errors.domain && (
                       <FormError message={formState.errors.domain.message!} />
                     )}
                   </View>
@@ -506,7 +506,7 @@ export default function SetupClient() {
               />
             )}
 
-            {submitError && <FormError message={submitError} />}
+            {!!submitError && <FormError message={submitError} />}
 
             <View style={styles.stageActions}>
               <Button variant="outline" onPress={back} style={styles.backStageBtn}>

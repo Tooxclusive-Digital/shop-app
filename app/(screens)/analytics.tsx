@@ -284,7 +284,7 @@ function AnalyticsScreenContent() {
                         <Text style={styles.tableName} numberOfLines={1}>
                           {r.productName ?? "—"}
                         </Text>
-                        {r.variantTitle && (
+                        {!!r.variantTitle && (
                           <Text style={styles.tableSubtext}>
                             {r.variantTitle}
                           </Text>
@@ -318,7 +318,7 @@ function AnalyticsScreenContent() {
                           <Text style={styles.tableName} numberOfLines={1}>
                             {r.productName ?? "—"}
                           </Text>
-                          {r.sku && (
+                          {!!r.sku && (
                             <Text style={styles.tableSubtext}>{r.sku}</Text>
                           )}
                         </View>

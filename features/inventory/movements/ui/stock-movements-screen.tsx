@@ -110,7 +110,7 @@ function LedgerRow({ item }: { item: InventoryLedgerRow }) {
             "—"
           )}
         </Text>
-        {item.note && (
+        {!!item.note && (
           <Text style={styles.note} numberOfLines={2}>
             {item.note}
           </Text>

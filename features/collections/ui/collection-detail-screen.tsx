@@ -193,7 +193,7 @@ export function CollectionDetailScreen({ collectionId }: Props) {
             </View>
           </View>
 
-          {data.description && (
+          {!!data.description && (
             <Text style={styles.description}>{data.description}</Text>
           )}
 
@@ -209,13 +209,13 @@ export function CollectionDetailScreen({ collectionId }: Props) {
         {(metaTitle || metaDescription) && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>SEO</Text>
-            {metaTitle && (
+            {!!metaTitle && (
               <>
                 <Text style={styles.fieldLabel}>Meta Title</Text>
                 <Text style={styles.fieldValue}>{metaTitle}</Text>
               </>
             )}
-            {metaDescription && (
+            {!!metaDescription && (
               <>
                 <View style={styles.divider} />
                 <Text style={styles.fieldLabel}>Meta Description</Text>

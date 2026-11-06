@@ -167,7 +167,7 @@ export function SearchScreen() {
                                 </Text>
                               )}
                             </View>
-                            {row.status && (
+                            {!!row.status && (
                               <Text style={styles.rowStatus}>{row.status}</Text>
                             )}
                           </Pressable>

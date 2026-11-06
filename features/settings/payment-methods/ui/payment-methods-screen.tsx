@@ -141,12 +141,12 @@ function MethodCard({
                     : "Off"}
             </Text>
           </View>
-          {def.description && (
+          {!!def.description && (
             <Text style={styles.cardDescription} numberOfLines={2}>
               {def.description}
             </Text>
           )}
-          {row?.lastError && (
+          {!!row?.lastError && (
             <Text style={styles.cardError} numberOfLines={2}>
               {row.lastError}
             </Text>

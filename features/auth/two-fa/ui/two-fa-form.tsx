@@ -108,11 +108,11 @@ export default function TwoFaForm() {
                   </View>
                 )}
               />
-              {errors.code && (
+              {!!errors.code && (
                 <Text style={styles.fieldError}>{errors.code.message}</Text>
               )}
 
-              {verifyError && <FormError message={verifyError} />}
+              {!!verifyError && <FormError message={verifyError} />}
 
               <Button onPress={handleSubmit(onSubmit)} loading={isVerifying}>
                 Verify Code
@@ -150,7 +150,7 @@ export default function TwoFaForm() {
                 </Button>
               )}
 
-              {resendError && <FormError message={resendError} />}
+              {!!resendError && <FormError message={resendError} />}
             </View>
           </View>
         </View>

@@ -37,7 +37,7 @@ export function ServiceAddonRow({ addon, onPress, trailing, leading }: Props) {
             </Text>
           </View>
 
-          {addon.description && (
+          {!!addon.description && (
             <Text style={styles.desc} numberOfLines={1}>
               {addon.description}
             </Text>

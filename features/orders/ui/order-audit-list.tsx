@@ -28,7 +28,7 @@ export function OrderAuditList({ events }: { events: OrderEvent[] }) {
                 {e.fromStatus} → {e.toStatus}
               </Text>
             )}
-            {e.message && <Text style={styles.eventMessage}>{e.message}</Text>}
+            {!!e.message && <Text style={styles.eventMessage}>{e.message}</Text>}
             <Text style={styles.eventDate}>
               {e.createdAt ? <FormattedDateTime date={e.createdAt} /> : "—"}
             </Text>

@@ -52,7 +52,7 @@ export function LatestNotificationCard() {
             <Text style={styles.notifTitle} numberOfLines={1}>
               {latest.title}
             </Text>
-            {latest.body && (
+            {!!latest.body && (
               <Text style={styles.notifBody} numberOfLines={1}>
                 {latest.body}
               </Text>
