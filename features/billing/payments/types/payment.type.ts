@@ -1,7 +1,9 @@
 export type PaymentMethod =
   | "bank_transfer"
   | "cash"
+  | "pos"
   | "card_manual"
+  | "manual"
   | "gateway"
   | "other";
 // Must match backend's payment_status enum exactly (schema/enum.schema.ts).
