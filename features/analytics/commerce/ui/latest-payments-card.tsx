@@ -3,6 +3,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { LatestPaymentRow } from "../types/commerce-analytics.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { SkeletonMetricCard } from "@/shared/ui/skeleton";
+import { paymentMethodLabel } from "@/features/billing/payments/constants/payment-status";
 
 const STATUS_STYLES: Record<string, { bg: string; color: string }> = {
   paid: { bg: "transparent", color: "#16a34a" },
@@ -55,7 +56,7 @@ export function LatestPaymentsCard({
           <View key={p.id} style={styles.row}>
             <View style={styles.left}>
               <Text style={styles.method}>
-                {p.method?.toUpperCase() ?? "—"}
+                {paymentMethodLabel(p.method)}
               </Text>
               <StatusBadge status={p.status} />
             </View>

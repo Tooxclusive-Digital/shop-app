@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import {
   PAYMENT_STATUS_CONFIG,
-  PAYMENT_METHOD_LABEL,
+  paymentMethodLabel,
 } from "../constants/payment-status";
 import { useGeneratePaymentReceiptPdf } from "../hooks/use-payments";
 import { Button } from "@/shared/ui/button";
@@ -83,7 +83,7 @@ export function PaymentDetailSheet({ open, onClose, payment }: Props) {
         <View style={styles.metaGrid}>
           <MetaItem
             label="Method"
-            value={PAYMENT_METHOD_LABEL[payment.method] ?? payment.method}
+            value={paymentMethodLabel(payment.method)}
           />
           <MetaItem label="Currency" value={payment.currency} />
           <MetaItem
