@@ -1,6 +1,6 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { PAYMENT_METHOD_LABEL } from "../constants/payment-status";
+import { paymentMethodLabel } from "../constants/payment-status";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
 
@@ -12,7 +12,7 @@ type Props = {
 
 export function PaymentRow({ payment, onPress, last }: Props) {
   const { money } = useFormatMoney();
-  const method = PAYMENT_METHOD_LABEL[payment.method] ?? payment.method;
+  const method = paymentMethodLabel(payment.method);
   const amount = money(Number(payment.amountMinor ?? 0) / 100, payment.currency);
   const customer = customerName(payment);
   const invoiceNumber = (payment as any).invoiceNumber;

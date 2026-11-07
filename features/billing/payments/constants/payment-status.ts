@@ -13,10 +13,20 @@ export const PAYMENT_STATUS_CONFIG: Record<
   reversed: { label: "Reversed", bg: Colors.errorLight, color: Colors.error },
 };
 
-export const PAYMENT_METHOD_LABEL: Record<string, string> = {
+const PAYMENT_METHOD_LABEL: Record<string, string> = {
   bank_transfer: "Bank transfer",
   cash: "Cash",
+  pos: "POS machine",
   card_manual: "Card",
+  manual: "Manual",
   gateway: "Online",
   other: "Other",
 };
+
+/** "bank_transfer" -> "Bank transfer". Never shows the stored value. */
+export function paymentMethodLabel(method?: string | null) {
+  if (!method) return "—";
+  if (PAYMENT_METHOD_LABEL[method]) return PAYMENT_METHOD_LABEL[method];
+  const words = method.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
