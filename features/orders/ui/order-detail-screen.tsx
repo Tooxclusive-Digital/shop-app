@@ -182,6 +182,10 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // Paid in full or with the warehouse: the backend refuses item, discount
   // and shipping-fee changes then (admin #132).
   const totalsLocked = isLocked || isPaid || isAwaitingDispatch;
+  // Until it's sent for dispatch, a paid order can still grow: more of an
+  // item, or a new one. It then goes back to awaiting payment for the
+  // difference, which is asked first (backend #234, admin #189).
+  const canGrowPaid = order?.status === "paid";
   // Delivery, Pickup or In store can still be put right after the sale;
   // only its fee follows totalsLocked (as admin).
   const canEditDelivery = canUpdate && order?.status !== "cancelled";
@@ -476,11 +480,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
   // Items, discount and shipping only while the totals can change: the
   // backend refuses them once paid or with the warehouse (admin #132).
+  // Items can still be added to a paid order (canGrowPaid).
   const canAddItems =
     !!order &&
     (order.sourceType === "manual" || order.sourceType === "quote") &&
     canEditManual &&
-    !totalsLocked;
+    (!totalsLocked || canGrowPaid);
   const moreMenuItems: ActionMenuItem[] = [];
   if (order) {
     if (canAddItems) {
@@ -712,7 +717,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   orderId={order.id}
                   items={order.items ?? []}
                   currency={order.currency}
-                  isLocked={totalsLocked}
+                  isLocked={totalsLocked && !canGrowPaid}
+                  growOnly={canGrowPaid}
                 />
                 <View style={styles.totals}>
                   <OrderTotals order={order} />
@@ -775,6 +781,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currency={order.currency}
                 locationId={order.originInventoryLocationId}
                 locationName={order.originLocationName}
+                paid={canGrowPaid}
               />
               <OrderCustomItemSheet
                 open={addCustomItemOpen}
