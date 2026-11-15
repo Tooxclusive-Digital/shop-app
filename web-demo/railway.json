@@ -5,7 +5,7 @@
   },
   "deploy": {
     "startCommand": "node web-demo/server.mjs dist",
-    "healthcheckPath": "/",
+    "healthcheckPath": "/app",
     "restartPolicyType": "ON_FAILURE"
   }
 }
