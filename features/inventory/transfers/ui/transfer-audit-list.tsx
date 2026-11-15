@@ -9,7 +9,20 @@ import type {
 
 const DEFAULT_VISIBLE = 3;
 
+// Each step's entry, named as the person did it (admin #180).
+const STEP_TITLE: Record<string, string> = {
+  requested: "Requested",
+  accepted: "Request accepted",
+  declined: "Request declined",
+  dispatched: "Dispatched",
+  received: "Received",
+  resolved: "Shortfall settled",
+  cancelled: "Cancelled",
+  recalled: "Recalled",
+};
+
 function title(e: TransferActivity) {
+  if (e.step && STEP_TITLE[e.step]) return STEP_TITLE[e.step];
   switch (e.kind) {
     case "created":
       return "Created";

@@ -24,7 +24,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useVariantSearch } from "@/features/products/hooks/use-variant-search";
 import { useGetStoreLocations } from "../../core/hooks/use-inventory";
 import type { StoreLocationRow } from "../../core/types/inventory.type";
-import { useCreateTransfer } from "../hooks/use-transfers";
+import { useCreateTransfer, useRequestTransfer } from "../hooks/use-transfers";
 
 type Line = { variantId: string; label: string; quantity: string };
 
@@ -41,30 +41,49 @@ function locationOption(l: StoreLocationRow) {
  * location the person works at, starting where they're working now),
  * where to, a reference and note, and the items with quantities.
  * Creating it opens the transfer's own page.
+ *
+ * As a request (a Sales Lead asking for stock, admin #180) it's the other
+ * way round: "To" is where they work, "From" is anywhere else, and the
+ * origin accepts or declines it.
  */
-export function NewTransferScreen() {
+export function NewTransferScreen({
+  mode = "send",
+}: {
+  mode?: "send" | "request";
+}) {
+  const isRequest = mode === "request";
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const createTransfer = useCreateTransfer();
+  const requestTransfer = useRequestTransfer();
+  const saving = createTransfer.isPending || requestTransfer.isPending;
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
   const activeLocations = useMemo(
     () => locations.filter((l) => l.isActive),
     [locations],
   );
-  // "From" is only where this person works; "To" can be anywhere.
+  // The person's own end ("From" when sending, "To" when requesting) is
+  // only where they work; the other end can be anywhere else.
   const { mine, preferredId } = usePersonLocations(
     activeLocations,
     (l) => l.locationId,
   );
-  const defaultFrom =
+  const defaultOwn =
     mine.find((l) => l.locationId === preferredId)?.locationId ??
     mine[0]?.locationId ??
     "";
 
-  const [fromPicked, setFromPicked] = useState<string | null>(null);
-  const fromId = fromPicked ?? defaultFrom;
-  const [toId, setToId] = useState("");
+  const [ownPicked, setOwnPicked] = useState<string | null>(null);
+  const ownId = ownPicked ?? defaultOwn;
+  const [otherId, setOtherId] = useState("");
+  const fromId = isRequest ? otherId : ownId;
+  const toId = isRequest ? ownId : otherId;
+  // The two ends can't be the same place.
+  const pickOwn = (id: string) => {
+    setOwnPicked(id);
+    if (id === otherId) setOtherId("");
+  };
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -78,7 +97,7 @@ export function NewTransferScreen() {
     setSearch,
   } = useVariantSearch(activeStoreId, false);
 
-  const toOptions = activeLocations.filter((l) => l.locationId !== fromId);
+  const otherOptions = activeLocations.filter((l) => l.locationId !== ownId);
   const nameOf = (id: string) =>
     locations.find((l) => l.locationId === id)?.name;
 
@@ -97,6 +116,7 @@ export function NewTransferScreen() {
   const save = async () => {
     if (!fromId) return setError("Choose where the stock comes from");
     if (!toId) return setError("Choose where it's going");
+    if (fromId === toId) return setError("Choose two different locations");
     const items = lines
       .filter((l) => Number(l.quantity) > 0)
       .map((l) => ({
@@ -107,13 +127,20 @@ export function NewTransferScreen() {
     if (items.length === 0) return setError("Check the quantities");
     setError(null);
     try {
-      const created = await createTransfer.mutateAsync({
-        fromLocationId: fromId,
-        toLocationId: toId,
-        reference: reference.trim() || undefined,
-        notes: notes.trim() || undefined,
-        items,
-      });
+      const created = isRequest
+        ? await requestTransfer.mutateAsync({
+            fromLocationId: fromId,
+            toLocationId: toId,
+            notes: notes.trim() || undefined,
+            items,
+          })
+        : await createTransfer.mutateAsync({
+            fromLocationId: fromId,
+            toLocationId: toId,
+            reference: reference.trim() || undefined,
+            notes: notes.trim() || undefined,
+            items,
+          });
       if (created?.id) {
         router.replace(`/(screens)/inventory/transfers/${created.id}` as any);
       } else {
@@ -121,7 +148,10 @@ export function NewTransferScreen() {
       }
     } catch (e) {
       setError(
-        getApiErrorMessage(e) ?? "Could not create the transfer. Try again.",
+        getApiErrorMessage(e) ??
+          (isRequest
+            ? "Could not send the request. Try again."
+            : "Could not create the transfer. Try again."),
       );
     }
   };
@@ -131,7 +161,7 @@ export function NewTransferScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={[styles.column, contentWidth]}>
-        <WashHeader title="New transfer" />
+        <WashHeader title={isRequest ? "Request stock" : "New transfer"} />
 
         <KeyboardAwareScrollView
           style={styles.scroll}
@@ -155,23 +185,29 @@ export function NewTransferScreen() {
             />
           </View>
 
-          <View style={styles.field}>
-            <Text style={styles.label}>Reference (optional)</Text>
-            <TextInput
-              style={styles.input}
-              value={reference}
-              onChangeText={setReference}
-              placeholder="e.g. TRF-2026-0001"
-              placeholderTextColor={Colors.placeholder}
-            />
-          </View>
+          {!isRequest && (
+            <View style={styles.field}>
+              <Text style={styles.label}>Reference (optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={reference}
+                onChangeText={setReference}
+                placeholder="e.g. TRF-2026-0001"
+                placeholderTextColor={Colors.placeholder}
+              />
+            </View>
+          )}
           <View style={styles.field}>
             <Text style={styles.label}>Note (optional)</Text>
             <TextInput
               style={styles.input}
               value={notes}
               onChangeText={setNotes}
-              placeholder="Anything the other location should know"
+              placeholder={
+                isRequest
+                  ? "What it's for, and when you need it"
+                  : "Anything the other location should know"
+              }
               placeholderTextColor={Colors.placeholder}
             />
           </View>
@@ -218,7 +254,9 @@ export function NewTransferScreen() {
 
             {lines.length === 0 ? (
               <Text style={styles.none}>
-                Search above to add what&apos;s moving.
+                {isRequest
+                  ? "Search above to add what you need."
+                  : "Search above to add what's moving."}
               </Text>
             ) : (
               <View>
@@ -263,30 +301,26 @@ export function NewTransferScreen() {
 
         <BottomActionBar
           primary={{
-            label: "Create transfer",
+            label: isRequest ? "Send request" : "Create transfer",
             onPress: save,
-            loading: createTransfer.isPending,
+            loading: saving,
           }}
         />
 
         <OptionSheet
           open={picker === "from"}
           title="From"
-          options={mine.map(locationOption)}
+          options={(isRequest ? otherOptions : mine).map(locationOption)}
           value={fromId}
-          onSelect={(id) => {
-            setFromPicked(id);
-            // A destination can't also be the origin.
-            if (id === toId) setToId("");
-          }}
+          onSelect={(id) => (isRequest ? setOtherId(id) : pickOwn(id))}
           onClose={() => setPicker(null)}
         />
         <OptionSheet
           open={picker === "to"}
           title="To"
-          options={toOptions.map(locationOption)}
+          options={(isRequest ? mine : otherOptions).map(locationOption)}
           value={toId}
-          onSelect={setToId}
+          onSelect={(id) => (isRequest ? pickOwn(id) : setOtherId(id))}
           onClose={() => setPicker(null)}
         />
       </View>
