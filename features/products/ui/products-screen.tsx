@@ -305,7 +305,12 @@ export function ProductsScreen() {
                 showStatus={statusFilter === "all"}
                 last={index === sortedProducts.length - 1}
                 onPress={() =>
-                  router.push(`/(screens)/products/${item.id}` as any)
+                  router.push(
+                    // A bundle opens its own screen, as in admin.
+                    (item.productType === "bundle"
+                      ? `/(screens)/products/bundles/${item.id}`
+                      : `/(screens)/products/${item.id}`) as any,
+                  )
                 }
               />
             )}
