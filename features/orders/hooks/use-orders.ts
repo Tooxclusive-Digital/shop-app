@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { orderEditError, owingQuery } from "../lib/order-will-owe";
 import type {
   ListOrdersParams,
   Order,
@@ -366,20 +367,23 @@ export function useUpdateOrderItem() {
       itemId,
       quantity,
       unitPrice,
+      acceptOwing,
     }: {
       orderId: string;
       itemId: string;
       quantity?: number;
       unitPrice?: number;
+      /** On a paid order: go back to awaiting payment for what this adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/items/${itemId}`,
+          `/api/orders/${orderId}/items/${itemId}${owingQuery(acceptOwing)}`,
           { quantity, unitPrice },
         );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
@@ -424,20 +428,22 @@ export function useAddOrderItem() {
       orderId,
       variantId,
       quantity,
+      acceptOwing,
     }: {
       orderId: string;
       variantId: string;
       quantity: number;
+      /** On a paid order: go back to awaiting payment for what this adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
-        const res = await axios.post(`/api/orders/manual/items`, {
-          orderId,
-          variantId,
-          quantity,
-        });
+        const res = await axios.post(
+          `/api/orders/manual/items${owingQuery(acceptOwing)}`,
+          { orderId, variantId, quantity },
+        );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
@@ -457,23 +463,24 @@ export function useAddOrderCustomItem() {
       unitPrice,
       quantity,
       note,
+      acceptOwing,
     }: {
       orderId: string;
       name: string;
       unitPrice: number;
       quantity?: number;
       note?: string | null;
+      /** On a paid order: go back to awaiting payment for what this adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
-        const res = await axios.post(`/api/orders/${orderId}/custom-items`, {
-          name,
-          unitPrice,
-          quantity,
-          note,
-        });
+        const res = await axios.post(
+          `/api/orders/${orderId}/custom-items${owingQuery(acceptOwing)}`,
+          { name, unitPrice, quantity, note },
+        );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
@@ -494,6 +501,7 @@ export function useUpdateOrderCustomItem() {
       unitPrice,
       quantity,
       note,
+      acceptOwing,
     }: {
       orderId: string;
       itemId: string;
@@ -501,15 +509,17 @@ export function useUpdateOrderCustomItem() {
       unitPrice?: number;
       quantity?: number;
       note?: string | null;
+      /** On a paid order: go back to awaiting payment for what this adds. */
+      acceptOwing?: boolean;
     }) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/custom-items/${itemId}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${owingQuery(acceptOwing)}`,
           { name, unitPrice, quantity, note },
         );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {

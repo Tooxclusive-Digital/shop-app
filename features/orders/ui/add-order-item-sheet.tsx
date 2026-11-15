@@ -12,6 +12,7 @@ import {
 import { useState } from "react";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useAddOrderItem } from "../hooks/use-orders";
+import { askToAddToPaid } from "../lib/order-will-owe";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { QuantityStepper } from "@/shared/ui/quantity-stepper";
@@ -57,6 +58,9 @@ type Props = {
    * the store's total across every location (admin #161). */
   locationId?: string | null;
   locationName?: string | null;
+  /** A paid order: it goes back to awaiting payment for what's added, so
+   * that's asked first. */
+  paid?: boolean;
 };
 
 type VariantOption = ReturnType<typeof useVariantSearch>["options"][number];
@@ -98,6 +102,7 @@ export function AddOrderItemSheet({
   submitLabel = "Add to order",
   locationId,
   locationName,
+  paid = false,
 }: Props) {
   const { activeStoreId } = useStoreScope();
   const { money } = useFormatMoney();
@@ -226,6 +231,16 @@ export function AddOrderItemSheet({
       setAdding(false);
       return;
     }
+    if (paid) {
+      const addedMajor = picks.reduce(
+        (sum, p) => sum + Number(p.unitPrice ?? 0) * p.quantity,
+        0,
+      );
+      if (!(await askToAddToPaid(money(addedMajor, currency)))) {
+        setAdding(false);
+        return;
+      }
+    }
     const added: string[] = [];
     let failed: PickedVariant | null = null;
     try {
@@ -235,6 +250,7 @@ export function AddOrderItemSheet({
           orderId,
           variantId: p.variantId,
           quantity: p.quantity,
+          acceptOwing: paid,
         });
         added.push(p.variantId);
       }

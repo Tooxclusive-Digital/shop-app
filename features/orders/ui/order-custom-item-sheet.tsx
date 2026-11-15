@@ -9,6 +9,8 @@ import { Button } from "@/shared/ui/button";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Colors } from "@/shared/constants/colors";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { askToOwe, OrderWillOweError } from "../lib/order-will-owe";
 
 type Props = {
   open: boolean;
@@ -38,6 +40,7 @@ export function OrderCustomItemSheet({
 }: Props) {
   const addItem = useAddOrderCustomItem();
   const updateItem = useUpdateOrderCustomItem();
+  const { money } = useFormatMoney();
 
   const [name, setName] = useState(editing?.name ?? "");
   const [price, setPrice] = useState(
@@ -80,26 +83,41 @@ export function OrderCustomItemSheet({
     }
     if (!orderId) return;
 
+    const save = (acceptOwing?: boolean) =>
+      isEditing
+        ? updateItem.mutateAsync({
+            orderId,
+            itemId: editing.itemId,
+            name: name.trim(),
+            unitPrice: priceNum,
+            quantity: qtyNum,
+            acceptOwing,
+          })
+        : addItem.mutateAsync({
+            orderId,
+            name: name.trim(),
+            unitPrice: priceNum,
+            quantity: qtyNum,
+            acceptOwing,
+          });
+
     try {
-      if (isEditing) {
-        await updateItem.mutateAsync({
-          orderId,
-          itemId: editing.itemId,
-          name: name.trim(),
-          unitPrice: priceNum,
-          quantity: qtyNum,
-        });
-      } else {
-        await addItem.mutateAsync({
-          orderId,
-          name: name.trim(),
-          unitPrice: priceNum,
-          quantity: qtyNum,
-        });
+      try {
+        await save();
+      } catch (e) {
+        // A paid order: ask before it goes back to awaiting payment.
+        if (!(e instanceof OrderWillOweError)) throw e;
+        if (!(await askToOwe(e, name.trim(), (n) => money(n, currency)))) {
+          return;
+        }
+        await save(true);
       }
       handleClose();
     } catch (e: any) {
-      setError(getApiErrorMessage(e) ?? "Could not save custom item — please try again.");
+      setError(
+        getApiErrorMessage(e) ??
+          "Could not save custom item — please try again.",
+      );
     }
   };
 

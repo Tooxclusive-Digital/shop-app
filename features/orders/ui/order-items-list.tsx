@@ -23,15 +23,25 @@ import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Thumb } from "@/shared/ui/thumb";
+import { askToOwe, OrderWillOweError } from "../lib/order-will-owe";
 
 type Props = {
   orderId: string;
   items: OrderItem[];
   currency?: string;
   isLocked?: boolean;
+  /** A paid order: items can be added to or raised (asked first, since it
+   * goes back to awaiting payment), not lowered, removed or repriced. */
+  growOnly?: boolean;
 };
 
-export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
+export function OrderItemsList({
+  orderId,
+  items,
+  currency,
+  isLocked,
+  growOnly = false,
+}: Props) {
   const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
   const removeItem = useRemoveOrderItem();
@@ -54,22 +64,40 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
     value: string;
   } | null>(null);
 
+  const setQty = (item: OrderItem, quantity: number, acceptOwing?: boolean) =>
+    item.isCustom
+      ? updateCustomItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity,
+          acceptOwing,
+        })
+      : updateItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity,
+          acceptOwing,
+        });
+
   const handleQty = async (item: OrderItem, newQty: number) => {
     if (newQty <= 0) return;
+    if (growOnly && newQty < item.quantity) {
+      Alert.alert(
+        "This order is paid",
+        "Items can be added to it, but not taken off. To give money back, refund it.",
+      );
+      return;
+    }
     setPendingId(item.id);
     try {
-      if (item.isCustom) {
-        await updateCustomItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity: newQty,
-        });
-      } else {
-        await updateItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity: newQty,
-        });
+      try {
+        await setQty(item, newQty);
+      } catch (e) {
+        // A paid order: ask before it goes back to awaiting payment.
+        if (!(e instanceof OrderWillOweError)) throw e;
+        const what = `${newQty - item.quantity} × ${item.name}`;
+        if (!(await askToOwe(e, what, (n) => money(n, currency)))) return;
+        await setQty(item, newQty, true);
       }
     } catch (e: any) {
       Alert.alert("Error", e.message);
@@ -161,7 +189,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
               <View style={styles.priceRow}>
                 <Pressable
                   onPress={() => {
-                    if (isLocked) return;
+                    if (isLocked || growOnly) return;
                     if (item.isCustom) {
                       setCustomItemSheet({
                         itemId: item.id,
@@ -173,11 +201,13 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                       setEditPriceItem(item);
                     }
                   }}
-                  disabled={isLocked}
+                  disabled={isLocked || growOnly}
                 >
                   <Text style={styles.sub}>
                     {item.quantity} ×{" "}
-                    <Text style={!isLocked && styles.unitPriceEditable}>
+                    <Text
+                      style={!isLocked && !growOnly && styles.unitPriceEditable}
+                    >
                       {money(Number(item.unitPrice ?? 0), currency)}
                     </Text>
                     {item.sku ? ` · ${item.sku}` : ""}
@@ -188,16 +218,23 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
               {/* Qty controls */}
               {isLocked ? null : (
                 <View style={styles.qtyRow}>
-                  <Pressable
-                    style={[
-                      styles.qtyBtn,
-                      (isBusy || item.quantity <= 1) && styles.qtyBtnDisabled,
-                    ]}
-                    onPress={() => handleQty(item, item.quantity - 1)}
-                    disabled={isBusy || item.quantity <= 1}
-                  >
-                    <Feather name="minus" size={16} color={Colors.foreground} />
-                  </Pressable>
+                  {!growOnly && (
+                    <Pressable
+                      style={[
+                        styles.qtyBtn,
+                        (isBusy || item.quantity <= 1) &&
+                          styles.qtyBtnDisabled,
+                      ]}
+                      onPress={() => handleQty(item, item.quantity - 1)}
+                      disabled={isBusy || item.quantity <= 1}
+                    >
+                      <Feather
+                        name="minus"
+                        size={16}
+                        color={Colors.foreground}
+                      />
+                    </Pressable>
+                  )}
 
                   {isEditingThisQty ? (
                     <TextInput
@@ -234,19 +271,29 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     <Feather name="plus" size={16} color={Colors.foreground} />
                   </Pressable>
 
-                  <Pressable
-                    onPress={() => handleRemove(item)}
-                    disabled={isBusy}
-                    hitSlop={8}
-                    style={styles.remove}
-                    accessibilityLabel={`Remove ${item.name}`}
-                  >
-                    {isBusy ? (
-                      <ActivityIndicator size="small" color={Colors.error} />
-                    ) : (
-                      <Text style={styles.removeText}>Remove</Text>
-                    )}
-                  </Pressable>
+                  {growOnly ? (
+                    isBusy && (
+                      <ActivityIndicator
+                        size="small"
+                        color={Colors.foregroundMuted}
+                        style={styles.remove}
+                      />
+                    )
+                  ) : (
+                    <Pressable
+                      onPress={() => handleRemove(item)}
+                      disabled={isBusy}
+                      hitSlop={8}
+                      style={styles.remove}
+                      accessibilityLabel={`Remove ${item.name}`}
+                    >
+                      {isBusy ? (
+                        <ActivityIndicator size="small" color={Colors.error} />
+                      ) : (
+                        <Text style={styles.removeText}>Remove</Text>
+                      )}
+                    </Pressable>
+                  )}
                 </View>
               )}
             </View>
