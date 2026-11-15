@@ -179,6 +179,8 @@ export function ProductDetailScreen({ productId }: Props) {
   const price = product.salePrice ?? product.regularPrice;
   const mine = stockRows.filter((r) => r.productId === product.id);
   const stockHere = mine.reduce((sum, r) => sum + Number(r.inStock ?? 0), 0);
+  // Never held here at all: "Not stocked", not a sold-out 0.
+  const notStockedHere = mine.length > 0 && mine.every((r) => r.notStocked);
   const stats = [
     ...(isSimple && price != null
       ? [{ label: "Price", value: money(price) }]
@@ -186,10 +188,14 @@ export function ProductDetailScreen({ productId }: Props) {
     ...(!stockLoading && mine.length > 0
       ? [
           {
-            label: currentLocation
-              ? `In stock at ${currentLocation.name}`
-              : "In stock",
-            value: String(stockHere),
+            label: notStockedHere
+              ? currentLocation
+                ? `At ${currentLocation.name}`
+                : "Stock"
+              : currentLocation
+                ? `In stock at ${currentLocation.name}`
+                : "In stock",
+            value: notStockedHere ? "Not stocked" : String(stockHere),
           },
         ]
       : []),
