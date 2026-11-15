@@ -35,7 +35,13 @@ export function TopCropImage({ source, height, style, borderRadius }: Props) {
         style={{ width: "100%", aspectRatio: naturalRatio }}
         resizeMode="cover"
         onLoad={(e) => {
-          const { width, height: h } = e.nativeEvent.source;
+          // Phones report the size as `source`. On the web the event is
+          // the browser's own load event, and the size is on its <img>.
+          const event = e.nativeEvent as typeof e.nativeEvent & {
+            target?: { naturalWidth?: number; naturalHeight?: number };
+          };
+          const width = event.source?.width ?? event.target?.naturalWidth;
+          const h = event.source?.height ?? event.target?.naturalHeight;
           if (width && h) setNaturalRatio(width / h);
         }}
       />

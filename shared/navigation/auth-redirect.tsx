@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useRootNavigationState, useRouter, useSegments } from "expo-router";
 import { useAuthStore } from "@/shared/store/auth-store";
 import { useStores } from "@/shared/hooks/use-stores";
+import { IS_DEMO } from "@/features/demo/is-demo";
 
 /**
  * Keeps the user on the right side of sign-in and setup:
@@ -60,13 +61,18 @@ export function AuthRedirect() {
 
   const needsSetup = isOwner && onboardingCompleted === false;
   const inAuth = segments[0] === "(auth)";
+  const onWelcome = inAuth && (segments as string[])[1] === "welcome";
   const onSetup = (segments as string[]).includes("setup");
 
   useEffect(() => {
     if (!navReady) return;
 
     if (status === "unauthenticated") {
-      if (!inAuth) router.replace("/(auth)/welcome");
+      // The demo has no sign-in or sign-up screens: its welcome screen
+      // signs the visitor in.
+      if (!inAuth || (IS_DEMO && !onWelcome)) {
+        router.replace("/(auth)/welcome");
+      }
       return;
     }
     if (status !== "authenticated") return;
@@ -76,7 +82,7 @@ export function AuthRedirect() {
       return;
     }
     if (inAuth || onSetup) router.replace("/(drawer)/(tabs)");
-  }, [navReady, status, needsSetup, inAuth, onSetup, router]);
+  }, [navReady, status, needsSetup, inAuth, onWelcome, onSetup, router]);
 
   return null;
 }

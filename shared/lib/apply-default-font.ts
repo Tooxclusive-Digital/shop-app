@@ -1,4 +1,4 @@
-import { Text, TextInput } from "react-native";
+import { Platform, Text, TextInput } from "react-native";
 import { Fonts } from "@/shared/constants/fonts";
 
 /**
@@ -59,6 +59,24 @@ function patch(Component: typeof Text | typeof TextInput) {
   };
   const original = anyComponent.render;
   if (typeof original !== "function") return;
+
+  // On the web (the public demo), Text renders straight to a DOM element,
+  // whose style must be a single object: the array below crashed every
+  // screen with a nested <Text> ("Failed to set an indexed property [0] on
+  // CSSStyleDeclaration"). So the font goes in with the props there,
+  // before react-native-web resolves the style.
+  if (Platform.OS === "web") {
+    anyComponent.render = function render(...args: unknown[]) {
+      const [props, ...rest] = args as [{ style?: unknown } | undefined];
+      const applied = resolveFontStyle(props?.style);
+      if (!applied) return original.apply(this, args);
+      return original.apply(this, [
+        { ...props, style: [props?.style, applied] },
+        ...rest,
+      ]);
+    };
+    return;
+  }
 
   anyComponent.render = function render(...args: unknown[]) {
     const element = original.apply(this, args);
