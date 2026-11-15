@@ -46,12 +46,14 @@ function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
       committed: 0,
       onHand: 0,
       lowStock: false,
+      notStocked: true,
       children: [],
     };
     g.inStock += Number(r.inStock ?? 0);
     g.committed += Number(r.committed ?? 0);
     g.onHand += Number(r.onHand ?? 0);
     g.lowStock = g.lowStock || Boolean(r.lowStock);
+    g.notStocked = g.notStocked && Boolean(r.notStocked);
     g.children.push(r);
     map.set(key, g);
   }
@@ -252,6 +254,7 @@ export function InventoryOverviewScreen() {
                 <Text style={styles.groupMeta}>
                   {item.children.length} variant
                   {item.children.length !== 1 ? "s" : ""}
+                  {item.notStocked ? " · Not stocked" : ""}
                 </Text>
               </View>
             </View>
@@ -282,9 +285,13 @@ export function InventoryOverviewScreen() {
                       {!!v.sku && (
                         <Text style={styles.variantSku}>SKU: {v.sku}</Text>
                       )}
-                      {v.lowStock && (
+                      {v.lowStock ? (
                         <Text style={styles.variantLowStock}>Low stock</Text>
-                      )}
+                      ) : v.notStocked ? (
+                        <Text style={styles.variantNotStocked}>
+                          Not stocked
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
 
@@ -564,6 +571,7 @@ const styles = StyleSheet.create({
   variantTitle: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   variantLowStock: { fontSize: 11, color: Colors.warning, marginTop: 1 },
+  variantNotStocked: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   variantRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   adjustBtn: {
     paddingHorizontal: 12,
