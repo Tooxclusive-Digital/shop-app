@@ -47,6 +47,27 @@ describe("useAxiosAuth: a 401 refreshes the token", () => {
     expect(mockRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it("not again for a minute after a 429", async () => {
+    mockRefresh.mockRejectedValue(
+      Object.assign(new Error("refresh-unavailable"), { status: 429 }),
+    );
+    await expect(axiosInstance.get("/a")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    await expect(axiosInstance.get("/b")).rejects.toMatchObject({
+      response: { status: 401 },
+    });
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+
+    // A minute on, it asks again.
+    const now = Date.now();
+    const clock = jest.spyOn(Date, "now").mockReturnValue(now + 61_000);
+    mockRefresh.mockResolvedValue("new");
+    await expect(axiosInstance.get("/c")).resolves.toMatchObject({ data: "ok" });
+    expect(mockRefresh).toHaveBeenCalledTimes(2);
+    clock.mockRestore();
+  });
+
   it("again for a later expiry", async () => {
     mockRefresh.mockResolvedValue("new");
     await axiosInstance.get("/a");
