@@ -1,12 +1,15 @@
-// Serves the app's web build: the public demo on a phone (docs/demo/plan.md).
+// Serves the app's web build: the public demo on a phone (docs/demo/plan.md),
+// at demo.salescenta.com/app. The demo dashboard passes /app through to this
+// service over Railway's private network; it has no address of its own.
 //
 //   npx expo export --platform web --output-dir dist   (EXPO_PUBLIC_DEMO=true)
 //   node web-demo/server.mjs dist
 //
-// No dependencies. Every path without a file gets index.html (the app
-// routes in the browser); hashed build files are cached for a year and
-// index.html never; text is gzipped once and kept in memory; nothing is
-// indexed. PORT comes from Railway.
+// No dependencies. Everything is under BASE_PATH (/app, as the export's
+// experiments.baseUrl in app.config.js); other paths go to it. Every path
+// without a file gets index.html (the app routes in the browser); hashed
+// build files are cached for a year and index.html never; text is gzipped
+// once and kept in memory; nothing is indexed. PORT comes from Railway.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { existsSync, statSync } from "node:fs";
@@ -15,6 +18,7 @@ import { gzipSync } from "node:zlib";
 
 const root = resolve(process.argv[2] ?? "dist");
 const port = Number(process.env.PORT ?? 8080);
+const base = (process.env.BASE_PATH ?? "/app").replace(/\/$/, "");
 const index = join(root, "index.html");
 
 if (!existsSync(index)) {
@@ -80,9 +84,17 @@ createServer(async (req, res) => {
     return;
   }
 
-  const found = locate(req.url ?? "/");
+  // Only the app's own path is served; anything else is sent to it.
+  const [pathname, query] = (req.url ?? "/").split(/\?(.*)/s);
+  if (base && pathname !== base && !pathname.startsWith(`${base}/`)) {
+    res.writeHead(302, { Location: base }).end();
+    return;
+  }
+  const inner = pathname.slice(base.length) || "/";
+
+  const found = locate(query ? `${inner}?${query}` : inner);
   // A missing build file is a real 404; any other path is an app route.
-  if (!found && isHashed(req.url ?? "")) {
+  if (!found && isHashed(inner)) {
     res.writeHead(404).end();
     return;
   }
