@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- maximum-scale stops iOS Safari zooming in whenever a text field
+         under 16px gets focus; pinch-zoom still works. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no"
+    />
+    <!-- The app's only web build is the public demo: keep it out of search. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0050a3" />
+    <title>%WEB_TITLE%</title>
+    <!-- The react-native-web style reset:
+         https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      /* No body scrolling: ScrollViews scroll, as on a phone. No
+         pull-to-refresh or rubber-banding of the whole page either. */
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #fff;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

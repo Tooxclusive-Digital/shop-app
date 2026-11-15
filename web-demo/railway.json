@@ -1,0 +1,11 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "buildCommand": "npx expo export --platform web --output-dir dist"
+  },
+  "deploy": {
+    "startCommand": "node web-demo/server.mjs dist",
+    "healthcheckPath": "/",
+    "restartPolicyType": "ON_FAILURE"
+  }
+}
