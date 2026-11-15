@@ -1,27 +1,29 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
+import { useTransferAbilities } from "../hooks/use-transfers";
+import { nextStepLabel, transferStatusLabel } from "../lib/transfer-steps";
 
-const STATUS_CONFIG = {
-  pending: { label: "Pending", bg: "transparent", color: Colors.warning },
-  in_transit: { label: "In Transit", bg: "transparent", color: Colors.info },
-  completed: { label: "Completed", bg: "transparent", color: Colors.paidText },
-  cancelled: {
-    label: "Cancelled",
-    bg: "transparent",
-    color: Colors.cancelledText,
-  },
+const STATUS_COLOR: Record<string, string> = {
+  requested: Colors.warning,
+  pending: Colors.foregroundMuted,
+  in_transit: Colors.info,
+  partially_received: Colors.warning,
+  completed: Colors.paidText,
+  cancelled: Colors.cancelledText,
 };
 
 function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_CONFIG[status as keyof typeof STATUS_CONFIG] ?? {
-    label: status,
-    bg: "transparent",
-    color: Colors.placeholder,
-  };
   return (
-    <View style={[styles.badge, { backgroundColor: cfg.bg }]}>
-      <Text style={[styles.badgeText, { color: cfg.color }]}>{cfg.label}</Text>
+    <View style={styles.badge}>
+      <Text
+        style={[
+          styles.badgeText,
+          { color: STATUS_COLOR[status] ?? Colors.placeholder },
+        ]}
+      >
+        {transferStatusLabel(status)}
+      </Text>
     </View>
   );
 }
@@ -32,6 +34,8 @@ type Props = {
 };
 
 export function TransferRow({ transfer, onPress }: Props) {
+  // The person's own step on it, if there's one to do.
+  const next = nextStepLabel(useTransferAbilities(transfer));
   const date = transfer.createdAt
     ? new Date(transfer.createdAt).toLocaleDateString()
     : "—";
@@ -73,6 +77,7 @@ export function TransferRow({ transfer, onPress }: Props) {
             {remaining > 0 ? ` +${remaining} more` : ""}
           </Text>
         )}
+        {next ? <Text style={styles.next}>{next}</Text> : null}
       </View>
     </Pressable>
   );
@@ -97,6 +102,7 @@ const styles = StyleSheet.create({
   route: { flex: 1, fontSize: 14, fontWeight: "500", color: Colors.foreground },
   meta: { fontSize: 12, color: Colors.placeholder },
   products: { fontSize: 11, color: Colors.subtle, fontStyle: "italic" },
+  next: { fontSize: 12, fontWeight: "600", color: Colors.primary },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: "600" },
 });

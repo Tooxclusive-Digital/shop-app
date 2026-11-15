@@ -51,6 +51,16 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
     case "low_stock":
       router.push("/(screens)/inventory" as any);
       return;
+    case "transfer_requested":
+    case "transfer_declined":
+    case "transfer_dispatched":
+    case "transfer_received_short":
+      if (data.transferId) {
+        router.push(`/(screens)/inventory/transfers/${data.transferId}` as any);
+      } else {
+        router.push("/(screens)/inventory/transfers" as any);
+      }
+      return;
     case "new_booking_request":
     case "new_booking":
     case "booking_cancelled":

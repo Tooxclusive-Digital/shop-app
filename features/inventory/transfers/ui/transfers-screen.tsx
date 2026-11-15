@@ -6,7 +6,7 @@ import {
   FlatList,
   Pressable,
 } from "react-native";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useListTransfers } from "../hooks/use-transfers";
@@ -25,20 +25,45 @@ import type { TransferListItem } from "../types/transfer.type";
 import { router } from "expo-router";
 import { SkeletonList, SkeletonTransferRow } from "@/shared/ui/skeleton";
 import { NewButton } from "@/shared/ui/new-button";
+import { FilterTabs, type FilterTab } from "@/shared/ui/filter-tabs";
+import { inTransferView, type TransferView } from "../lib/transfer-steps";
 
 export function TransfersScreen() {
   const contentWidth = useContentWidth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, allLocations, storeLocations } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
+  const [view, setView] = useState<TransferView>("all");
   // New transfer is its own page now (it was a tall sheet).
   const openNew = () =>
     router.push("/(screens)/inventory/transfers/new" as any);
+  // A Sales Lead asks for stock instead (admin #180).
+  const openRequest = () =>
+    router.push("/(screens)/inventory/transfers/request" as any);
   const { permissions } = useAuthPermissions();
-  const { canCreateTransfer } = useInventoryPermissions(permissions);
-  const [selectedTransfer, setSelectedTransfer] =
-    useState<TransferListItem | null>(null);
+  const { canCreateTransfer, canRequestTransfer } =
+    useInventoryPermissions(permissions);
 
   const { data: transfers = [], isLoading, refetch } = useListTransfers();
+
+  // Incoming and outgoing are this person's: to or from where they work.
+  const tabs = useMemo<FilterTab<TransferView>[]>(() => {
+    const worksAt = (id: string) =>
+      allLocations || storeLocations.some((l) => l.id === id);
+    const count = (v: TransferView) =>
+      transfers.filter((t) => inTransferView(v, t, worksAt)).length;
+    return [
+      { value: "all", label: "All" },
+      { value: "requests", label: "Requests", count: count("requests") },
+      { value: "incoming", label: "Incoming", count: count("incoming") },
+      { value: "outgoing", label: "Outgoing", count: count("outgoing") },
+      { value: "in_transit", label: "In transit", count: count("in_transit") },
+    ];
+  }, [transfers, allLocations, storeLocations]);
+  const shown = useMemo(() => {
+    const worksAt = (id: string) =>
+      allLocations || storeLocations.some((l) => l.id === id);
+    return transfers.filter((t) => inTransferView(view, t, worksAt));
+  }, [transfers, view, allLocations, storeLocations]);
   const { data: locations = [] } = useGetStoreLocations(activeStoreId);
 
   const activeLocations = locations
@@ -87,14 +112,23 @@ export function TransfersScreen() {
         title="Transfers"
         right={
           defaultLocation && canCreateTransfer ? (
-            <NewButton onPress={openNew} />
+            <NewButton onPress={openNew} accessibilityLabel="New transfer" />
+          ) : defaultLocation && canRequestTransfer ? (
+            <NewButton
+              onPress={openRequest}
+              label="Request"
+              accessibilityLabel="Request stock"
+            />
           ) : undefined
         }
       />
+      {transfers.length > 0 ? (
+        <FilterTabs tabs={tabs} value={view} onChange={setView} />
+      ) : null}
 
 
       <FlatList
-        data={isLoading ? [] : transfers}
+        data={isLoading ? [] : shown}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         refreshControl={
@@ -105,16 +139,16 @@ export function TransfersScreen() {
           />
         }
         contentContainerStyle={
-          transfers.length === 0 && !isLoading
+          shown.length === 0 && !isLoading
             ? styles.emptyContainer
             : styles.listContent
         }
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          transfers.length > 0 ? (
+          shown.length > 0 ? (
             <View style={styles.countRow}>
               <Text style={styles.countText}>
-                {transfers.length} transfer{transfers.length !== 1 ? "s" : ""}
+                {shown.length} transfer{shown.length !== 1 ? "s" : ""}
               </Text>
             </View>
           ) : null
@@ -122,6 +156,8 @@ export function TransfersScreen() {
         ListEmptyComponent={
           isLoading ? (
             <SkeletonList count={6} RowComponent={SkeletonTransferRow} />
+          ) : transfers.length > 0 ? (
+            <Text style={styles.noneInView}>Nothing here right now.</Text>
           ) : (
             <View style={styles.emptyBox}>
               <Feather
@@ -133,14 +169,15 @@ export function TransfersScreen() {
               <Text style={styles.emptySubtitle}>
                 Create a transfer to move stock between locations
               </Text>
-              {defaultLocation && canCreateTransfer && (
-                <Pressable
-                  style={styles.createBtn}
-                  onPress={openNew}
-                >
-                  <Text style={styles.createBtnText}>Create Transfer</Text>
+              {defaultLocation && canCreateTransfer ? (
+                <Pressable style={styles.createBtn} onPress={openNew}>
+                  <Text style={styles.createBtnText}>Create transfer</Text>
                 </Pressable>
-              )}
+              ) : defaultLocation && canRequestTransfer ? (
+                <Pressable style={styles.createBtn} onPress={openRequest}>
+                  <Text style={styles.createBtnText}>Request stock</Text>
+                </Pressable>
+              ) : null}
             </View>
           )
         }
@@ -179,6 +216,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 32,
+  },
+  noneInView: {
+    padding: 16,
+    fontSize: 14,
+    color: Colors.foregroundMuted,
   },
   emptyTitle: { fontSize: 16, fontWeight: "600", color: Colors.foreground },
   emptySubtitle: {

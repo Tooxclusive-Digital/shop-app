@@ -6,7 +6,11 @@ export function useInventoryPermissions(permissions: readonly string[]) {
     canAdjust: "inventory.adjust",
     canReadTransfers: "inventory.transfers.read",
     canCreateTransfer: "inventory.transfers.create",
-    canUpdateTransfer: "inventory.transfers.update",
+    // A transfer's steps (admin #180): each side does its own.
+    canRequestTransfer: "inventory.transfers.request",
+    canDispatchTransfer: "inventory.transfers.dispatch",
+    canReceiveTransfer: "inventory.transfers.receive",
+    canResolveTransfer: "inventory.transfers.resolve",
     canReadDispatches: "inventory.dispatches.read",
     canReadLocations: "locations.read",
     canCreateLocation: "locations.create",
