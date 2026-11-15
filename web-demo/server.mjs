@@ -5,6 +5,9 @@
 //   npx expo export --platform web --output-dir dist   (EXPO_PUBLIC_DEMO=true)
 //   node web-demo/server.mjs dist
 //
+// On Railway those are the service's custom build and start commands, with
+// /app as its health check (config files are deprecated there).
+//
 // No dependencies. Everything is under BASE_PATH (/app, as the export's
 // experiments.baseUrl in app.config.js); other paths go to it. Every path
 // without a file gets index.html (the app routes in the browser); hashed
