@@ -60,6 +60,19 @@ const queryPersister = createAsyncStoragePersister({
   throttleTime: 2000,
 });
 
+/**
+ * The web build's stand-in for the splash screen (public/index.html): the
+ * logo on white while the app's script loads. Gone once the app can draw,
+ * as SplashScreen.hideAsync does on a phone.
+ */
+function hideWebSplash() {
+  if (Platform.OS !== "web") return;
+  const splash = document.getElementById("web-splash");
+  if (!splash) return;
+  splash.style.opacity = "0";
+  setTimeout(() => splash.remove(), 200);
+}
+
 // Renders nothing — exists so the push hook runs inside the query
 // provider, which it needs for cache invalidation on incoming pushes.
 function PushNotificationsBridge() {
@@ -122,6 +135,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsReady && status !== "loading") {
       SplashScreen.hideAsync();
+      hideWebSplash();
     }
   }, [fontsReady, status]);
 
