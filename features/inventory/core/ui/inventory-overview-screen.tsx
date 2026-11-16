@@ -19,6 +19,7 @@ import {
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
 import { useOneLocation } from "@/shared/hooks/use-one-location";
+import { shownSku } from "@/features/products/lib/generated-sku";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -288,7 +289,7 @@ export function InventoryOverviewScreen() {
                       <Text style={styles.variantTitle}>
                         {v.variantTitle ?? "Default"}
                       </Text>
-                      {!!v.sku && (
+                      {!!shownSku(v.sku, v.productId, v.variantId) && (
                         <Text style={styles.variantSku}>SKU: {v.sku}</Text>
                       )}
                       {v.lowStock ? (

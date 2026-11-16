@@ -17,6 +17,9 @@ export type NavContext = {
   capabilities: {
     hasProducts: boolean;
     hasMultipleLocations: boolean;
+    /** Has sold at a till (web till or POS app). Missing from older
+     * backends, which counts as yes. */
+    hasPosSales?: boolean;
   };
 };
 
