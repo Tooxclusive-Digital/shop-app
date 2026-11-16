@@ -206,14 +206,6 @@ export function BankAccountsScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: Colors.background },
   contentColumn: { flex: 1 },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: { padding: 16, gap: 10 },
   row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   rowMain: { flex: 1, gap: 2 },
