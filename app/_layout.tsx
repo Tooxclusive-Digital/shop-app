@@ -26,7 +26,9 @@ import {
 } from "react-native-safe-area-context";
 import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate";
 import { AuthRedirect } from "@/shared/navigation/auth-redirect";
+import { WebEntryRedirect } from "@/shared/navigation/web-entry-redirect";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
+import { DemoBar } from "@/features/demo/ui/demo-bar";
 import { ScreenErrorBoundary } from "@/shared/ui/screen-error-boundary";
 import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
 // Importing this starts the connectivity poller that drives React Query's
@@ -34,12 +36,15 @@ import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
 // must run before any query fires, so it's imported here at the app root.
 import "@/shared/hooks/use-network-status";
 import { applyDefaultFont } from "@/shared/lib/apply-default-font";
+import { installWebAlert, WebAlertHost } from "@/shared/ui/web-alert";
 
 // Plus Jakarta Sans is loaded below, but React Native doesn't inherit
 // fontFamily — without this, only the handful of screens that set it
 // explicitly would use it and the rest would fall back to the system font.
 // Runs at module scope so the patch is in place before the first render.
 applyDefaultFont();
+// The web build's Alert.alert does nothing without this (see web-alert).
+installWebAlert();
 
 export { ErrorBoundary } from "expo-router";
 
@@ -54,6 +59,19 @@ const queryPersister = createAsyncStoragePersister({
   key: "salescenta-admin-query-cache",
   throttleTime: 2000,
 });
+
+/**
+ * The web build's stand-in for the splash screen (public/index.html): the
+ * logo on white while the app's script loads. Gone once the app can draw,
+ * as SplashScreen.hideAsync does on a phone.
+ */
+function hideWebSplash() {
+  if (Platform.OS !== "web") return;
+  const splash = document.getElementById("web-splash");
+  if (!splash) return;
+  splash.style.opacity = "0";
+  setTimeout(() => splash.remove(), 200);
+}
 
 // Renders nothing — exists so the push hook runs inside the query
 // provider, which it needs for cache invalidation on incoming pushes.
@@ -117,6 +135,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsReady && status !== "loading") {
       SplashScreen.hideAsync();
+      hideWebSplash();
     }
   }, [fontsReady, status]);
 
@@ -163,6 +182,7 @@ export default function RootLayout() {
           <StoreScopeProvider>
             <PushNotificationsBridge />
             <OfflineBanner />
+            <DemoBar />
             <ScreenErrorBoundary>
               <NavBarInset>
                 <Stack screenOptions={{ headerShown: false }}>
@@ -179,7 +199,9 @@ export default function RootLayout() {
                 otherwise the tabs; see AuthRedirect for why this isn't a
                 pair of <Redirect>s any more. */}
             <AuthRedirect />
+            <WebEntryRedirect />
             {status === "authenticated" && <SubscriptionGate />}
+            <WebAlertHost />
           </StoreScopeProvider>
         </PersistQueryClientProvider>
       </SafeAreaProvider>
