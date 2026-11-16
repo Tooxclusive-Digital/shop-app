@@ -14,6 +14,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { askToKeepDifference, BelowPaidError } from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -21,6 +22,9 @@ type Props = {
   orderId: string;
   currency?: string;
   currentDiscount?: string | number | null;
+  /** Someone to hold store credit, should the discount take a part-paid
+   * order below what's been paid. */
+  hasCustomer?: boolean;
 };
 
 export function ApplyDiscountSheet({
@@ -29,6 +33,7 @@ export function ApplyDiscountSheet({
   orderId,
   currency,
   currentDiscount,
+  hasCustomer = false,
 }: Props) {
   const { money } = useFormatMoney();
   const applyDiscount = useApplyDiscount();
@@ -52,7 +57,24 @@ export function ApplyDiscountSheet({
     }
     setError(null);
     try {
-      await applyDiscount.mutateAsync({ orderId, type, value: num });
+      try {
+        await applyDiscount.mutateAsync({ orderId, type, value: num });
+      } catch (e) {
+        // Below what's been paid: the difference can be kept as credit.
+        if (!(e instanceof BelowPaidError)) throw e;
+        const keep = await askToKeepDifference(
+          e,
+          (n) => money(n, currency),
+          { hasCustomer, edit: "That discount" },
+        );
+        if (!keep) return;
+        await applyDiscount.mutateAsync({
+          orderId,
+          type,
+          value: num,
+          keepExtraAsCredit: true,
+        });
+      }
       setValue("");
       onClose();
     } catch (e: any) {

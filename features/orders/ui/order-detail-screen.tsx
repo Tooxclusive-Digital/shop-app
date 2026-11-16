@@ -62,6 +62,10 @@ import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
+import {
+  keptAsCreditMinor,
+  useStoreCredit,
+} from "@/features/customers/store-credit/use-store-credit";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -99,6 +103,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const alreadyPaid = orderPayments
     .filter((p) => p.status === "succeeded")
     .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0) / 100;
+  // Paid on this order but since kept as the customer's store credit (an
+  // item dropped, the order cut below what was paid, a payment for too
+  // much): it no longer counts toward the order, as on the admin.
+  const { data: customerCredit } = useStoreCredit(order?.customerId);
+  const keptAsCredit = order
+    ? keptAsCreditMinor(customerCredit?.entries, order.id) / 100
+    : 0;
 
   // Returns and refunds, as admin's order page: fetched only with the
   // refund permission. One returns list feeds both the Returns card and
@@ -182,9 +193,10 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // Paid in full or with the warehouse: the backend refuses item, discount
   // and shipping-fee changes then (admin #132).
   const totalsLocked = isLocked || isPaid || isAwaitingDispatch;
-  // Until it's sent for dispatch, a paid order can still grow: more of an
-  // item, or a new one. It then goes back to awaiting payment for the
-  // difference, which is asked first (backend #234, admin #189).
+  // Until it's sent for dispatch, a paid order can still change: more of
+  // an item or a new one sends it back to awaiting payment for the
+  // difference; less of one keeps the difference as the customer's store
+  // credit. Both are asked first (backend #232/#234, admin #185/#189).
   const canGrowPaid = order?.status === "paid";
   // Delivery, Pickup or In store can still be put right after the sale;
   // only its fee follows totalsLocked (as admin).
@@ -652,6 +664,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 <OrderSummaryCard
                   order={order}
                   paid={alreadyPaid}
+                  keptAsCredit={keptAsCredit}
                   refunded={totalRefunded}
                 />
                 {actionNote ? (
@@ -718,7 +731,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   items={order.items ?? []}
                   currency={order.currency}
                   isLocked={totalsLocked && !canGrowPaid}
-                  growOnly={canGrowPaid}
+                  paid={canGrowPaid}
+                  hasCustomer={!!order.customerId}
                 />
                 <View style={styles.totals}>
                   <OrderTotals order={order} />
@@ -795,6 +809,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currency={order.currency}
                 currentDiscount={order.discountTotal}
+                hasCustomer={!!order.customerId}
               />
               <EditShippingSheet
                 open={shippingOpen}
@@ -830,8 +845,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onClose={() => setRecordPaymentOpen(false)}
                 orderId={order.id}
                 orderTotal={Number(order.total ?? 0)}
-                alreadyPaid={alreadyPaid}
+                alreadyPaid={alreadyPaid - keptAsCredit}
                 currency={order.currency}
+                customerId={order.customerId}
               />
               {!!order.customerId && (
                 <LoyaltyRedemptionSheet

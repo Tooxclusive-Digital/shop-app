@@ -6,12 +6,19 @@ import {
 } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import { orderEditError, owingQuery } from "../lib/order-will-owe";
+import {
+  orderEditError,
+  paidEditQuery,
+  type PaidEditFlags,
+} from "../lib/paid-order-edits";
 import type {
   ListOrdersParams,
   Order,
   OrderWithItems,
 } from "../types/order.type";
+
+/** A customer's store credit: an edit or payment can change it. */
+const STORE_CREDIT_KEY = ["customers", "store-credit"];
 
 function useEnabled() {
   const { session } = useAuthStore();
@@ -317,24 +324,26 @@ export function useApplyDiscount() {
       orderId,
       type,
       value,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       type: "flat" | "percent";
       value: number;
-    }) => {
+    } & Pick<PaidEditFlags, "keepExtraAsCredit">) => {
       try {
-        const res = await axios.post(`/api/orders/${orderId}/discount`, {
-          type,
-          value,
-        });
+        const res = await axios.post(
+          `/api/orders/${orderId}/discount${paidEditQuery({ keepExtraAsCredit })}`,
+          { type, value },
+        );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
@@ -367,18 +376,16 @@ export function useUpdateOrderItem() {
       itemId,
       quantity,
       unitPrice,
-      acceptOwing,
+      ...flags
     }: {
       orderId: string;
       itemId: string;
       quantity?: number;
       unitPrice?: number;
-      /** On a paid order: go back to awaiting payment for what this adds. */
-      acceptOwing?: boolean;
-    }) => {
+    } & PaidEditFlags) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/items/${itemId}${owingQuery(acceptOwing)}`,
+          `/api/orders/${orderId}/items/${itemId}${paidEditQuery(flags)}`,
           { quantity, unitPrice },
         );
         return res.data.data;
@@ -389,6 +396,7 @@ export function useUpdateOrderItem() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
@@ -400,22 +408,24 @@ export function useRemoveOrderItem() {
     mutationFn: async ({
       orderId,
       itemId,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
-    }) => {
+    } & Pick<PaidEditFlags, "keepExtraAsCredit">) => {
       try {
         const res = await axios.delete(
-          `/api/orders/${orderId}/items/${itemId}`,
+          `/api/orders/${orderId}/items/${itemId}${paidEditQuery({ keepExtraAsCredit })}`,
         );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
@@ -438,7 +448,7 @@ export function useAddOrderItem() {
     }) => {
       try {
         const res = await axios.post(
-          `/api/orders/manual/items${owingQuery(acceptOwing)}`,
+          `/api/orders/manual/items${paidEditQuery({ acceptOwing })}`,
           { orderId, variantId, quantity },
         );
         return res.data.data;
@@ -475,7 +485,7 @@ export function useAddOrderCustomItem() {
     }) => {
       try {
         const res = await axios.post(
-          `/api/orders/${orderId}/custom-items${owingQuery(acceptOwing)}`,
+          `/api/orders/${orderId}/custom-items${paidEditQuery({ acceptOwing })}`,
           { name, unitPrice, quantity, note },
         );
         return res.data.data;
@@ -501,7 +511,7 @@ export function useUpdateOrderCustomItem() {
       unitPrice,
       quantity,
       note,
-      acceptOwing,
+      ...flags
     }: {
       orderId: string;
       itemId: string;
@@ -509,12 +519,10 @@ export function useUpdateOrderCustomItem() {
       unitPrice?: number;
       quantity?: number;
       note?: string | null;
-      /** On a paid order: go back to awaiting payment for what this adds. */
-      acceptOwing?: boolean;
-    }) => {
+    } & PaidEditFlags) => {
       try {
         const res = await axios.patch(
-          `/api/orders/${orderId}/custom-items/${itemId}${owingQuery(acceptOwing)}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${paidEditQuery(flags)}`,
           { name, unitPrice, quantity, note },
         );
         return res.data.data;
@@ -525,6 +533,7 @@ export function useUpdateOrderCustomItem() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
@@ -536,25 +545,36 @@ export function useRemoveOrderCustomItem() {
     mutationFn: async ({
       orderId,
       itemId,
+      keepExtraAsCredit,
     }: {
       orderId: string;
       itemId: string;
-    }) => {
+    } & Pick<PaidEditFlags, "keepExtraAsCredit">) => {
       try {
         const res = await axios.delete(
-          `/api/orders/${orderId}/custom-items/${itemId}`,
+          `/api/orders/${orderId}/custom-items/${itemId}${paidEditQuery({ keepExtraAsCredit })}`,
         );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
+
+/** How a payment was made, as Record Payment takes it. Store credit only
+ * when the customer has some. */
+export type OrderPaymentMethod =
+  | "bank_transfer"
+  | "cash"
+  | "card_manual"
+  | "other"
+  | "store_credit";
 
 export function useRecordOrderPayment() {
   const axios = useAxiosAuth();
@@ -563,9 +583,12 @@ export function useRecordOrderPayment() {
     mutationFn: async (vars: {
       orderId: string;
       amount: number;
-      method: "bank_transfer" | "cash" | "card_manual" | "other";
+      method: OrderPaymentMethod;
       reference?: string;
       note?: string;
+      /** Keep anything paid beyond what's owed as the customer's store
+       * credit; the payment is recorded at the full amount. */
+      creditExtra?: boolean;
     }) => {
       try {
         const res = await axios.post(
@@ -575,6 +598,7 @@ export function useRecordOrderPayment() {
             method: vars.method,
             reference: vars.reference,
             note: vars.note,
+            creditExtra: vars.creditExtra,
           },
         );
         return res.data.data;
@@ -585,6 +609,8 @@ export function useRecordOrderPayment() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
+      qc.invalidateQueries({ queryKey: ["billing", "payments"] });
     },
   });
 }

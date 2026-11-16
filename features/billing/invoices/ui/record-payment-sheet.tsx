@@ -7,7 +7,7 @@ import {
   ScrollView,
 } from "react-native";
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Feather } from "@expo/vector-icons";
@@ -18,9 +18,13 @@ import { Colors } from "@/shared/constants/colors";
 import { minorToMajor } from "../utils/invoice.utils";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { SwitchRow } from "@/shared/ui/switch-row";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
+import { overpayment } from "@/features/orders/lib/overpayment";
 
 const schema = z.object({
-  method: z.enum(["bank_transfer", "cash", "card_manual", "other"]),
+  method: z.enum(["bank_transfer", "cash", "card_manual", "other", "store_credit"]),
   amount: z.string().min(1),
   reference: z.string().optional(),
 });
@@ -39,7 +43,11 @@ type Props = {
   onClose: () => void;
   invoiceId: string;
   currency: string;
+  /** What's still owed, in kobo. */
   defaultAmountMinor?: number;
+  /** The invoice's customer: their store credit can pay, and a payment for
+   * more than is owed can be kept as their credit. */
+  customerId?: string | null;
 };
 
 export function RecordPaymentSheet({
@@ -48,9 +56,19 @@ export function RecordPaymentSheet({
   invoiceId,
   currency,
   defaultAmountMinor,
+  customerId,
 }: Props) {
   const recordPayment = useRecordInvoicePayment(invoiceId);
   const [error, setError] = useState<string | null>(null);
+  const [creditExtra, setCreditExtra] = useState(false);
+  const { money } = useFormatMoney();
+  // Only while open: the customer's store credit, to pay with.
+  const { data: credit } = useStoreCredit(open ? customerId : null);
+  const creditMinor = credit?.balanceMinor ?? 0;
+  const methods =
+    creditMinor > 0
+      ? [...METHODS, { label: "Store credit", value: "store_credit" }]
+      : METHODS;
 
   const defaultAmount = defaultAmountMinor
     ? String(minorToMajor(defaultAmountMinor))
@@ -60,6 +78,7 @@ export function RecordPaymentSheet({
     control,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -70,14 +89,39 @@ export function RecordPaymentSheet({
     },
   });
 
+  const method = useWatch({ control, name: "method" });
+  const amountText = useWatch({ control, name: "amount" });
+  const amount = Number(String(amountText ?? "").replace(/,/g, "")) || 0;
+  const owed =
+    typeof defaultAmountMinor === "number" ? defaultAmountMinor / 100 : null;
+  const extra = owed === null ? 0 : overpayment(amount, owed);
+
   const handleClose = () => {
     reset();
     setError(null);
+    setCreditExtra(false);
     onClose();
   };
 
   const onSubmit = async (values: FormValues) => {
     setError(null);
+    if (values.method === "store_credit") {
+      if (extra > 0) {
+        setError("Store credit can't pay more than is owed.");
+        return;
+      }
+      if (Math.round(amount * 100) > creditMinor) {
+        setError(`There's only ${money(creditMinor / 100, currency)} store credit.`);
+        return;
+      }
+    } else if (extra > 0 && !creditExtra) {
+      setError(
+        customerId
+          ? "That's more than is owed. Keep the extra as store credit, or lower the amount."
+          : "That's more than is owed.",
+      );
+      return;
+    }
     try {
       await recordPayment(
         {
@@ -85,6 +129,7 @@ export function RecordPaymentSheet({
           currency,
           method: values.method,
           reference: values.reference?.trim() || undefined,
+          creditExtra: extra > 0 ? true : undefined,
         },
         setError,
         reset,
@@ -119,14 +164,25 @@ export function RecordPaymentSheet({
             name="method"
             render={({ field: { value, onChange } }) => (
               <View style={styles.methodGrid}>
-                {METHODS.map((m) => (
+                {methods.map((m) => (
                   <Pressable
                     key={m.value}
                     style={[
                       styles.methodChip,
                       value === m.value && styles.methodChipActive,
                     ]}
-                    onPress={() => onChange(m.value)}
+                    onPress={() => {
+                      onChange(m.value);
+                      // Credit pays what it can: the balance, at most
+                      // what's owed.
+                      if (m.value === "store_credit") {
+                        const owedMinor = defaultAmountMinor ?? creditMinor;
+                        setValue(
+                          "amount",
+                          String(Math.min(creditMinor, owedMinor) / 100),
+                        );
+                      }
+                    }}
                   >
                     <Text
                       style={[
@@ -162,6 +218,26 @@ export function RecordPaymentSheet({
           {!!errors.amount && (
             <Text style={styles.fieldError}>Enter a valid amount</Text>
           )}
+          {creditMinor > 0 && (
+            <Text style={styles.creditNote}>
+              {money(creditMinor / 100, currency)} store credit available
+            </Text>
+          )}
+          {extra > 0 &&
+            method !== "store_credit" &&
+            (customerId ? (
+              <SwitchRow
+                label={`Keep ${money(extra, currency)} as store credit`}
+                hint={`That's ${money(extra, currency)} more than is owed. The payment is recorded at the full ${money(amount, currency)}.`}
+                value={creditExtra}
+                onValueChange={setCreditExtra}
+                last
+              />
+            ) : (
+              <Text style={styles.overNote}>
+                That&apos;s {money(extra, currency)} more than is owed.
+              </Text>
+            ))}
 
           {/* Reference */}
           <Text style={styles.label}>Reference (optional)</Text>
@@ -198,6 +274,8 @@ export function RecordPaymentSheet({
 }
 
 const styles = StyleSheet.create({
+  creditNote: { fontSize: 13, color: Colors.foregroundMuted, marginTop: 6 },
+  overNote: { fontSize: 13, lineHeight: 18, color: Colors.error, marginTop: 6 },
   backdrop: { flex: 1, backgroundColor: Colors.black40 },
   sheet: {
     backgroundColor: Colors.card,

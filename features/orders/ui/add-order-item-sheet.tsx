@@ -12,7 +12,7 @@ import {
 import { useState } from "react";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useAddOrderItem } from "../hooks/use-orders";
-import { askToAddToPaid } from "../lib/order-will-owe";
+import { askToAddToPaid } from "../lib/paid-order-edits";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { Button } from "@/shared/ui/button";
 import { QuantityStepper } from "@/shared/ui/quantity-stepper";

@@ -40,6 +40,8 @@ const DISPOSITIONS: { value: ReturnItemDisposition; label: string }[] = [
 
 const RESOLUTIONS: { value: ReturnItemResolution; label: string }[] = [
   { value: "refund", label: "Refund" },
+  // The customer keeps the value to spend next time; no money goes out.
+  { value: "store_credit", label: "Store credit" },
   { value: "exchange", label: "Exchange" },
   { value: "none", label: "No payout" },
 ];
@@ -225,9 +227,10 @@ export function ProcessReturnScreen({ returnId }: { returnId: string }) {
                 </View>
                 <Text style={styles.introText}>
                   For each item, say what actually happened to it, and
-                  separately what the customer gets: a refund, an exchange, or
-                  nothing. They don&apos;t have to match — an item can be
-                  discarded and still refunded, or restocked and exchanged.
+                  separately what the customer gets: a refund, store credit to
+                  spend next time, an exchange, or nothing. They don&apos;t
+                  have to match — an item can be discarded and still
+                  refunded, or restocked and exchanged.
                 </Text>
                 {ret.reason ? (
                   <Text style={styles.reason}>
