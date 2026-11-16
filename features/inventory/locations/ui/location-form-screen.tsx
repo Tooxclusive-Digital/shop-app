@@ -1,3 +1,4 @@
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import {
   View,
   Text,
@@ -5,6 +6,7 @@ import {
   StyleSheet,
   TextInput,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -98,6 +100,9 @@ function LocationForm({
   const { activeStoreId } = useStoreScope();
   const isEdit = !!locationId;
   const createMutation = useCreateLocation();
+  // Adding a second location brings location names back across the app
+  // (docs/simple-by-default): say so once, as it happens.
+  const wasOneLocation = useOneLocation();
   const updateMutation = useUpdateLocation(locationId ?? "");
 
   // Seeded from the record rather than synced in by an effect — the
@@ -155,6 +160,12 @@ function LocationForm({
         await updateMutation.mutateAsync(payload);
       } else {
         await createMutation.mutateAsync(payload);
+        if (wasOneLocation) {
+          Alert.alert(
+            "You now have 2 locations",
+            "Orders, stock and the top of each screen now say which location they're at, and Transfers is in More, under Stock.",
+          );
+        }
       }
       onClose();
     } catch (e: any) {
