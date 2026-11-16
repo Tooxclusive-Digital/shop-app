@@ -10,7 +10,13 @@ import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
-import { askToOwe, OrderWillOweError } from "../lib/order-will-owe";
+import {
+  askToKeepDifference,
+  askToOwe,
+  BelowPaidError,
+  OrderWillOweError,
+  type PaidEditFlags,
+} from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -28,6 +34,9 @@ type Props = {
     unitPrice: string | number;
     quantity: number;
   } | null;
+  /** Someone to hold store credit, should a change take a part-paid order
+   * below what's been paid. */
+  hasCustomer?: boolean;
 };
 
 export function OrderCustomItemSheet({
@@ -37,6 +46,7 @@ export function OrderCustomItemSheet({
   currency,
   editing,
   onPick,
+  hasCustomer = false,
 }: Props) {
   const addItem = useAddOrderCustomItem();
   const updateItem = useUpdateOrderCustomItem();
@@ -83,7 +93,7 @@ export function OrderCustomItemSheet({
     }
     if (!orderId) return;
 
-    const save = (acceptOwing?: boolean) =>
+    const save = (flags: PaidEditFlags = {}) =>
       isEditing
         ? updateItem.mutateAsync({
             orderId,
@@ -91,26 +101,32 @@ export function OrderCustomItemSheet({
             name: name.trim(),
             unitPrice: priceNum,
             quantity: qtyNum,
-            acceptOwing,
+            ...flags,
           })
         : addItem.mutateAsync({
             orderId,
             name: name.trim(),
             unitPrice: priceNum,
             quantity: qtyNum,
-            acceptOwing,
+            acceptOwing: flags.acceptOwing,
           });
+    const fmt = (n: number) => money(n, currency);
 
     try {
       try {
         await save();
       } catch (e) {
         // A paid order: ask before it goes back to awaiting payment.
-        if (!(e instanceof OrderWillOweError)) throw e;
-        if (!(await askToOwe(e, name.trim(), (n) => money(n, currency)))) {
-          return;
+        if (e instanceof OrderWillOweError) {
+          if (!(await askToOwe(e, name.trim(), fmt))) return;
+          await save({ acceptOwing: true });
+        } else if (e instanceof BelowPaidError) {
+          // A part-paid order cut below what's been paid.
+          if (!(await askToKeepDifference(e, fmt, { hasCustomer }))) return;
+          await save({ keepExtraAsCredit: true });
+        } else {
+          throw e;
         }
-        await save(true);
       }
       handleClose();
     } catch (e: any) {

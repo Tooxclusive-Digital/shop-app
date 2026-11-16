@@ -26,6 +26,8 @@ import {
 import { contactName, customerName, sameName } from "../lib/customer-name";
 import { SkeletonDetailCard, SkeletonProfileCard } from "@/shared/ui/skeleton";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { useStoreCredit } from "../store-credit/use-store-credit";
 
 /** "Add", muted, for an empty field someone can fill in. */
 function Empty({ label = "Add" }: { label?: string }) {
@@ -63,6 +65,13 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
   } = useGetCustomerDetail(customerId);
   const { permissions } = useAuthPermissions();
   const { canUpdate } = useCustomerPermissions(permissions);
+  const { fromMinor } = useFormatMoney();
+  // A newsletter subscriber can't hold credit; nobody who can't read it
+  // sees the section.
+  const isSubscriberRow = customer?.entityType === "subscriber";
+  const { data: credit, isError: creditError } = useStoreCredit(
+    isSubscriberRow ? null : customerId,
+  );
 
   const onRefresh = useCallback(() => {
     refetch();
@@ -245,6 +254,25 @@ export function CustomerDetailScreen({ customerId }: { customerId: string }) {
                 />
               </View>
             </View>
+
+            {!isSubscriber && !creditError && (
+              <View style={styles.section}>
+                <SectionHeading title="Store credit" />
+                <KeyValueRow
+                  label="Balance"
+                  value={
+                    credit ? fromMinor(credit.balanceMinor, credit.currency) : "—"
+                  }
+                  onPress={() =>
+                    router.push(
+                      `/(screens)/customers/${customerId}/store-credit` as any,
+                    )
+                  }
+                  accessibilityLabel="Store credit balance and history"
+                  last
+                />
+              </View>
+            )}
 
             {!isSubscriber && (
               <View style={styles.section}>

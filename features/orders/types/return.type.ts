@@ -8,7 +8,10 @@ export type ReturnStatus =
 export type ReturnItemDisposition =
   "restocked" | "missing" | "discarded" | "other";
 
-export type ReturnItemResolution = "refund" | "exchange" | "none";
+/** What the customer gets for a returned line. Store credit keeps its
+ * value on their balance to spend next time; no money goes out. */
+export type ReturnItemResolution =
+  "refund" | "store_credit" | "exchange" | "none";
 
 export type ReturnItem = {
   id: string;

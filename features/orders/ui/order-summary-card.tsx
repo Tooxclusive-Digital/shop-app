@@ -16,12 +16,17 @@ import { describeDelivery } from "../lib/order-delivery";
 export function OrderSummaryCard({
   order,
   paid,
+  keptAsCredit,
   refunded,
 }: {
   order: OrderWithItems;
   /** Sum of succeeded payments, in major units. Defaults to 0 (an
    * order with no recorded payments yet). */
   paid?: number;
+  /** Of what's been paid, the part since kept as the customer's store
+   * credit (an item dropped, a payment for too much), in major units. It
+   * no longer counts toward the order. Hidden when there's none. */
+  keptAsCredit?: number;
   /** Sum of the order's refund records, in major units. order.total never
    * changes on a refund, so this is the only place it shows — as admin's
    * Refunded / Net rows. Hidden when nothing's been refunded. */
@@ -30,6 +35,7 @@ export function OrderSummaryCard({
   const { money } = useFormatMoney();
   const total = Number(order.total ?? 0);
   const paidSoFar = paid ?? 0;
+  const kept = keptAsCredit ?? 0;
   const statusLabel = ORDER_STATUS_CONFIG[order.status]?.label ?? order.status;
 
   return (
@@ -45,9 +51,12 @@ export function OrderSummaryCard({
       }}
       stats={[
         { label: "Paid", value: money(paidSoFar, order.currency) },
+        ...(kept > 0
+          ? [{ label: "Kept as credit", value: `−${money(kept, order.currency)}` }]
+          : []),
         {
           label: "Outstanding",
-          value: money(Math.max(total - paidSoFar, 0), order.currency),
+          value: money(Math.max(total - (paidSoFar - kept), 0), order.currency),
         },
         ...(refunded && refunded > 0
           ? [{ label: "Refunded", value: money(refunded, order.currency) }]

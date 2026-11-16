@@ -21,6 +21,7 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
   manual: "Manual",
   gateway: "Online",
   other: "Other",
+  store_credit: "Store credit",
 };
 
 /** "bank_transfer" -> "Bank transfer". Never shows the stored value. */

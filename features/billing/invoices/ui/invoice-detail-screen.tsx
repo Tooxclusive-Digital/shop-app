@@ -315,6 +315,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
               invoiceId={invoiceId}
               currency={inv.currency}
               defaultAmountMinor={inv.balanceMinor}
+              customerId={inv.customerId}
             />
             <IssueInvoiceSheet
               open={issueOpen}

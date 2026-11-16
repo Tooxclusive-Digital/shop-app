@@ -6,7 +6,6 @@ import {
   Alert,
   ActivityIndicator,
   TextInput,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -21,26 +20,41 @@ import { EditItemPriceSheet } from "./edit-item-price-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
-import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Thumb } from "@/shared/ui/thumb";
-import { askToOwe, OrderWillOweError } from "../lib/order-will-owe";
+import {
+  askToKeepDifference,
+  askToOwe,
+  askToTakeOff,
+  BelowPaidError,
+  confirm,
+  NEEDS_CUSTOMER,
+  OrderWillOweError,
+  type PaidEditFlags,
+} from "../lib/paid-order-edits";
 
 type Props = {
   orderId: string;
   items: OrderItem[];
   currency?: string;
   isLocked?: boolean;
-  /** A paid order: items can be added to or raised (asked first, since it
-   * goes back to awaiting payment), not lowered, removed or repriced. */
-  growOnly?: boolean;
+  /** A paid order: what comes off (or down) is kept as the customer's
+   * store credit, what goes on is owed, both asked first. Prices stay as
+   * they were paid. */
+  paid?: boolean;
+  /** Someone to hold store credit: needed to take anything off a paid
+   * order, or to take a part-paid one below what's been paid. */
+  hasCustomer?: boolean;
 };
+
+type EditCall = (flags: PaidEditFlags) => Promise<unknown>;
 
 export function OrderItemsList({
   orderId,
   items,
   currency,
   isLocked,
-  growOnly = false,
+  paid = false,
+  hasCustomer = false,
 }: Props) {
   const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
@@ -64,46 +78,87 @@ export function OrderItemsList({
     value: string;
   } | null>(null);
 
-  const setQty = (item: OrderItem, quantity: number, acceptOwing?: boolean) =>
+  const fmt = (major: number) => money(major, currency);
+
+  const setQty = (item: OrderItem, quantity: number): EditCall => (flags) =>
     item.isCustom
       ? updateCustomItem.mutateAsync({
           orderId,
           itemId: item.id,
           quantity,
-          acceptOwing,
+          ...flags,
         })
       : updateItem.mutateAsync({
           orderId,
           itemId: item.id,
           quantity,
-          acceptOwing,
+          ...flags,
         });
 
-  const handleQty = async (item: OrderItem, newQty: number) => {
-    if (newQty <= 0) return;
-    if (growOnly && newQty < item.quantity) {
-      Alert.alert(
-        "This order is paid",
-        "Items can be added to it, but not taken off. To give money back, refund it.",
-      );
-      return;
-    }
+  /** Runs an edit on one line, with the line busy meanwhile. */
+  const run = async (item: OrderItem, edit: () => Promise<unknown>) => {
     setPendingId(item.id);
     try {
-      try {
-        await setQty(item, newQty);
-      } catch (e) {
-        // A paid order: ask before it goes back to awaiting payment.
-        if (!(e instanceof OrderWillOweError)) throw e;
-        const what = `${newQty - item.quantity} × ${item.name}`;
-        if (!(await askToOwe(e, what, (n) => money(n, currency)))) return;
-        await setQty(item, newQty, true);
-      }
+      await edit();
     } catch (e: any) {
       Alert.alert("Error", e.message);
     } finally {
       setPendingId(null);
     }
+  };
+
+  /**
+   * An edit that lowers the order. On a paid order it asks first, since
+   * what comes off is kept as the customer's store credit. Otherwise it
+   * goes ahead, and asks only if it would take the order below what's been
+   * paid. `value` is what comes off, in major units.
+   */
+  const lower = async (
+    item: OrderItem,
+    what: string,
+    value: number,
+    call: EditCall,
+  ) => {
+    if (paid) {
+      if (!hasCustomer) {
+        Alert.alert("This order is paid", NEEDS_CUSTOMER);
+        return;
+      }
+      if (!(await askToTakeOff(what, fmt(value)))) return;
+      return run(item, () => call({ keepExtraAsCredit: true }));
+    }
+    return run(item, async () => {
+      try {
+        await call({});
+      } catch (e) {
+        if (!(e instanceof BelowPaidError)) throw e;
+        if (!(await askToKeepDifference(e, fmt, { hasCustomer }))) return;
+        await call({ keepExtraAsCredit: true });
+      }
+    });
+  };
+
+  /** An edit that raises the order. On a paid order the server refuses it
+   * with what would be owed, and it's asked before going ahead. */
+  const raise = (item: OrderItem, what: string, call: EditCall) =>
+    run(item, async () => {
+      try {
+        await call({});
+      } catch (e) {
+        if (!(e instanceof OrderWillOweError)) throw e;
+        if (!(await askToOwe(e, what, fmt))) return;
+        await call({ acceptOwing: true });
+      }
+    });
+
+  const handleQty = async (item: OrderItem, newQty: number) => {
+    if (newQty <= 0 || newQty === item.quantity) return;
+    const unit = Number(item.unitPrice ?? 0);
+    const diff = Math.abs(newQty - item.quantity);
+    const what = `${diff} × ${item.name}`;
+    return newQty < item.quantity
+      ? lower(item, what, unit * diff, setQty(item, newQty))
+      : raise(item, what, setQty(item, newQty));
   };
 
   const commitQty = async (item: OrderItem) => {
@@ -114,44 +169,26 @@ export function OrderItemsList({
     await handleQty(item, parsed);
   };
 
-  const handleRemove = (item: OrderItem) => {
+  const handleRemove = async (item: OrderItem) => {
     const removeMutation = item.isCustom ? removeCustomItem : removeItem;
-
-    if (Platform.OS === "web") {
-      const confirmed = window.confirm(
+    const call: EditCall = (flags) =>
+      removeMutation.mutateAsync({
+        orderId,
+        itemId: item.id,
+        keepExtraAsCredit: flags.keepExtraAsCredit,
+      });
+    // A paid order asks once, about the credit; otherwise confirm first.
+    if (
+      !paid &&
+      !(await confirm(
+        "Remove item?",
         `Remove "${item.name}" from this order?`,
-      );
-      if (!confirmed) return;
-      setPendingId(item.id);
-      removeMutation
-        .mutateAsync({ orderId, itemId: item.id })
-        .catch((e: any) => window.alert(getApiErrorMessage(e) ?? "Could not remove item — please try again."))
-        .finally(() => setPendingId(null));
+        "Remove",
+      ))
+    ) {
       return;
     }
-
-    Alert.alert(
-      "Remove item?",
-      `Remove "${item.name}" from this order?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: async () => {
-            setPendingId(item.id);
-            try {
-              await removeMutation.mutateAsync({ orderId, itemId: item.id });
-            } catch (e: any) {
-              Alert.alert("Error", e.message);
-            } finally {
-              setPendingId(null);
-            }
-          },
-        },
-      ],
-      { cancelable: true },
-    );
+    return lower(item, item.name, Number(item.lineTotal ?? 0), call);
   };
 
   if (!items.length) {
@@ -189,7 +226,7 @@ export function OrderItemsList({
               <View style={styles.priceRow}>
                 <Pressable
                   onPress={() => {
-                    if (isLocked || growOnly) return;
+                    if (isLocked || paid) return;
                     if (item.isCustom) {
                       setCustomItemSheet({
                         itemId: item.id,
@@ -201,12 +238,12 @@ export function OrderItemsList({
                       setEditPriceItem(item);
                     }
                   }}
-                  disabled={isLocked || growOnly}
+                  disabled={isLocked || paid}
                 >
                   <Text style={styles.sub}>
                     {item.quantity} ×{" "}
                     <Text
-                      style={!isLocked && !growOnly && styles.unitPriceEditable}
+                      style={!isLocked && !paid && styles.unitPriceEditable}
                     >
                       {money(Number(item.unitPrice ?? 0), currency)}
                     </Text>
@@ -218,23 +255,17 @@ export function OrderItemsList({
               {/* Qty controls */}
               {isLocked ? null : (
                 <View style={styles.qtyRow}>
-                  {!growOnly && (
-                    <Pressable
-                      style={[
-                        styles.qtyBtn,
-                        (isBusy || item.quantity <= 1) &&
-                          styles.qtyBtnDisabled,
-                      ]}
-                      onPress={() => handleQty(item, item.quantity - 1)}
-                      disabled={isBusy || item.quantity <= 1}
-                    >
-                      <Feather
-                        name="minus"
-                        size={16}
-                        color={Colors.foreground}
-                      />
-                    </Pressable>
-                  )}
+                  <Pressable
+                    style={[
+                      styles.qtyBtn,
+                      (isBusy || item.quantity <= 1) && styles.qtyBtnDisabled,
+                    ]}
+                    onPress={() => handleQty(item, item.quantity - 1)}
+                    disabled={isBusy || item.quantity <= 1}
+                    accessibilityLabel={`One fewer ${item.name}`}
+                  >
+                    <Feather name="minus" size={16} color={Colors.foreground} />
+                  </Pressable>
 
                   {isEditingThisQty ? (
                     <TextInput
@@ -271,29 +302,19 @@ export function OrderItemsList({
                     <Feather name="plus" size={16} color={Colors.foreground} />
                   </Pressable>
 
-                  {growOnly ? (
-                    isBusy && (
-                      <ActivityIndicator
-                        size="small"
-                        color={Colors.foregroundMuted}
-                        style={styles.remove}
-                      />
-                    )
-                  ) : (
-                    <Pressable
-                      onPress={() => handleRemove(item)}
-                      disabled={isBusy}
-                      hitSlop={8}
-                      style={styles.remove}
-                      accessibilityLabel={`Remove ${item.name}`}
-                    >
-                      {isBusy ? (
-                        <ActivityIndicator size="small" color={Colors.error} />
-                      ) : (
-                        <Text style={styles.removeText}>Remove</Text>
-                      )}
-                    </Pressable>
-                  )}
+                  <Pressable
+                    onPress={() => handleRemove(item)}
+                    disabled={isBusy}
+                    hitSlop={8}
+                    style={styles.remove}
+                    accessibilityLabel={`Remove ${item.name}`}
+                  >
+                    {isBusy ? (
+                      <ActivityIndicator size="small" color={Colors.error} />
+                    ) : (
+                      <Text style={styles.removeText}>Remove</Text>
+                    )}
+                  </Pressable>
                 </View>
               )}
             </View>
@@ -308,6 +329,7 @@ export function OrderItemsList({
           orderId={orderId}
           item={editPriceItem}
           currency={currency}
+          hasCustomer={hasCustomer}
         />
       )}
 
@@ -318,6 +340,7 @@ export function OrderItemsList({
           orderId={orderId}
           currency={currency}
           editing={customItemSheet === "new" ? null : customItemSheet}
+          hasCustomer={hasCustomer}
         />
       )}
     </View>
