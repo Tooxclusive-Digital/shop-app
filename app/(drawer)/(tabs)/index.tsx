@@ -22,6 +22,7 @@ import { HomeSummaryCards } from "@/features/analytics/home/ui/home-summary-card
 import {
   HomeNeedsYou,
   commerceNeedsYou,
+  needsYouFor,
 } from "@/features/analytics/home/ui/home-needs-you";
 import { PlanStatusBanner } from "@/features/subscriptions/ui/plan-status-banner";
 import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checklist";
@@ -44,9 +45,11 @@ function greeting(name?: string | null) {
 }
 
 // Home tab: everyone lands here whatever their role, so it can't be
-// blocked outright. The summary card is ungated (as
-// /api/dashboard/home-summary, deliberately auth-only); the Needs you
-// rows link into screens that check their own permissions.
+// blocked outright. What's on it depends on the role, as on the admin's
+// Overview: the sales figures need analytics.read, Marketing gets the
+// website figures alone, everyone else no figures at all, and the Needs
+// you rows follow the role. /api/dashboard/home-summary leaves out what a
+// role can't see, so nothing here relies on the app hiding it.
 //
 // Redesign (2026-11-06): a plain white page. Greeting, the summary card
 // (one of two places the blue card stays), what's waiting on the
@@ -58,13 +61,15 @@ export default function HomeScreen() {
   const { activeStoreId } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
   const { data: profile } = useGetProfile();
-  const { permissions } = useAuthPermissions();
+  const { permissions, session } = useAuthPermissions();
+  const role = session?.user?.role;
 
   // Same condition the tab bar uses (see (tabs)/_layout.tsx), so the two
   // agree about what kind of business this is.
   const { hasAccess: hasBookings } = usePlanFeature("bookings");
   const { bookingsEnabled } = useBookingsEnabled();
   const isBookingsStore = hasBookings && bookingsEnabled;
+  const { hasAccess: canUseDispatch } = usePlanFeature("dispatch");
 
   const [datePreset, setDatePreset] = usePersistedState<DatePreset>(
     "analytics:date-preset",
@@ -83,10 +88,21 @@ export default function HomeScreen() {
     storeId: activeStoreId,
   });
 
+  const seesSales = permissions.includes("analytics.read");
+  // Marketing: the backend sends the website figures, not the sales ones.
+  const seesTraffic = seesSales || summary?.visits !== undefined;
+
+  const canReadOrders = permissions.includes("orders.read");
   const counts = useOrderCountsForTabs(
     activeStoreId,
-    !isBookingsStore && permissions.includes("orders.read"),
+    !isBookingsStore && canReadOrders,
   );
+  const needsYou = needsYouFor(commerceNeedsYou(counts, summary), role, {
+    "on-hold": canReadOrders,
+    "to-fulfil": canReadOrders,
+    dispatch: canUseDispatch && permissions.includes("inventory.dispatches.read"),
+    quotes: permissions.includes("quotes.read"),
+  });
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -120,32 +136,37 @@ export default function HomeScreen() {
 
         <PlanStatusBanner />
 
-        <View style={styles.overview}>
-          <SectionHeading
-            title="Overview"
-            right={
-              <DateRangeSelector
-                preset={datePreset}
-                onPresetChange={setDatePreset}
-                hideCompareMode
-              />
-            }
-            style={styles.overviewHeading}
-          />
-          <HomeSummaryCards
-            data={summary}
-            isLoading={summaryLoading}
-            forBookings={isBookingsStore}
-          />
-        </View>
+        {/* No figures for this role, so no card and no date range. */}
+        {seesTraffic && (
+          <View style={styles.overview}>
+            <SectionHeading
+              title="Overview"
+              right={
+                <DateRangeSelector
+                  preset={datePreset}
+                  onPresetChange={setDatePreset}
+                  hideCompareMode
+                />
+              }
+              style={styles.overviewHeading}
+            />
+            <HomeSummaryCards
+              data={summary}
+              isLoading={summaryLoading}
+              forBookings={isBookingsStore}
+              showSales={seesSales}
+            />
+          </View>
+        )}
 
         {isBookingsStore ? (
           <HomeBookings />
         ) : (
-          <HomeNeedsYou items={commerceNeedsYou(counts.onHold, summary)} />
+          <HomeNeedsYou items={needsYou} />
         )}
 
-        <OnboardingChecklist />
+        {/* Setup is the owner's to finish, as on the admin. */}
+        {role === "owner" && <OnboardingChecklist />}
 
         <TipsCarousel />
       </KeyboardAwareScrollView>

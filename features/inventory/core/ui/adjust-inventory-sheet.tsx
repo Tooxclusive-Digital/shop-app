@@ -6,7 +6,7 @@ import {
   TextInput,
   ScrollView,
 } from "react-native";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
 import { useAdjustInventory } from "../hooks/use-inventory";
 import { Button } from "@/shared/ui/button";
@@ -15,6 +15,7 @@ import type { InventoryOverviewRow } from "../types/inventory.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 
 type Props = {
   open: boolean;
@@ -36,15 +37,20 @@ export function AdjustInventorySheet({
   const [amount, setAmount] = useState("1");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const oneLocation = useOneLocation();
 
-  useEffect(() => {
+  // A fresh form each time the sheet opens, set while rendering rather
+  // than in an effect so the first frame already shows it.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (open) {
       setDirection("add");
       setAmount("1");
       setNotes("");
       setError(null);
     }
-  }, [open]);
+  }
 
   const signedDelta =
     (direction === "remove" ? -1 : 1) * Math.abs(Number(amount) || 0);
@@ -121,6 +127,13 @@ export function AdjustInventorySheet({
               />
               <Text style={styles.lowStockText}>Low stock</Text>
             </View>
+          )}
+          {row.notStocked && (
+            <Text style={styles.notStockedText}>
+              {oneLocation
+                ? "No stock yet. Adding stock starts it."
+                : "Not stocked here yet. Adding stock starts it here."}
+            </Text>
           )}
 
           {/* Add / Remove + amount */}
@@ -246,6 +259,11 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   lowStockText: { fontSize: 12, fontWeight: "600", color: Colors.warning },
+  notStockedText: {
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+    marginBottom: 12,
+  },
   label: {
     fontSize: 12,
     fontWeight: "600",

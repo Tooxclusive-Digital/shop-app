@@ -1,4 +1,5 @@
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import {
   View,
   Text,
@@ -63,6 +64,9 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
     router.replace(`/(screens)/orders/${res.orderId}` as any);
   };
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
+  // One location in the business: it's picked for them and goes unsaid
+  // (docs/simple-by-default).
+  const oneLocation = useOneLocation();
   const axios = useAxiosAuth();
   const { session } = useAuthStore();
 
@@ -299,7 +303,10 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
           >
             <Text style={styles.moreToggleText}>More options</Text>
             <Text style={styles.moreToggleSummary} numberOfLines={1}>
-              {locations.find((l) => l.locationId === locationId)?.name ?? ""}
+              {oneLocation
+                ? ""
+                : (locations.find((l) => l.locationId === locationId)?.name ??
+                  "")}
             </Text>
             <Feather
               name={moreOpen ? "chevron-up" : "chevron-down"}
@@ -347,8 +354,10 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
           </>
           )}
 
-          {/* Location */}
-          <Text style={styles.label}>Fulfil from location</Text>
+          {/* Location; with one, only a problem is worth saying */}
+          {(!oneLocation || locations.length === 0) && (
+            <Text style={styles.label}>Fulfil from location</Text>
+          )}
           <View style={styles.modelGroup}>
             {locations.length === 0 ? (
               <Text style={styles.emptyText}>
@@ -356,7 +365,7 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
                   ? "No locations found."
                   : "You don't work at any location in this store."}
               </Text>
-            ) : !pickLocation ? (
+            ) : oneLocation ? null : !pickLocation ? (
               <Text style={styles.emptyText}>{locations[0].name}</Text>
             ) : (
               locations.map((loc) => {

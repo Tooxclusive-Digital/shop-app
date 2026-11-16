@@ -177,7 +177,7 @@ export function PluginsScreen() {
             showsVerticalScrollIndicator={false}
           >
             <Text style={styles.intro}>
-              Every plugin starts off, so your admin only shows what you
+              Every plugin starts off, so the app only shows what you
               actually use — switch one on and it appears where it&apos;s
               needed. Turning one off is only blocked while a customer
               still depends on it.

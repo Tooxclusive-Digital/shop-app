@@ -3,10 +3,41 @@ import { useState } from "react";
 import type { OrderEvent } from "../types/order.type";
 import { FormattedDateTime } from "@/shared/utils/format-date";
 import { Colors } from "@/shared/constants/colors";
+import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
 
+/** An event's type in plain words: "item_added" → "Item added". Every
+ * kind of creation reads "Order created"; "order_" is dropped where the
+ * order is already the subject. */
 export function formatType(type: string | null | undefined) {
   if (!type) return "Update";
-  return type.replaceAll("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  if (type === "created" || type.startsWith("created_")) return "Order created";
+  const words = type
+    .replace(/^order_/, "")
+    .replaceAll("_", " ")
+    .replace(/\bpos\b/g, "POS");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A status in the words the order screens use. */
+function statusLabel(status: string) {
+  return ORDER_STATUS_CONFIG[status]?.label ?? status.replaceAll("_", " ");
+}
+
+/**
+ * The message without who did it on the end. Older backends, and the
+ * backend for 2.0.0 and earlier, put the name there (" · by Amaka
+ * Okoye") because those builds couldn't show actorName. This build shows
+ * it on the meta line, as the admin does, so it mustn't print twice.
+ */
+export function messageWithoutActor(
+  message: string | null | undefined,
+  actorName: string | null | undefined,
+) {
+  if (!message) return null;
+  if (!actorName) return message;
+  if (message === `By ${actorName}`) return null;
+  const suffix = ` · by ${actorName}`;
+  return message.endsWith(suffix) ? message.slice(0, -suffix.length) : message;
 }
 
 export function OrderAuditList({ events }: { events: OrderEvent[] }) {
@@ -15,26 +46,34 @@ export function OrderAuditList({ events }: { events: OrderEvent[] }) {
 
   return (
     <View style={styles.list}>
-      {visible.map((e, i) => (
-        <View
-          key={e.id}
-          style={[styles.event, i < visible.length - 1 && styles.eventBorder]}
-        >
-          <View style={styles.dot} />
-          <View style={styles.eventContent}>
-            <Text style={styles.eventType}>{formatType(e.type)}</Text>
-            {e.fromStatus && e.toStatus && (
-              <Text style={styles.eventStatus}>
-                {e.fromStatus} → {e.toStatus}
+      {visible.map((e, i) => {
+        const message = messageWithoutActor(e.message, e.actorName);
+        // A status that didn't change says nothing ("Draft → Draft").
+        const moved =
+          !!e.fromStatus && !!e.toStatus && e.fromStatus !== e.toStatus;
+        return (
+          <View
+            key={e.id}
+            style={[styles.event, i < visible.length - 1 && styles.eventBorder]}
+          >
+            <View style={styles.dot} />
+            <View style={styles.eventContent}>
+              <Text style={styles.eventType}>{formatType(e.type)}</Text>
+              {!!message && <Text style={styles.eventMessage}>{message}</Text>}
+              {moved && (
+                <Text style={styles.eventStatus}>
+                  {statusLabel(e.fromStatus!)} → {statusLabel(e.toStatus!)}
+                </Text>
+              )}
+              {/* Who did it and when, as the admin's Audit shows it. */}
+              <Text style={styles.eventDate}>
+                {e.actorName ? `${e.actorName} · ` : null}
+                {e.createdAt ? <FormattedDateTime date={e.createdAt} /> : "—"}
               </Text>
-            )}
-            {!!e.message && <Text style={styles.eventMessage}>{e.message}</Text>}
-            <Text style={styles.eventDate}>
-              {e.createdAt ? <FormattedDateTime date={e.createdAt} /> : "—"}
-            </Text>
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
 
       {events.length > 3 && (
         <Pressable onPress={() => setShowAll(!showAll)}>
@@ -60,13 +99,9 @@ const styles = StyleSheet.create({
   },
   eventContent: { flex: 1, gap: 2 },
   eventType: { fontSize: 14, fontWeight: "600", color: Colors.foreground },
-  eventStatus: {
-    fontSize: 11,
-    color: Colors.placeholder,
-    fontFamily: "monospace",
-  },
+  eventStatus: { fontSize: 12, color: Colors.foregroundMuted },
   eventMessage: { fontSize: 14, color: Colors.foreground },
-  eventDate: { fontSize: 11, color: Colors.placeholder },
+  eventDate: { fontSize: 12, color: Colors.placeholder },
   showMore: {
     fontSize: 13,
     color: Colors.primary,

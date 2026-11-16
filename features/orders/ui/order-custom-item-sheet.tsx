@@ -9,6 +9,14 @@ import { Button } from "@/shared/ui/button";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Colors } from "@/shared/constants/colors";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import {
+  askToKeepDifference,
+  askToOwe,
+  BelowPaidError,
+  OrderWillOweError,
+  type PaidEditFlags,
+} from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -26,6 +34,9 @@ type Props = {
     unitPrice: string | number;
     quantity: number;
   } | null;
+  /** Someone to hold store credit, should a change take a part-paid order
+   * below what's been paid. */
+  hasCustomer?: boolean;
 };
 
 export function OrderCustomItemSheet({
@@ -35,9 +46,11 @@ export function OrderCustomItemSheet({
   currency,
   editing,
   onPick,
+  hasCustomer = false,
 }: Props) {
   const addItem = useAddOrderCustomItem();
   const updateItem = useUpdateOrderCustomItem();
+  const { money } = useFormatMoney();
 
   const [name, setName] = useState(editing?.name ?? "");
   const [price, setPrice] = useState(
@@ -80,26 +93,47 @@ export function OrderCustomItemSheet({
     }
     if (!orderId) return;
 
+    const save = (flags: PaidEditFlags = {}) =>
+      isEditing
+        ? updateItem.mutateAsync({
+            orderId,
+            itemId: editing.itemId,
+            name: name.trim(),
+            unitPrice: priceNum,
+            quantity: qtyNum,
+            ...flags,
+          })
+        : addItem.mutateAsync({
+            orderId,
+            name: name.trim(),
+            unitPrice: priceNum,
+            quantity: qtyNum,
+            acceptOwing: flags.acceptOwing,
+          });
+    const fmt = (n: number) => money(n, currency);
+
     try {
-      if (isEditing) {
-        await updateItem.mutateAsync({
-          orderId,
-          itemId: editing.itemId,
-          name: name.trim(),
-          unitPrice: priceNum,
-          quantity: qtyNum,
-        });
-      } else {
-        await addItem.mutateAsync({
-          orderId,
-          name: name.trim(),
-          unitPrice: priceNum,
-          quantity: qtyNum,
-        });
+      try {
+        await save();
+      } catch (e) {
+        // A paid order: ask before it goes back to awaiting payment.
+        if (e instanceof OrderWillOweError) {
+          if (!(await askToOwe(e, name.trim(), fmt))) return;
+          await save({ acceptOwing: true });
+        } else if (e instanceof BelowPaidError) {
+          // A part-paid order cut below what's been paid.
+          if (!(await askToKeepDifference(e, fmt, { hasCustomer }))) return;
+          await save({ keepExtraAsCredit: true });
+        } else {
+          throw e;
+        }
       }
       handleClose();
     } catch (e: any) {
-      setError(getApiErrorMessage(e) ?? "Could not save custom item — please try again.");
+      setError(
+        getApiErrorMessage(e) ??
+          "Could not save custom item — please try again.",
+      );
     }
   };
 

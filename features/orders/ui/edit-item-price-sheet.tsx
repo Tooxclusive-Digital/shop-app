@@ -13,6 +13,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import type { OrderItem } from "../types/order.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { askToKeepDifference, BelowPaidError } from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -20,6 +21,9 @@ type Props = {
   orderId: string;
   item: OrderItem;
   currency?: string;
+  /** Someone to hold store credit, should a lower price take a part-paid
+   * order below what's been paid. */
+  hasCustomer?: boolean;
 };
 
 export function EditItemPriceSheet({
@@ -28,6 +32,7 @@ export function EditItemPriceSheet({
   orderId,
   item,
   currency,
+  hasCustomer = false,
 }: Props) {
   const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
@@ -46,12 +51,27 @@ export function EditItemPriceSheet({
       return;
     }
     setError(null);
-    try {
-      await updateItem.mutateAsync({
+    const save = (keepExtraAsCredit?: boolean) =>
+      updateItem.mutateAsync({
         orderId,
         itemId: item.id,
         unitPrice: num,
+        keepExtraAsCredit,
       });
+    try {
+      try {
+        await save();
+      } catch (e) {
+        // Below what's been paid: the difference can be kept as credit.
+        if (!(e instanceof BelowPaidError)) throw e;
+        const keep = await askToKeepDifference(
+          e,
+          (n) => money(n, currency),
+          { hasCustomer, edit: "That price" },
+        );
+        if (!keep) return;
+        await save(true);
+      }
       setValue("");
       onClose();
     } catch (e: any) {

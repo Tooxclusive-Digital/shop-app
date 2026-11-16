@@ -16,6 +16,9 @@ import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { TopCropImage } from "@/shared/ui/top-crop-image";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
+import { useNavContext } from "@/features/more/hooks/use-nav-context";
+import { shownSku } from "../lib/generated-sku";
 import {
   useGetProduct,
   useDeleteProduct,
@@ -60,6 +63,16 @@ export function ProductDetailScreen({ productId }: Props) {
   const { permissions } = useAuthPermissions();
   const { canUpdate, canDelete } = useProductPermissions(permissions);
   const { activeStoreId, currentLocation } = useStoreScope();
+  // One location in the business: no "At Warehouse", and "None yet" for
+  // stock never held, since "Not stocked" only means something beside
+  // other locations (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const here = oneLocation ? undefined : currentLocation;
+  // Point of sale only once the business sells at a till (web till or POS
+  // app): until then it's a switch for something they don't use. An older
+  // backend that doesn't say counts as yes.
+  const { data: navContext } = useNavContext();
+  const sellsAtTill = navContext?.capabilities.hasPosSales !== false;
   // Stock where the person is working, from the stock overview (the
   // product's own stock figure takes whichever location's row comes
   // first). Found by name, then narrowed to this product's variants.
@@ -174,6 +187,8 @@ export function ProductDetailScreen({ productId }: Props) {
   const price = product.salePrice ?? product.regularPrice;
   const mine = stockRows.filter((r) => r.productId === product.id);
   const stockHere = mine.reduce((sum, r) => sum + Number(r.inStock ?? 0), 0);
+  // Never held here at all: "Not stocked", not a sold-out 0.
+  const notStockedHere = mine.length > 0 && mine.every((r) => r.notStocked);
   const stats = [
     ...(isSimple && price != null
       ? [{ label: "Price", value: money(price) }]
@@ -181,10 +196,18 @@ export function ProductDetailScreen({ productId }: Props) {
     ...(!stockLoading && mine.length > 0
       ? [
           {
-            label: currentLocation
-              ? `In stock at ${currentLocation.name}`
-              : "In stock",
-            value: String(stockHere),
+            label: notStockedHere
+              ? here
+                ? `At ${here.name}`
+                : "Stock"
+              : here
+                ? `In stock at ${here.name}`
+                : "In stock",
+            value: notStockedHere
+              ? oneLocation
+                ? "None yet"
+                : "Not stocked"
+              : String(stockHere),
           },
         ]
       : []),
@@ -234,7 +257,8 @@ export function ProductDetailScreen({ productId }: Props) {
               {product.name}
             </Text>
             <View style={styles.subRow}>
-              {product.sku ? (
+              {/* Only a SKU they typed, not one the system made up. */}
+              {shownSku(product.sku, productId) ? (
                 <Text style={styles.sub}>SKU {product.sku}</Text>
               ) : null}
               <StatusDot
@@ -254,14 +278,17 @@ export function ProductDetailScreen({ productId }: Props) {
                 value={channels.includes("storefront")}
                 onValueChange={(v) => toggleChannel("storefront", v)}
                 disabled={!canUpdate || channelsMutation.isPending}
+                last={!sellsAtTill}
               />
-              <SwitchRow
-                label="Point of sale"
-                value={channels.includes("pos")}
-                onValueChange={(v) => toggleChannel("pos", v)}
-                disabled={!canUpdate || channelsMutation.isPending}
-                last
-              />
+              {sellsAtTill && (
+                <SwitchRow
+                  label="Point of sale"
+                  value={channels.includes("pos")}
+                  onValueChange={(v) => toggleChannel("pos", v)}
+                  disabled={!canUpdate || channelsMutation.isPending}
+                  last
+                />
+              )}
             </View>
           </View>
 
@@ -280,7 +307,8 @@ export function ProductDetailScreen({ productId }: Props) {
                   value={money(product.regularPrice)}
                 />
               ) : null}
-              {product.moq ? (
+              {/* A minimum order is for wholesale; 1 says nothing. */}
+              {Number(product.moq) > 1 ? (
                 <KeyValueRow
                   label="Minimum order"
                   value={String(product.moq)}

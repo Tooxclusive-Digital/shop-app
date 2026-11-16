@@ -24,6 +24,12 @@ export type InventoryOverviewRow = {
   safetyStock: number;
   onHand: number;
   lowStock: boolean;
+  /**
+   * Never held at this location: every variant has a row at every
+   * location, so this one only says it could be. Reads "Not stocked" and
+   * is never low stock (backend #212).
+   */
+  notStocked?: boolean;
   updatedAt: string | null;
 };
 
@@ -42,5 +48,7 @@ export type InventoryGroupRow = {
   committed: number;
   onHand: number;
   lowStock: boolean;
+  /** No variant of it has ever been held here. */
+  notStocked: boolean;
   children: InventoryOverviewRow[];
 };

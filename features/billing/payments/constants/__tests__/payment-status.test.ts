@@ -7,6 +7,7 @@ describe("paymentMethodLabel", () => {
     ["pos", "POS machine"],
     ["gateway", "Online"],
     ["manual", "Manual"],
+    ["store_credit", "Store credit"],
   ])("reads %s in plain words", (method, label) => {
     expect(paymentMethodLabel(method)).toBe(label);
   });

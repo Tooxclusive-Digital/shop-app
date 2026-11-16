@@ -72,7 +72,7 @@ const STEP_TITLES = [
   },
   {
     title: "About your business",
-    sub: "Help us personalise your experience. All optional.",
+    sub: "All optional.",
   },
 ];
 

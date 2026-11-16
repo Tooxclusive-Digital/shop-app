@@ -7,6 +7,7 @@ import { SummaryHero } from "@/shared/ui/summary-hero";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { KeyValueRow } from "@/shared/ui/key-value-row";
 import { describeDelivery } from "../lib/order-delivery";
+import { CHANNEL_OPTIONS } from "../config/channel-options";
 
 /**
  * The order's money at a glance, on the blue card (one of the two places
@@ -16,12 +17,18 @@ import { describeDelivery } from "../lib/order-delivery";
 export function OrderSummaryCard({
   order,
   paid,
+  keptAsCredit,
   refunded,
 }: {
   order: OrderWithItems;
   /** Sum of succeeded payments, in major units. Defaults to 0 (an
    * order with no recorded payments yet). */
   paid?: number;
+  /** Of what's been paid, the part since kept as the customer's store
+   * credit (an item dropped, a payment for too much), in major units. It
+   * no longer counts toward the order, so Paid leaves it out and the line
+   * under the total says so. */
+  keptAsCredit?: number;
   /** Sum of the order's refund records, in major units. order.total never
    * changes on a refund, so this is the only place it shows — as admin's
    * Refunded / Net rows. Hidden when nothing's been refunded. */
@@ -29,7 +36,10 @@ export function OrderSummaryCard({
 }) {
   const { money } = useFormatMoney();
   const total = Number(order.total ?? 0);
-  const paidSoFar = paid ?? 0;
+  const kept = keptAsCredit ?? 0;
+  // What counts toward the order: its payments, less what's been kept as
+  // store credit (the admin lists both on its Payments card).
+  const paidSoFar = (paid ?? 0) - kept;
   const statusLabel = ORDER_STATUS_CONFIG[order.status]?.label ?? order.status;
 
   return (
@@ -38,10 +48,17 @@ export function OrderSummaryCard({
       lead={{
         label: "Order total",
         value: money(total, order.currency),
-        note:
+        note: [
+          statusLabel,
+          kept > 0
+            ? `${money(kept, order.currency)} kept as store credit`
+            : null,
           refunded && refunded > 0
-            ? `${statusLabel} · Net ${money(total - refunded, order.currency)} after refunds`
-            : statusLabel,
+            ? `Net ${money(total - refunded, order.currency)} after refunds`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
       }}
       stats={[
         { label: "Paid", value: money(paidSoFar, order.currency) },
@@ -92,11 +109,14 @@ export function OrderTotals({ order }: { order: OrderWithItems }) {
   );
 }
 
-/** "Online store", "POS", else the channel's own name, capitalised. */
-function channelLabel(channel?: string | null) {
+/** "Online store", "POS", the name New order showed for it ("manual" is
+ * Walk-in there), else the channel's own name, capitalised. */
+export function channelLabel(channel?: string | null) {
   if (!channel) return "—";
   if (channel === "online") return "Online store";
   if (channel === "pos") return "POS";
+  const picked = CHANNEL_OPTIONS.find((o) => o.value === channel);
+  if (picked) return picked.label;
   return channel.charAt(0).toUpperCase() + channel.slice(1).replace(/_/g, " ");
 }
 

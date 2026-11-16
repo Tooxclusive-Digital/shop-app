@@ -50,7 +50,11 @@ const CASES: {
   {
     name: "useCustomerPermissions",
     hook: useCustomerPermissions,
-    permissions: ["customers.read", "customers.update"],
+    permissions: [
+      "customers.read",
+      "customers.update",
+      "customers.credit.adjust",
+    ],
   },
   {
     name: "useTeamPermissions",
@@ -166,7 +170,10 @@ const CASES: {
       "inventory.adjust",
       "inventory.transfers.read",
       "inventory.transfers.create",
-      "inventory.transfers.update",
+      "inventory.transfers.request",
+      "inventory.transfers.dispatch",
+      "inventory.transfers.receive",
+      "inventory.transfers.resolve",
       "inventory.dispatches.read",
       "locations.read",
       "locations.create",

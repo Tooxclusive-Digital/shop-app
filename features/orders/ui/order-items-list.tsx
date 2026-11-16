@@ -21,15 +21,42 @@ import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
 import { Thumb } from "@/shared/ui/thumb";
+import { shownSku } from "@/features/products/lib/generated-sku";
+import {
+  askToKeepDifference,
+  askToOwe,
+  askToTakeOff,
+  BelowPaidError,
+  confirm,
+  NEEDS_CUSTOMER,
+  OrderWillOweError,
+  type PaidEditFlags,
+} from "../lib/paid-order-edits";
 
 type Props = {
   orderId: string;
   items: OrderItem[];
   currency?: string;
   isLocked?: boolean;
+  /** A paid order: what comes off (or down) is kept as the customer's
+   * store credit, what goes on is owed, both asked first. Prices stay as
+   * they were paid. */
+  paid?: boolean;
+  /** Someone to hold store credit: needed to take anything off a paid
+   * order, or to take a part-paid one below what's been paid. */
+  hasCustomer?: boolean;
 };
 
-export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
+type EditCall = (flags: PaidEditFlags) => Promise<unknown>;
+
+export function OrderItemsList({
+  orderId,
+  items,
+  currency,
+  isLocked,
+  paid = false,
+  hasCustomer = false,
+}: Props) {
   const { money } = useFormatMoney();
   const updateItem = useUpdateOrderItem();
   const removeItem = useRemoveOrderItem();
@@ -52,28 +79,87 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
     value: string;
   } | null>(null);
 
-  const handleQty = async (item: OrderItem, newQty: number) => {
-    if (newQty <= 0) return;
+  const fmt = (major: number) => money(major, currency);
+
+  const setQty = (item: OrderItem, quantity: number): EditCall => (flags) =>
+    item.isCustom
+      ? updateCustomItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity,
+          ...flags,
+        })
+      : updateItem.mutateAsync({
+          orderId,
+          itemId: item.id,
+          quantity,
+          ...flags,
+        });
+
+  /** Runs an edit on one line, with the line busy meanwhile. */
+  const run = async (item: OrderItem, edit: () => Promise<unknown>) => {
     setPendingId(item.id);
     try {
-      if (item.isCustom) {
-        await updateCustomItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity: newQty,
-        });
-      } else {
-        await updateItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity: newQty,
-        });
-      }
+      await edit();
     } catch (e: any) {
       Alert.alert("Error", e.message);
     } finally {
       setPendingId(null);
     }
+  };
+
+  /**
+   * An edit that lowers the order. On a paid order it asks first, since
+   * what comes off is kept as the customer's store credit. Otherwise it
+   * goes ahead, and asks only if it would take the order below what's been
+   * paid. `value` is what comes off, in major units.
+   */
+  const lower = async (
+    item: OrderItem,
+    what: string,
+    value: number,
+    call: EditCall,
+  ) => {
+    if (paid) {
+      if (!hasCustomer) {
+        Alert.alert("This order is paid", NEEDS_CUSTOMER);
+        return;
+      }
+      if (!(await askToTakeOff(what, fmt(value)))) return;
+      return run(item, () => call({ keepExtraAsCredit: true }));
+    }
+    return run(item, async () => {
+      try {
+        await call({});
+      } catch (e) {
+        if (!(e instanceof BelowPaidError)) throw e;
+        if (!(await askToKeepDifference(e, fmt, { hasCustomer }))) return;
+        await call({ keepExtraAsCredit: true });
+      }
+    });
+  };
+
+  /** An edit that raises the order. On a paid order the server refuses it
+   * with what would be owed, and it's asked before going ahead. */
+  const raise = (item: OrderItem, what: string, call: EditCall) =>
+    run(item, async () => {
+      try {
+        await call({});
+      } catch (e) {
+        if (!(e instanceof OrderWillOweError)) throw e;
+        if (!(await askToOwe(e, what, fmt))) return;
+        await call({ acceptOwing: true });
+      }
+    });
+
+  const handleQty = async (item: OrderItem, newQty: number) => {
+    if (newQty <= 0 || newQty === item.quantity) return;
+    const unit = Number(item.unitPrice ?? 0);
+    const diff = Math.abs(newQty - item.quantity);
+    const what = `${diff} × ${item.name}`;
+    return newQty < item.quantity
+      ? lower(item, what, unit * diff, setQty(item, newQty))
+      : raise(item, what, setQty(item, newQty));
   };
 
   const commitQty = async (item: OrderItem) => {
@@ -84,31 +170,26 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
     await handleQty(item, parsed);
   };
 
-  const handleRemove = (item: OrderItem) => {
+  const handleRemove = async (item: OrderItem) => {
     const removeMutation = item.isCustom ? removeCustomItem : removeItem;
-
-    Alert.alert(
-      "Remove item?",
-      `Remove "${item.name}" from this order?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Remove",
-          style: "destructive",
-          onPress: async () => {
-            setPendingId(item.id);
-            try {
-              await removeMutation.mutateAsync({ orderId, itemId: item.id });
-            } catch (e: any) {
-              Alert.alert("Error", e.message);
-            } finally {
-              setPendingId(null);
-            }
-          },
-        },
-      ],
-      { cancelable: true },
-    );
+    const call: EditCall = (flags) =>
+      removeMutation.mutateAsync({
+        orderId,
+        itemId: item.id,
+        keepExtraAsCredit: flags.keepExtraAsCredit,
+      });
+    // A paid order asks once, about the credit; otherwise confirm first.
+    if (
+      !paid &&
+      !(await confirm(
+        "Remove item?",
+        `Remove "${item.name}" from this order?`,
+        "Remove",
+      ))
+    ) {
+      return;
+    }
+    return lower(item, item.name, Number(item.lineTotal ?? 0), call);
   };
 
   if (!items.length) {
@@ -146,7 +227,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
               <View style={styles.priceRow}>
                 <Pressable
                   onPress={() => {
-                    if (isLocked) return;
+                    if (isLocked || paid) return;
                     if (item.isCustom) {
                       setCustomItemSheet({
                         itemId: item.id,
@@ -158,14 +239,18 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                       setEditPriceItem(item);
                     }
                   }}
-                  disabled={isLocked}
+                  disabled={isLocked || paid}
                 >
                   <Text style={styles.sub}>
                     {item.quantity} ×{" "}
-                    <Text style={!isLocked && styles.unitPriceEditable}>
+                    <Text
+                      style={!isLocked && !paid && styles.unitPriceEditable}
+                    >
                       {money(Number(item.unitPrice ?? 0), currency)}
                     </Text>
-                    {item.sku ? ` · ${item.sku}` : ""}
+                    {shownSku(item.sku, item.productId, item.variantId)
+                      ? ` · ${item.sku}`
+                      : ""}
                   </Text>
                 </Pressable>
               </View>
@@ -180,6 +265,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
                     ]}
                     onPress={() => handleQty(item, item.quantity - 1)}
                     disabled={isBusy || item.quantity <= 1}
+                    accessibilityLabel={`One fewer ${item.name}`}
                   >
                     <Feather name="minus" size={16} color={Colors.foreground} />
                   </Pressable>
@@ -246,6 +332,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
           orderId={orderId}
           item={editPriceItem}
           currency={currency}
+          hasCustomer={hasCustomer}
         />
       )}
 
@@ -256,6 +343,7 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
           orderId={orderId}
           currency={currency}
           editing={customItemSheet === "new" ? null : customItemSheet}
+          hasCustomer={hasCustomer}
         />
       )}
     </View>

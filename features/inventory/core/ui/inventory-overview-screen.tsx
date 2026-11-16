@@ -18,6 +18,8 @@ import {
 } from "../hooks/use-inventory";
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
+import { shownSku } from "@/features/products/lib/generated-sku";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -46,12 +48,14 @@ function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
       committed: 0,
       onHand: 0,
       lowStock: false,
+      notStocked: true,
       children: [],
     };
     g.inStock += Number(r.inStock ?? 0);
     g.committed += Number(r.committed ?? 0);
     g.onHand += Number(r.onHand ?? 0);
     g.lowStock = g.lowStock || Boolean(r.lowStock);
+    g.notStocked = g.notStocked && Boolean(r.notStocked);
     g.children.push(r);
     map.set(key, g);
   }
@@ -66,6 +70,11 @@ function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
 }
 
 export function InventoryOverviewScreen() {
+  // One location in the business: "Not stocked" only means something
+  // beside other locations, so stock never held reads "No stock yet"
+  // (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const notStockedLabel = oneLocation ? "No stock yet" : "Not stocked";
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [locationId, setLocationId] = useState<string | null>(null);
@@ -252,6 +261,7 @@ export function InventoryOverviewScreen() {
                 <Text style={styles.groupMeta}>
                   {item.children.length} variant
                   {item.children.length !== 1 ? "s" : ""}
+                  {item.notStocked ? ` · ${notStockedLabel}` : ""}
                 </Text>
               </View>
             </View>
@@ -279,12 +289,16 @@ export function InventoryOverviewScreen() {
                       <Text style={styles.variantTitle}>
                         {v.variantTitle ?? "Default"}
                       </Text>
-                      {!!v.sku && (
+                      {!!shownSku(v.sku, v.productId, v.variantId) && (
                         <Text style={styles.variantSku}>SKU: {v.sku}</Text>
                       )}
-                      {v.lowStock && (
+                      {v.lowStock ? (
                         <Text style={styles.variantLowStock}>Low stock</Text>
-                      )}
+                      ) : v.notStocked ? (
+                        <Text style={styles.variantNotStocked}>
+                          {notStockedLabel}
+                        </Text>
+                      ) : null}
                     </View>
                   </View>
 
@@ -314,7 +328,7 @@ export function InventoryOverviewScreen() {
         </RowCard>
       );
     },
-    [expandedIds, toggleExpand, canAdjustHere],
+    [expandedIds, toggleExpand, canAdjustHere, notStockedLabel],
   );
 
   if (locationsLoading) {
@@ -564,6 +578,7 @@ const styles = StyleSheet.create({
   variantTitle: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
   variantSku: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   variantLowStock: { fontSize: 11, color: Colors.warning, marginTop: 1 },
+  variantNotStocked: { fontSize: 11, color: Colors.placeholder, marginTop: 1 },
   variantRight: { flexDirection: "row", alignItems: "center", gap: 10 },
   adjustBtn: {
     paddingHorizontal: 12,

@@ -39,6 +39,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { BackBar } from "@/shared/ui/back-bar";
 import { BottomActionBar } from "@/shared/ui/bottom-action-bar";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import {
   OrderSummaryCard,
@@ -62,6 +63,10 @@ import { EditOriginLocationSheet } from "./edit-origin-location-sheet";
 import { EditCustomerSheet } from "./edit-customer-sheet";
 import { RecordPaymentSheet } from "./record-payment-sheet";
 import { useGetPayments } from "@/features/billing/payments/hooks/use-payments";
+import {
+  keptAsCreditMinor,
+  useStoreCredit,
+} from "@/features/customers/store-credit/use-store-credit";
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -99,6 +104,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const alreadyPaid = orderPayments
     .filter((p) => p.status === "succeeded")
     .reduce((sum, p) => sum + (p.amountMinor ?? 0), 0) / 100;
+  // Paid on this order but since kept as the customer's store credit (an
+  // item dropped, the order cut below what was paid, a payment for too
+  // much): it no longer counts toward the order, as on the admin.
+  const { data: customerCredit } = useStoreCredit(order?.customerId);
+  const keptAsCredit = order
+    ? keptAsCreditMinor(customerCredit?.entries, order.id) / 100
+    : 0;
 
   // Returns and refunds, as admin's order page: fetched only with the
   // refund permission. One returns list feeds both the Returns card and
@@ -182,6 +194,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // Paid in full or with the warehouse: the backend refuses item, discount
   // and shipping-fee changes then (admin #132).
   const totalsLocked = isLocked || isPaid || isAwaitingDispatch;
+  // Until it's sent for dispatch, a paid order can still change: more of
+  // an item or a new one sends it back to awaiting payment for the
+  // difference; less of one keeps the difference as the customer's store
+  // credit. Both are asked first (backend #232/#234, admin #185/#189).
+  const canGrowPaid = order?.status === "paid";
   // Delivery, Pickup or In store can still be put right after the sale;
   // only its fee follows totalsLocked (as admin).
   const canEditDelivery = canUpdate && order?.status !== "cancelled";
@@ -209,6 +226,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // no fulfilment location (bookings stores see no stock, 2026-11-06).
   const bookingsOnly =
     !!order?.items?.length && order.items.every((i) => !!i.serviceId);
+  // One location in the business: where the order ships from goes without
+  // saying (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const atLocation = (fallback: string) =>
+    oneLocation ? "" : ` at ${order?.originLocationName ?? fallback}`;
   const canHoldStock =
     !!order &&
     !bookingsOnly &&
@@ -223,7 +245,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
       const short = res?.shortfalls ?? [];
       if (short.length) {
         Alert.alert(
-          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short at ${order.originLocationName ?? "this location"}`,
+          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short${atLocation("this location")}`,
           short.map((x) => `${x.name ?? "Item"}: ${x.quantity} short`).join("\n"),
         );
       }
@@ -382,12 +404,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     // un-returned lines. Refund — the whole-order shortcut — only works on
     // a plain fulfilled order (the backend's refundFulfilledOrder has no
     // idea what's already been refunded line by line). Both are disabled,
-    // not hidden, while a return is in progress.
+    // not hidden, while a return is in progress. Both sit together in ⋯,
+    // with no rank: a finished order has nothing it needs doing next, so
+    // it gets no bottom button (Tyler, 2026-11-16).
     if ((isFulfilled || isPartiallyRefunded) && canRefund) {
       statusActions.push({
         label: "Return",
         icon: "corner-up-left",
-        rank: 4,
         disabled: hasOpenReturn,
         onPress: () =>
           router.push(`/(screens)/orders/${order.id}/returns/new` as any),
@@ -476,11 +499,12 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
   // Items, discount and shipping only while the totals can change: the
   // backend refuses them once paid or with the warehouse (admin #132).
+  // Items can still be added to a paid order (canGrowPaid).
   const canAddItems =
     !!order &&
     (order.sourceType === "manual" || order.sourceType === "quote") &&
     canEditManual &&
-    !totalsLocked;
+    (!totalsLocked || canGrowPaid);
   const moreMenuItems: ActionMenuItem[] = [];
   if (order) {
     if (canAddItems) {
@@ -538,7 +562,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         : (isPaid || isLayBuy) && !isAwaitingDispatch && directShortReason
           ? `${directShortReason} Send it to the warehouse instead.`
           : stockHeld
-            ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+            ? oneLocation
+              ? "Stock is held for this order."
+              : `Stock is held at ${order.originLocationName ?? "this order's location"}.`
             : undefined;
 
   // A guest checkout has no customer record; who it was is on the
@@ -571,7 +597,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     ? [
         order.createdAt ? format(new Date(order.createdAt), "d MMM yyyy") : null,
         delivery?.kind,
-        bookingsOnly ? null : order.originLocationName,
+        bookingsOnly || oneLocation ? null : order.originLocationName,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -647,6 +673,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 <OrderSummaryCard
                   order={order}
                   paid={alreadyPaid}
+                  keptAsCredit={keptAsCredit}
                   refunded={totalRefunded}
                 />
                 {actionNote ? (
@@ -712,7 +739,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   orderId={order.id}
                   items={order.items ?? []}
                   currency={order.currency}
-                  isLocked={totalsLocked}
+                  isLocked={totalsLocked && !canGrowPaid}
+                  paid={canGrowPaid}
+                  hasCustomer={!!order.customerId}
                 />
                 <View style={styles.totals}>
                   <OrderTotals order={order} />
@@ -721,7 +750,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
               <OrderDetails
                 order={order}
-                showLocation={!bookingsOnly}
+                showLocation={!bookingsOnly && !oneLocation}
                 canEditDelivery={canEditDelivery}
                 onEditDelivery={() => setDeliveryOpen(true)}
                 canEditOrigin={canUpdate && canChangeOriginLocation}
@@ -775,6 +804,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currency={order.currency}
                 locationId={order.originInventoryLocationId}
                 locationName={order.originLocationName}
+                paid={canGrowPaid}
               />
               <OrderCustomItemSheet
                 open={addCustomItemOpen}
@@ -788,6 +818,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currency={order.currency}
                 currentDiscount={order.discountTotal}
+                hasCustomer={!!order.customerId}
               />
               <EditShippingSheet
                 open={shippingOpen}
@@ -823,8 +854,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onClose={() => setRecordPaymentOpen(false)}
                 orderId={order.id}
                 orderTotal={Number(order.total ?? 0)}
-                alreadyPaid={alreadyPaid}
+                alreadyPaid={alreadyPaid - keptAsCredit}
                 currency={order.currency}
+                customerId={order.customerId}
               />
               {!!order.customerId && (
                 <LoyaltyRedemptionSheet
