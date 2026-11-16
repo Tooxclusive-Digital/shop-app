@@ -1,3 +1,4 @@
+import { NAV_CONTEXT_KEY } from "@/features/more/hooks/use-nav-context";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
 import { useAuthStore } from "@/shared/store/auth-store";
@@ -47,6 +48,8 @@ export function useCreateLocation() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["inventory-locations"] });
+      // Whether the business has one location or more (nav context).
+      qc.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
     },
   });
 }
@@ -62,6 +65,8 @@ export function useUpdateLocation(id: string) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["inventory-locations"] });
+      // Whether the business has one location or more (nav context).
+      qc.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
     },
   });
 }
@@ -76,6 +81,8 @@ export function useDeleteLocation() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["inventory-locations"] });
+      // Whether the business has one location or more (nav context).
+      qc.invalidateQueries({ queryKey: NAV_CONTEXT_KEY });
     },
   });
 }
