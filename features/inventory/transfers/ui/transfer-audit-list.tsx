@@ -108,7 +108,10 @@ export function TransferAuditList({
                     {lineChange(c)}
                   </Text>
                 ))}
+              {/* Old one-step completions only: a step's own note says
+                  what moved (a settle that finishes it moved nothing). */}
               {e.kind === "status" &&
+                !e.step &&
                 e.toStatus === "completed" &&
                 e.fromStatus !== "completed" && (
                   <Text style={styles.detail}>
