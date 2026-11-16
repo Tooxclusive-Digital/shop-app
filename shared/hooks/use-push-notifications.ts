@@ -76,8 +76,9 @@ function routeFromNotificationData(data: Record<string, any> | undefined) {
 }
 
 async function getPushToken(): Promise<string | null> {
-  // No push on the web. The web build is the public demo, and a browser
-  // asking to send notifications the moment it opens is the wrong start.
+  // No push on the web: the web build is for trying the app in a browser,
+  // and a browser asking to send notifications the moment it opens is the
+  // wrong start.
   if (Platform.OS === "web") return null;
 
   // iOS simulators have no APNs connection, so a token can never work
