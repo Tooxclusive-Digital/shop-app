@@ -7,6 +7,7 @@ import { SummaryHero } from "@/shared/ui/summary-hero";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { KeyValueRow } from "@/shared/ui/key-value-row";
 import { describeDelivery } from "../lib/order-delivery";
+import { CHANNEL_OPTIONS } from "../config/channel-options";
 
 /**
  * The order's money at a glance, on the blue card (one of the two places
@@ -108,11 +109,14 @@ export function OrderTotals({ order }: { order: OrderWithItems }) {
   );
 }
 
-/** "Online store", "POS", else the channel's own name, capitalised. */
-function channelLabel(channel?: string | null) {
+/** "Online store", "POS", the name New order showed for it ("manual" is
+ * Walk-in there), else the channel's own name, capitalised. */
+export function channelLabel(channel?: string | null) {
   if (!channel) return "—";
   if (channel === "online") return "Online store";
   if (channel === "pos") return "POS";
+  const picked = CHANNEL_OPTIONS.find((o) => o.value === channel);
+  if (picked) return picked.label;
   return channel.charAt(0).toUpperCase() + channel.slice(1).replace(/_/g, " ");
 }
 
