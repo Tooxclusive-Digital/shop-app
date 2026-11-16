@@ -38,6 +38,10 @@ type Props = {
  */
 export function ProductRow({ product, onPress, showStatus, last }: Props) {
   const { money } = useFormatMoney();
+  // A bundle holds no stock and has no price of its own: both come from
+  // the components picked for it. Said so, as in admin, rather than "Out of
+  // stock" and a dash.
+  const isBundle = product.productType === "bundle";
   const stock = product.stock ?? 0;
   const variants =
     product.variantCount > 0
@@ -61,17 +65,25 @@ export function ProductRow({ product, onPress, showStatus, last }: Props) {
           {product.name}
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
-          <Text style={stock <= 0 && styles.out}>
-            {stock <= 0 ? "Out of stock" : `${stock} in stock`}
-          </Text>
-          {variants ? ` · ${variants}` : ""}
+          {isBundle ? (
+            "Bundle · priced per component"
+          ) : (
+            <>
+              <Text style={stock <= 0 && styles.out}>
+                {stock <= 0 ? "Out of stock" : `${stock} in stock`}
+              </Text>
+              {variants ? ` · ${variants}` : ""}
+            </>
+          )}
         </Text>
       </View>
 
       <View style={styles.right}>
-        <Text style={styles.price} numberOfLines={1}>
-          {priceLabel(product, money)}
-        </Text>
+        {!isBundle && (
+          <Text style={styles.price} numberOfLines={1}>
+            {priceLabel(product, money)}
+          </Text>
+        )}
         {showStatus && (
           <StatusDot
             label={STATUS_LABEL[product.status] ?? product.status}

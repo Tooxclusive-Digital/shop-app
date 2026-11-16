@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <!-- maximum-scale stops iOS Safari zooming in whenever a text field
+         under 16px gets focus; pinch-zoom still works. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, shrink-to-fit=no"
+    />
+    <!-- The app's only web build is the public demo: keep it out of search. -->
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0050a3" />
+    <title>%WEB_TITLE%</title>
+    <!-- The react-native-web style reset:
+         https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+      }
+      /* No body scrolling: ScrollViews scroll, as on a phone. No
+         pull-to-refresh or rubber-banding of the whole page either. */
+      body {
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #fff;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      /* The phone's splash screen, for the web: the logo on white while the
+         app's script loads (it's large, and a phone takes a few seconds).
+         The app removes it once it can draw (app/_layout.tsx). */
+      #web-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        background-color: #fff;
+        transition: opacity 0.2s;
+      }
+      #web-splash img {
+        width: 200px;
+        height: 200px;
+      }
+      #web-splash i {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2.5px solid #e3e8ee;
+        border-top-color: #0050a3;
+        animation: web-splash-spin 0.8s linear infinite;
+      }
+      @keyframes web-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="web-splash" aria-busy="true" aria-label="Loading">
+      <img alt="SalesCenta" src="data:image/png;base64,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" />
+      <i></i>
+    </div>
+    <!-- If the app never gets to remove it (a failed load), don't leave a
+         spinner forever. -->
+    <script>
+      setTimeout(function () {
+        var s = document.getElementById("web-splash");
+        if (s) s.remove();
+      }, 20000);
+    </script>
+    <div id="root"></div>
+  </body>
+</html>

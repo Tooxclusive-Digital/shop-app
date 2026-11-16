@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import * as SecureStore from "expo-secure-store";
+import { authStorage } from "./auth-storage";
 import { Session, BackendTokens } from "../types/session.types";
 
 const TOKENS_KEY = "auth_tokens";
@@ -23,8 +23,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
   hydrate: async () => {
     try {
-      const tokensRaw = await SecureStore.getItemAsync(TOKENS_KEY);
-      const userRaw = await SecureStore.getItemAsync(USER_KEY);
+      const tokensRaw = await authStorage.getItemAsync(TOKENS_KEY);
+      const userRaw = await authStorage.getItemAsync(USER_KEY);
 
       if (tokensRaw && userRaw) {
         const backendTokens: BackendTokens = JSON.parse(tokensRaw);
@@ -45,11 +45,11 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   },
 
   setSession: async (session) => {
-    await SecureStore.setItemAsync(
+    await authStorage.setItemAsync(
       TOKENS_KEY,
       JSON.stringify(session.backendTokens),
     );
-    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(session.user));
+    await authStorage.setItemAsync(USER_KEY, JSON.stringify(session.user));
     set({ session, status: "authenticated" });
   },
 
@@ -57,7 +57,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const current = get().session;
     if (!current) return;
     const updated: Session = { ...current, backendTokens: tokens };
-    await SecureStore.setItemAsync(TOKENS_KEY, JSON.stringify(tokens));
+    await authStorage.setItemAsync(TOKENS_KEY, JSON.stringify(tokens));
     set({ session: updated, status: "authenticated" });
   },
 
@@ -65,13 +65,13 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     const current = get().session;
     if (!current || current.user.onboardingCompleted === value) return;
     const user = { ...current.user, onboardingCompleted: value };
-    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
+    await authStorage.setItemAsync(USER_KEY, JSON.stringify(user));
     set({ session: { ...current, user } });
   },
 
   signOut: async () => {
-    await SecureStore.deleteItemAsync(TOKENS_KEY);
-    await SecureStore.deleteItemAsync(USER_KEY);
+    await authStorage.deleteItemAsync(TOKENS_KEY);
+    await authStorage.deleteItemAsync(USER_KEY);
     set({ session: null, status: "unauthenticated" });
   },
 }));
