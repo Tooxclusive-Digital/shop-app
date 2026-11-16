@@ -398,12 +398,13 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     // un-returned lines. Refund — the whole-order shortcut — only works on
     // a plain fulfilled order (the backend's refundFulfilledOrder has no
     // idea what's already been refunded line by line). Both are disabled,
-    // not hidden, while a return is in progress.
+    // not hidden, while a return is in progress. Both sit together in ⋯,
+    // with no rank: a finished order has nothing it needs doing next, so
+    // it gets no bottom button (Tyler, 2026-11-16).
     if ((isFulfilled || isPartiallyRefunded) && canRefund) {
       statusActions.push({
         label: "Return",
         icon: "corner-up-left",
-        rank: 4,
         disabled: hasOpenReturn,
         onPress: () =>
           router.push(`/(screens)/orders/${order.id}/returns/new` as any),
