@@ -8,7 +8,6 @@ import {
   Image,
   StyleSheet,
   Alert,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -168,15 +167,6 @@ function StoreSettingsRows({
     if (on) return saveOrAlert({ isActive: true });
     const off = () => saveOrAlert({ isActive: false });
     // Taking the website down is a big step: ask first.
-    if (Platform.OS === "web") {
-      if (
-        window.confirm(
-          "Take the store offline? Shoppers won't be able to see it.",
-        )
-      )
-        off();
-      return;
-    }
     Alert.alert(
       "Take the store offline?",
       "Shoppers won't be able to see your website until you turn it back on.",

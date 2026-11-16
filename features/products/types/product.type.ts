@@ -1,5 +1,5 @@
 export type ProductStatus = "draft" | "active" | "archived";
-export type ProductType = "simple" | "variable";
+export type ProductType = "simple" | "variable" | "bundle";
 
 export const STATUS_LABEL: Record<ProductStatus, string> = {
   draft: "Draft",

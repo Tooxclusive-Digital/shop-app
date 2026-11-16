@@ -1,4 +1,5 @@
 import Axios from "axios";
+import { Platform } from "react-native";
 import { APP_VERSION_HEADERS } from "./app-version";
 
 const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
@@ -9,7 +10,16 @@ const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
 // but nothing stops a raw build from picking it up. Any non-dev build
 // pointed at plaintext http:// fails loudly here instead of every
 // request silently failing (Android blocks cleartext by default anyway).
-if (!__DEV__ && backendUrl && !backendUrl.startsWith("https://")) {
+//
+// Phones only. On the web (the public demo) the browser already refuses
+// http:// calls from an https:// page, and a local test of the web build
+// talks to a local backend.
+if (
+  Platform.OS !== "web" &&
+  !__DEV__ &&
+  backendUrl &&
+  !backendUrl.startsWith("https://")
+) {
   throw new Error(
     `EXPO_PUBLIC_BACKEND_URL must be https:// in a non-dev build, got: ${backendUrl}`,
   );

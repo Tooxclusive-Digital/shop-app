@@ -5,7 +5,6 @@ import {
   Pressable,
   Alert,
   RefreshControl,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCallback, useState } from "react";
@@ -101,10 +100,6 @@ export function ProductDetailScreen({ productId }: Props) {
       router.back();
     };
     const message = `Delete "${product?.name}"? This cannot be undone.`;
-    if (Platform.OS === "web") {
-      if (window.confirm(message)) remove();
-      return;
-    }
     Alert.alert("Delete product", message, [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: remove },
