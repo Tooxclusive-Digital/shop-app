@@ -20,6 +20,11 @@ import { accessErrorKind, accessErrorMessage } from "../api/access-error";
 // current — so there's one interceptor pair for the app's lifetime.
 let latestSession: Session | null = null;
 let latestRefreshToken: (() => Promise<string | null>) | null = null;
+let refreshing: Promise<string | null> | null = null;
+// After refresh answers 429, no refresh until this time: asking again on
+// every failing request would keep the limit spent for the whole network.
+let refreshPausedUntil = 0;
+const REFRESH_PAUSE_MS = 60_000;
 
 // A lockout answer usually arrives from several calls at once (a screen's
 // worth of queries). One refresh of the subscription is enough.
@@ -52,11 +57,24 @@ axiosInstance.interceptors.response.use(
 
     if (status === 401 && !prevRequest?.sent && latestRefreshToken) {
       prevRequest.sent = true;
+      if (Date.now() < refreshPausedUntil) return Promise.reject(error);
       try {
-        const newToken = await latestRefreshToken();
+        // One refresh for every request that got a 401 meanwhile: a
+        // screen's worth of queries all fail together when the token
+        // expires, and ten refreshes at once used up the backend's limit
+        // (30 per 10 minutes per address). A 429 there kept the session
+        // with every request failing, and the app sat stuck.
+        refreshing ??= latestRefreshToken().finally(() => {
+          refreshing = null;
+        });
+        const newToken = await refreshing;
+        refreshPausedUntil = 0;
         prevRequest.headers["Authorization"] = `Bearer ${newToken}`;
         return axiosInstance(prevRequest);
-      } catch {
+      } catch (refreshError) {
+        if ((refreshError as { status?: number })?.status === 429) {
+          refreshPausedUntil = Date.now() + REFRESH_PAUSE_MS;
+        }
         return Promise.reject(error);
       }
     }

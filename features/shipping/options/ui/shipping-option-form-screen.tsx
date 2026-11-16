@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   Alert,
-  Platform,
   ActivityIndicator,
 } from "react-native";
 import { router } from "expo-router";
@@ -139,10 +138,6 @@ function OptionForm({ option }: { option: ShippingOption | null }) {
       }
     };
     const message = `Delete "${option.name}"? Shoppers won't see it at checkout.`;
-    if (Platform.OS === "web") {
-      if (window.confirm(message)) run();
-      return;
-    }
     Alert.alert("Delete shipping option", message, [
       { text: "Cancel", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: run },

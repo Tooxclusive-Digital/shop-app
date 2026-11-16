@@ -17,6 +17,8 @@ import { Fonts } from "@/shared/constants/fonts";
 import UnboxingIllustration from "@/assets/illustrations/unboxing.svg";
 import CoffeeIllustration from "@/assets/illustrations/coffee.svg";
 import SleekIllustration from "@/assets/illustrations/sleek.svg";
+import { IS_DEMO } from "@/features/demo/is-demo";
+import { DemoEnterScreen } from "@/features/demo/ui/demo-enter-screen";
 
 
 const SLIDES = [
@@ -39,7 +41,12 @@ const SLIDES = [
   },
 ];
 
+// The demo signs visitors straight in instead (see DemoEnterScreen).
 export default function WelcomeScreen() {
+  return IS_DEMO ? <DemoEnterScreen /> : <Carousel />;
+}
+
+function Carousel() {
   // Live dimensions — stays correct through rotation/Split View, unlike a
   // module-load snapshot.
   const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();

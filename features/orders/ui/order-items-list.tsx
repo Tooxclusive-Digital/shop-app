@@ -6,7 +6,6 @@ import {
   Alert,
   ActivityIndicator,
   TextInput,
-  Platform,
 } from "react-native";
 import { useState } from "react";
 import { Feather } from "@expo/vector-icons";
@@ -21,7 +20,6 @@ import { EditItemPriceSheet } from "./edit-item-price-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
-import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Thumb } from "@/shared/ui/thumb";
 
 type Props = {
@@ -88,19 +86,6 @@ export function OrderItemsList({ orderId, items, currency, isLocked }: Props) {
 
   const handleRemove = (item: OrderItem) => {
     const removeMutation = item.isCustom ? removeCustomItem : removeItem;
-
-    if (Platform.OS === "web") {
-      const confirmed = window.confirm(
-        `Remove "${item.name}" from this order?`,
-      );
-      if (!confirmed) return;
-      setPendingId(item.id);
-      removeMutation
-        .mutateAsync({ orderId, itemId: item.id })
-        .catch((e: any) => window.alert(getApiErrorMessage(e) ?? "Could not remove item — please try again."))
-        .finally(() => setPendingId(null));
-      return;
-    }
 
     Alert.alert(
       "Remove item?",

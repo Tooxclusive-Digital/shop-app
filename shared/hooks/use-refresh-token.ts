@@ -38,7 +38,10 @@ export const useRefreshToken = () => {
       return null;
     }
     if (!resp.ok) {
-      throw new Error("refresh-unavailable");
+      // The status goes with it: a 429 pauses refreshing (use-axios-auth).
+      throw Object.assign(new Error("refresh-unavailable"), {
+        status: resp.status,
+      });
     }
 
     const refreshedTokens: BackendTokens = await resp.json();
