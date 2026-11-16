@@ -192,14 +192,6 @@ export function TransfersScreen() {
 const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   emptyContainer: { flex: 1 },
   countRow: {
