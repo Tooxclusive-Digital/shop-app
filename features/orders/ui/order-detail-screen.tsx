@@ -39,6 +39,7 @@ import { Colors } from "@/shared/constants/colors";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { BackBar } from "@/shared/ui/back-bar";
 import { BottomActionBar } from "@/shared/ui/bottom-action-bar";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import {
   OrderSummaryCard,
@@ -225,6 +226,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // no fulfilment location (bookings stores see no stock, 2026-11-06).
   const bookingsOnly =
     !!order?.items?.length && order.items.every((i) => !!i.serviceId);
+  // One location in the business: where the order ships from goes without
+  // saying (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const atLocation = (fallback: string) =>
+    oneLocation ? "" : ` at ${order?.originLocationName ?? fallback}`;
   const canHoldStock =
     !!order &&
     !bookingsOnly &&
@@ -239,7 +245,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
       const short = res?.shortfalls ?? [];
       if (short.length) {
         Alert.alert(
-          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short at ${order.originLocationName ?? "this location"}`,
+          `Stock held, but ${short.length === 1 ? "one item is" : `${short.length} items are`} short${atLocation("this location")}`,
           short.map((x) => `${x.name ?? "Item"}: ${x.quantity} short`).join("\n"),
         );
       }
@@ -556,7 +562,9 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         : (isPaid || isLayBuy) && !isAwaitingDispatch && directShortReason
           ? `${directShortReason} Send it to the warehouse instead.`
           : stockHeld
-            ? `Stock is held at ${order.originLocationName ?? "this order's location"}.`
+            ? oneLocation
+              ? "Stock is held for this order."
+              : `Stock is held at ${order.originLocationName ?? "this order's location"}.`
             : undefined;
 
   // A guest checkout has no customer record; who it was is on the
@@ -589,7 +597,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
     ? [
         order.createdAt ? format(new Date(order.createdAt), "d MMM yyyy") : null,
         delivery?.kind,
-        bookingsOnly ? null : order.originLocationName,
+        bookingsOnly || oneLocation ? null : order.originLocationName,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -742,7 +750,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
 
               <OrderDetails
                 order={order}
-                showLocation={!bookingsOnly}
+                showLocation={!bookingsOnly && !oneLocation}
                 canEditDelivery={canEditDelivery}
                 onEditDelivery={() => setDeliveryOpen(true)}
                 canEditOrigin={canUpdate && canChangeOriginLocation}

@@ -15,6 +15,7 @@ import type { InventoryOverviewRow } from "../types/inventory.type";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 
 type Props = {
   open: boolean;
@@ -36,6 +37,7 @@ export function AdjustInventorySheet({
   const [amount, setAmount] = useState("1");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const oneLocation = useOneLocation();
 
   // A fresh form each time the sheet opens, set while rendering rather
   // than in an effect so the first frame already shows it.
@@ -128,7 +130,9 @@ export function AdjustInventorySheet({
           )}
           {row.notStocked && (
             <Text style={styles.notStockedText}>
-              Not stocked here yet. Adding stock starts it here.
+              {oneLocation
+                ? "No stock yet. Adding stock starts it."
+                : "Not stocked here yet. Adding stock starts it here."}
             </Text>
           )}
 

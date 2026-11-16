@@ -17,6 +17,7 @@ import { useProductPermissions } from "../hooks/use-product-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { TopCropImage } from "@/shared/ui/top-crop-image";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import {
   useGetProduct,
   useDeleteProduct,
@@ -61,6 +62,11 @@ export function ProductDetailScreen({ productId }: Props) {
   const { permissions } = useAuthPermissions();
   const { canUpdate, canDelete } = useProductPermissions(permissions);
   const { activeStoreId, currentLocation } = useStoreScope();
+  // One location in the business: no "At Warehouse", and "None yet" for
+  // stock never held, since "Not stocked" only means something beside
+  // other locations (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const here = oneLocation ? undefined : currentLocation;
   // Stock where the person is working, from the stock overview (the
   // product's own stock figure takes whichever location's row comes
   // first). Found by name, then narrowed to this product's variants.
@@ -189,13 +195,17 @@ export function ProductDetailScreen({ productId }: Props) {
       ? [
           {
             label: notStockedHere
-              ? currentLocation
-                ? `At ${currentLocation.name}`
+              ? here
+                ? `At ${here.name}`
                 : "Stock"
-              : currentLocation
-                ? `In stock at ${currentLocation.name}`
+              : here
+                ? `In stock at ${here.name}`
                 : "In stock",
-            value: notStockedHere ? "Not stocked" : String(stockHere),
+            value: notStockedHere
+              ? oneLocation
+                ? "None yet"
+                : "Not stocked"
+              : String(stockHere),
           },
         ]
       : []),

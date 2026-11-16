@@ -13,6 +13,7 @@ import {
   useBookingsEnabled,
 } from "@/features/subscriptions/hooks/use-plan-feature";
 import { useNavContext } from "@/features/more/hooks/use-nav-context";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 
 type HeaderProps = {
   title?: string;
@@ -34,8 +35,14 @@ export function Header({ transparent }: HeaderProps) {
   const { hasAccess: hasBookings } = usePlanFeature("bookings");
   const { bookingsEnabled } = useBookingsEnabled();
   const { data: navContext } = useNavContext();
+  // Nor with one location in the whole business: its name says nothing
+  // (docs/simple-by-default).
+  const oneLocation = useOneLocation();
   const hidesLocation =
-    hasBookings && bookingsEnabled && navContext?.capabilities.hasProducts === false;
+    oneLocation ||
+    (hasBookings &&
+      bookingsEnabled &&
+      navContext?.capabilities.hasProducts === false);
   const insets = useSafeAreaInsets();
   const { data: unreadData } = useGetUnreadCount();
   const unreadCount = unreadData?.count ?? 0;

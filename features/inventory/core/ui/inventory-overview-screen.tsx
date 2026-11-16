@@ -18,6 +18,7 @@ import {
 } from "../hooks/use-inventory";
 import { AdjustInventorySheet } from "./adjust-inventory-sheet";
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import { BarcodeScannerSheet } from "@/features/products/ui/barcode-scanner-sheet";
 import { HeaderWash } from "@/shared/ui/header-wash";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
@@ -68,6 +69,11 @@ function groupRows(rows: InventoryOverviewRow[]): InventoryGroupRow[] {
 }
 
 export function InventoryOverviewScreen() {
+  // One location in the business: "Not stocked" only means something
+  // beside other locations, so stock never held reads "No stock yet"
+  // (docs/simple-by-default).
+  const oneLocation = useOneLocation();
+  const notStockedLabel = oneLocation ? "No stock yet" : "Not stocked";
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [locationId, setLocationId] = useState<string | null>(null);
@@ -254,7 +260,7 @@ export function InventoryOverviewScreen() {
                 <Text style={styles.groupMeta}>
                   {item.children.length} variant
                   {item.children.length !== 1 ? "s" : ""}
-                  {item.notStocked ? " · Not stocked" : ""}
+                  {item.notStocked ? ` · ${notStockedLabel}` : ""}
                 </Text>
               </View>
             </View>
@@ -289,7 +295,7 @@ export function InventoryOverviewScreen() {
                         <Text style={styles.variantLowStock}>Low stock</Text>
                       ) : v.notStocked ? (
                         <Text style={styles.variantNotStocked}>
-                          Not stocked
+                          {notStockedLabel}
                         </Text>
                       ) : null}
                     </View>
@@ -321,7 +327,7 @@ export function InventoryOverviewScreen() {
         </RowCard>
       );
     },
-    [expandedIds, toggleExpand, canAdjustHere],
+    [expandedIds, toggleExpand, canAdjustHere, notStockedLabel],
   );
 
   if (locationsLoading) {

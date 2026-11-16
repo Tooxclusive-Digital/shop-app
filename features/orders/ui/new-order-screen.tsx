@@ -29,6 +29,7 @@ import { useManualOrders } from "../hooks/use-manual-orders";
 import type { CustomerSearchRow } from "../hooks/use-customer-search";
 import { customerOrderAddresses } from "../lib/customer-order-addresses";
 import { usePersonLocations } from "@/shared/hooks/use-person-locations";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 import {
   CHANNEL_OPTIONS,
   ChannelIconView,
@@ -146,6 +147,9 @@ function LineRow({
 export function NewOrderScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId, activeStoreCurrency } = useStoreScope();
+  // One location in the business: no "Stock at Warehouse", no Fulfilment
+  // location row (docs/simple-by-default). It's still sent with the order.
+  const oneLocation = useOneLocation();
   const { session } = useAuthStore();
   const axios = useAxiosAuth();
   const { money } = useFormatMoney();
@@ -318,7 +322,7 @@ export function NewOrderScreen() {
                 <Text style={styles.cardTitle}>
                   Items{itemCount > 0 ? ` (${itemCount})` : ""}
                 </Text>
-                {!!origin && (
+                {!!origin && !oneLocation && (
                   <Text style={styles.cardHint}>Stock at {origin.name}</Text>
                 )}
               </View>
@@ -495,7 +499,10 @@ export function NewOrderScreen() {
               })}
             </View>
 
-            <Text style={styles.label}>Fulfilment location</Text>
+            {/* With one location, only a problem is worth saying here. */}
+            {(!oneLocation || locations.length === 0) && (
+              <Text style={styles.label}>Fulfilment location</Text>
+            )}
             <View style={styles.options}>
               {locations.length === 0 ? (
                 <Text style={styles.cardHint}>
@@ -503,7 +510,7 @@ export function NewOrderScreen() {
                     ? "No locations found for this store."
                     : "You don't work at any location in this store. Ask the account owner to add you to one."}
                 </Text>
-              ) : !pickLocation ? (
+              ) : oneLocation ? null : !pickLocation ? (
                 <Text style={styles.cardHint}>{origin?.name}</Text>
               ) : (
                 locations.map((loc) => {
@@ -614,7 +621,7 @@ export function NewOrderScreen() {
         onClose={() => setItemSheetOpen(false)}
         currency={currency}
         locationId={origin?.locationId ?? null}
-        locationName={origin?.name ?? null}
+        locationName={oneLocation ? null : (origin?.name ?? null)}
         onPick={addPicked}
         title="Add products"
         submitLabel="Add to order"

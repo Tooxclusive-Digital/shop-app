@@ -21,6 +21,7 @@ import type { InventoryLedgerRow, LedgerTab } from "../types/ledger.type";
 import { FormattedDateTime } from "@/shared/utils/format-date";
 import { SkeletonLedgerRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { useOneLocation } from "@/shared/hooks/use-one-location";
 
 const TABS: { label: string; value: LedgerTab }[] = [
   { label: "All", value: "all" },
@@ -90,7 +91,14 @@ function DeltaText({ n }: { n: number }) {
   );
 }
 
-function LedgerRow({ item }: { item: InventoryLedgerRow }) {
+function LedgerRow({
+  item,
+  showLocation,
+}: {
+  item: InventoryLedgerRow;
+  /** Left out with one location in the business (docs/simple-by-default). */
+  showLocation: boolean;
+}) {
   return (
     <View style={styles.row}>
       <View style={styles.rowLeft}>
@@ -100,9 +108,11 @@ function LedgerRow({ item }: { item: InventoryLedgerRow }) {
           </Text>
           <TypeBadge type={item.type} />
         </View>
-        <Text style={styles.locationName} numberOfLines={1}>
-          {item.locationName ?? "Unknown location"}
-        </Text>
+        {showLocation && (
+          <Text style={styles.locationName} numberOfLines={1}>
+            {item.locationName ?? "Unknown location"}
+          </Text>
+        )}
         <Text style={styles.timestamp}>
           {item.createdAt ? (
             <FormattedDateTime date={new Date(item.createdAt)} />
@@ -158,13 +168,14 @@ export function StockMovementsScreen() {
     setRefreshing(false);
   }, [refetch]);
 
+  const oneLocation = useOneLocation();
   const renderItem = useCallback(
     ({ item }: { item: InventoryLedgerRow }) => (
       <RowCard>
-        <LedgerRow item={item} />
+        <LedgerRow item={item} showLocation={!oneLocation} />
       </RowCard>
     ),
-    [],
+    [oneLocation],
   );
 
   return (
