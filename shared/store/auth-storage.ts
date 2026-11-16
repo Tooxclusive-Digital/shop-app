@@ -8,7 +8,7 @@ type AuthStorage = {
 };
 
 /**
- * The web build (the public demo) keeps the session in localStorage, the
+ * The web build keeps the session in localStorage, the
  * same place a browser keeps any web app's login: expo-secure-store has
  * nothing behind it on the web, so every call there throws.
  */

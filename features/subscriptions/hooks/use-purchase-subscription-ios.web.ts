@@ -1,7 +1,7 @@
 // features/subscriptions/hooks/use-purchase-subscription-ios.web.ts
 
 /**
- * The web build (the public demo) has no in-app purchase: expo-iap has no
+ * The web build has no in-app purchase: expo-iap has no
  * web module, and useIAP's connection attempt throws there as soon as a
  * billing screen opens. Same shape as the phone hook, so the screens are
  * unchanged; buying fails with a message they show, as any failure.

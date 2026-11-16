@@ -10,18 +10,9 @@
 // `expo run:android` keeps working.
 const appJson = require("./app.json");
 
-// The public demo's web build (EXPO_PUBLIC_DEMO=true) is served at
-// demo.salescenta.com/app, passed through by the demo dashboard, so its
-// pages and files all live under /app. Every other build is unchanged.
-const webBaseUrl = process.env.EXPO_PUBLIC_DEMO === "true" ? "/app" : undefined;
-
 module.exports = ({ config }) => ({
   ...config,
   ...appJson.expo,
-  experiments: {
-    ...appJson.expo.experiments,
-    ...(webBaseUrl ? { baseUrl: webBaseUrl } : {}),
-  },
   android: {
     ...appJson.expo.android,
     // Android's own version track, separate from iOS (app.json's

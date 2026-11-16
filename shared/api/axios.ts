@@ -11,7 +11,7 @@ const backendUrl = process.env.EXPO_PUBLIC_BACKEND_URL;
 // pointed at plaintext http:// fails loudly here instead of every
 // request silently failing (Android blocks cleartext by default anyway).
 //
-// Phones only. On the web (the public demo) the browser already refuses
+// Phones only. On the web the browser already refuses
 // http:// calls from an https:// page, and a local test of the web build
 // talks to a local backend.
 if (
