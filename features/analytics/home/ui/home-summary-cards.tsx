@@ -15,12 +15,16 @@ export function HomeSummaryCards({
   data,
   isLoading,
   forBookings,
+  showSales = true,
 }: {
   data?: HomeSummary;
   isLoading?: boolean;
   /** Reword for a business that takes bookings rather than shipping
    * goods. Only the wording changes — every figure is the same one. */
   forBookings?: boolean;
+  /** False for a role that sees the website figures but not sales
+   * (Marketing), as on the admin's Overview. */
+  showSales?: boolean;
 }) {
   const { compact } = useFormatMoney();
   const currency = data?.currency ?? undefined;
@@ -28,6 +32,26 @@ export function HomeSummaryCards({
   const count = (n?: number) => (n ? fmtInt(n) : "—");
   const change = (n: number | undefined, pct: number | null | undefined) =>
     n ? (pct ?? null) : null;
+
+  if (!showSales) {
+    return (
+      <SummaryHero
+        loading={isLoading && !data}
+        lead={{
+          label: "Visitors",
+          value: count(data?.visits),
+          changePct: change(data?.visits, data?.visitsDeltaPct),
+        }}
+        stats={[
+          {
+            label: "Page views",
+            value: count(data?.pageViews),
+            changePct: change(data?.pageViews, data?.pageViewsDeltaPct),
+          },
+        ]}
+      />
+    );
+  }
 
   return (
     <SummaryHero
