@@ -21,6 +21,7 @@ import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
 import { Colors } from "@/shared/constants/colors";
 import { Thumb } from "@/shared/ui/thumb";
+import { shownSku } from "@/features/products/lib/generated-sku";
 import {
   askToKeepDifference,
   askToOwe,
@@ -247,7 +248,9 @@ export function OrderItemsList({
                     >
                       {money(Number(item.unitPrice ?? 0), currency)}
                     </Text>
-                    {item.sku ? ` · ${item.sku}` : ""}
+                    {shownSku(item.sku, item.productId, item.variantId)
+                      ? ` · ${item.sku}`
+                      : ""}
                   </Text>
                 </Pressable>
               </View>
