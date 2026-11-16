@@ -1,7 +1,6 @@
 import {
   View,
   Text,
-  Pressable,
   FlatList,
   StyleSheet,
   RefreshControl,
@@ -9,6 +8,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useState, useMemo } from "react";
 import { Colors } from "@/shared/constants/colors";
+import { NewButton } from "@/shared/ui/new-button";
 import {
   useGetMediaFiles,
   useDeleteMediaFile,
@@ -24,7 +24,6 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useMediaPermissions } from "../hooks/use-media-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
-import { Feather } from "@expo/vector-icons";
 import { SkeletonFileGrid } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 
@@ -115,12 +114,11 @@ export function FilesScreen() {
             title="Files"
             right={
               canUpload ? (
-                <Pressable
-                  style={styles.headerAddBtn}
+                <NewButton
+                  label="Upload"
+                  accessibilityLabel="Upload files"
                   onPress={() => setUploadOpen(true)}
-                >
-                  <Feather name="upload-cloud" size={18} color="#fff" />
-                </Pressable>
+                />
               ) : undefined
             }
           />
@@ -199,14 +197,6 @@ const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   container: { flex: 1 },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   statsBar: {
     flexDirection: "row",
     justifyContent: "space-between",

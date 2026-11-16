@@ -34,6 +34,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { roleSummary } from "../lib/role-summary";
+import { NewButton } from "@/shared/ui/new-button";
 
 // Role names can come back as raw slugs (e.g. "warehouse_manager") rather
 // than display-ready strings — replace separators with spaces and title-
@@ -270,12 +271,11 @@ export function TeamScreen() {
         title="Team"
         right={
           canInviteUsers ? (
-            <Pressable
-              style={styles.headerAddBtn}
+            <NewButton
+              label="Invite"
+              accessibilityLabel="Invite a team member"
               onPress={() => setInviteOpen(true)}
-            >
-              <Feather name="user-plus" size={20} color="#fff" />
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -336,14 +336,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background ?? "#f7f7fa",
   },
   pad: { padding: 12 },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: { paddingTop: 4, paddingBottom: 40 },
   door: { paddingHorizontal: 16, paddingTop: 20, gap: 14 },
   doorText: { fontSize: 14, lineHeight: 20, color: Colors.foregroundMuted },
