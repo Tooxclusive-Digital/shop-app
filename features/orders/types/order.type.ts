@@ -19,6 +19,8 @@ export type OrderEvent = {
   fromStatus: string | null;
   toStatus: string | null;
   actorUserId: string | null;
+  /** Who did it, when a staff member did (backend #222). */
+  actorName?: string | null;
   ipAddress: string | null;
   message: string | null;
   meta: any | null;
