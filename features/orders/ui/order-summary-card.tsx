@@ -25,7 +25,8 @@ export function OrderSummaryCard({
   paid?: number;
   /** Of what's been paid, the part since kept as the customer's store
    * credit (an item dropped, a payment for too much), in major units. It
-   * no longer counts toward the order. Hidden when there's none. */
+   * no longer counts toward the order, so Paid leaves it out and the line
+   * under the total says so. */
   keptAsCredit?: number;
   /** Sum of the order's refund records, in major units. order.total never
    * changes on a refund, so this is the only place it shows — as admin's
@@ -34,8 +35,10 @@ export function OrderSummaryCard({
 }) {
   const { money } = useFormatMoney();
   const total = Number(order.total ?? 0);
-  const paidSoFar = paid ?? 0;
   const kept = keptAsCredit ?? 0;
+  // What counts toward the order: its payments, less what's been kept as
+  // store credit (the admin lists both on its Payments card).
+  const paidSoFar = (paid ?? 0) - kept;
   const statusLabel = ORDER_STATUS_CONFIG[order.status]?.label ?? order.status;
 
   return (
@@ -44,19 +47,23 @@ export function OrderSummaryCard({
       lead={{
         label: "Order total",
         value: money(total, order.currency),
-        note:
+        note: [
+          statusLabel,
+          kept > 0
+            ? `${money(kept, order.currency)} kept as store credit`
+            : null,
           refunded && refunded > 0
-            ? `${statusLabel} · Net ${money(total - refunded, order.currency)} after refunds`
-            : statusLabel,
+            ? `Net ${money(total - refunded, order.currency)} after refunds`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · "),
       }}
       stats={[
         { label: "Paid", value: money(paidSoFar, order.currency) },
-        ...(kept > 0
-          ? [{ label: "Kept as credit", value: `−${money(kept, order.currency)}` }]
-          : []),
         {
           label: "Outstanding",
-          value: money(Math.max(total - (paidSoFar - kept), 0), order.currency),
+          value: money(Math.max(total - paidSoFar, 0), order.currency),
         },
         ...(refunded && refunded > 0
           ? [{ label: "Refunded", value: money(refunded, order.currency) }]
