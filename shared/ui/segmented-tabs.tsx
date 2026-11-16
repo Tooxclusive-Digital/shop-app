@@ -21,8 +21,9 @@ type SegmentedTabsProps<T extends string> = {
 };
 
 /**
- * Tabs as underlined text with their counts beside the label (redesign,
- * 2026-11-06), the same look as FilterTabs; was a row of blue pills.
+ * Tabs as underlined text with their counts in brackets, "Draft (2)"
+ * (redesign, 2026-11-06), the same look as FilterTabs; was a row of blue
+ * pills.
  * Kept under this name so the screens using it change in one place.
  * With variant="segmented" it's a form's choice control instead.
  */
@@ -74,7 +75,9 @@ export function SegmentedTabs<T extends string>({
           numberOfLines={1}
         >
           {tab.label}
-          {tab.count ? <Text style={styles.count}>{` ${tab.count}`}</Text> : null}
+          {tab.count ? (
+            <Text style={styles.count}>{` (${tab.count})`}</Text>
+          ) : null}
         </Text>
       </Pressable>
     );
