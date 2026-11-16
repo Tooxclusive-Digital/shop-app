@@ -5,11 +5,16 @@ import {
   StyleSheet,
   Pressable,
   ActivityIndicator,
+  Alert,
 } from "react-native";
+import { useRouter } from "expo-router";
+import type { FieldErrors } from "react-hook-form";
 import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/shared/store/auth-store";
+import useAxiosAuth from "@/shared/hooks/use-axios-auth";
+import { unregisterPushToken } from "@/shared/hooks/use-push-notifications";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -115,11 +120,18 @@ function Pill({
 export default function SetupClient() {
   const queryClient = useQueryClient();
   const setOnboardingCompleted = useAuthStore((s) => s.setOnboardingCompleted);
+  const email = useAuthStore((s) => s.session?.user.email);
+  const signOut = useAuthStore((s) => s.signOut);
+  const axios = useAxiosAuth();
+  const router = useRouter();
   const createStore = useCreateStoreWithDomains();
   const completeSetup = useCompleteSetup();
 
   const [step, setStep] = useState(1);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // "Other" is its own choice, with the industry typed underneath. It was
+  // the value "other", so the box closed after the first letter typed.
+  const [otherIndustry, setOtherIndustry] = useState(false);
 
   const { control, handleSubmit, trigger, setValue, getValues, formState } =
     useForm<SetupStoreFormValues>({
@@ -131,19 +143,19 @@ export default function SetupClient() {
         defaultCurrency: "NGN",
         supportedCurrencies: [],
         companySize: undefined,
-        industry: "",
+        industry: undefined,
       },
       mode: "onSubmit",
     });
 
   const watchedName = useWatch({ control, name: "name" });
   const watchedDomain = useWatch({ control, name: "domain" });
-  const watchedIndustry = useWatch({ control, name: "industry" });
   const watchedDefaultCurrency = useWatch({
     control,
     name: "defaultCurrency",
   });
-  const domainStatus = useDomainAvailability(watchedDomain ?? "");
+  const { status: domainStatus, recheck: recheckDomain } =
+    useDomainAvailability(watchedDomain ?? "");
 
   useEffect(() => {
     setValue("slug", slugify(watchedName || ""), {
@@ -178,6 +190,38 @@ export default function SetupClient() {
 
   const back = () => setStep((s) => s - 1);
 
+  // Someone signed into the wrong account (one started and never set up,
+  // say) had no way off this screen: setup can't be skipped, and on an
+  // iPhone the login outlives deleting the app.
+  const handleSignOut = () => {
+    Alert.alert(
+      "Sign out?",
+      email ? `You're signed in as ${email}.` : undefined,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Sign out",
+          style: "destructive",
+          onPress: async () => {
+            await unregisterPushToken(axios);
+            await signOut();
+            router.replace("/(auth)/welcome");
+          },
+        },
+      ],
+    );
+  };
+
+  // A field that fails its check on another step would otherwise leave
+  // Launch doing nothing: go to that step, where its message shows.
+  const onInvalid = (errors: FieldErrors<SetupStoreFormValues>) => {
+    if (errors.name || errors.slug || errors.domain) {
+      setStep(1);
+      return;
+    }
+    setSubmitError("Something here needs another look.");
+  };
+
   const onSubmit = async (values: SetupStoreFormValues) => {
     setSubmitError(null);
 
@@ -192,7 +236,7 @@ export default function SetupClient() {
         isActive: true,
         domains: [{ domain, isPrimary: true }],
         companySize: values.companySize,
-        industry: values.industry?.trim() || undefined,
+        industry: values.industry?.trim() || (otherIndustry ? "other" : undefined),
         supportedCurrencies: values.supportedCurrencies,
       });
 
@@ -249,11 +293,14 @@ export default function SetupClient() {
               render={({ field: { onChange, onBlur, value } }) => (
                 <Input
                   label="Store name"
-                  placeholder="e.g. Serene Store"
+                  placeholder="e.g. Ivory Lane"
                   onBlur={onBlur}
                   onChangeText={onChange}
                   value={value}
-                  error={formState.errors.name?.message}
+                  error={
+                    formState.errors.name?.message ??
+                    formState.errors.slug?.message
+                  }
                 />
               )}
             />
@@ -318,6 +365,13 @@ export default function SetupClient() {
                             {value} is already taken
                           </Text>
                         )}
+                        {domainStatus === "error" && (
+                          <Text style={styles.domainStatusError}>
+                            {
+                              "We couldn't check this address. Check your connection and try again."
+                            }
+                          </Text>
+                        )}
                       </View>
                     )}
                     {!!formState.errors.domain && (
@@ -329,10 +383,14 @@ export default function SetupClient() {
             />
 
             <Button
-              onPress={next}
+              onPress={domainStatus === "error" ? recheckDomain : next}
               disabled={domainStatus === "checking" || domainStatus === "taken"}
             >
-              {domainStatus === "checking" ? "Checking…" : "Continue"}
+              {domainStatus === "checking"
+                ? "Checking…"
+                : domainStatus === "error"
+                  ? "Check again"
+                  : "Continue"}
             </Button>
           </View>
         )}
@@ -478,28 +536,36 @@ export default function SetupClient() {
                 <View>
                   <Text style={styles.label}>Industry</Text>
                   <View style={styles.pillRow}>
-                    {INDUSTRY_OPTIONS.map((opt) => (
-                      <Pill
-                        key={opt.value}
-                        label={opt.label}
-                        selected={value === opt.value}
-                        onPress={() =>
-                          onChange(value === opt.value ? "" : opt.value)
-                        }
-                      />
-                    ))}
+                    {INDUSTRY_OPTIONS.map((opt) => {
+                      const isOther = opt.value === "other";
+                      const selected = isOther
+                        ? otherIndustry
+                        : !otherIndustry && value === opt.value;
+                      return (
+                        <Pill
+                          key={opt.value}
+                          label={opt.label}
+                          selected={selected}
+                          onPress={() => {
+                            setOtherIndustry(isOther && !selected);
+                            onChange(selected || isOther ? undefined : opt.value);
+                          }}
+                        />
+                      );
+                    })}
                   </View>
                 </View>
               )}
             />
 
-            {watchedIndustry === "other" && (
+            {otherIndustry && (
               <Controller
                 control={control}
                 name="industry"
-                render={({ field: { onChange } }) => (
+                render={({ field: { onChange, value } }) => (
                   <Input
                     placeholder="Type your industry…"
+                    value={value ?? ""}
                     onChangeText={onChange}
                   />
                 )}
@@ -513,7 +579,7 @@ export default function SetupClient() {
                 Back
               </Button>
               <Button
-                onPress={handleSubmit(onSubmit)}
+                onPress={handleSubmit(onSubmit, onInvalid)}
                 disabled={isSubmitting}
                 style={styles.submitBtn}
               >
@@ -526,6 +592,17 @@ export default function SetupClient() {
             </View>
           </View>
         )}
+
+        <View style={styles.account}>
+          {!!email && (
+            <Text style={styles.accountText} numberOfLines={1}>
+              Signed in as {email}
+            </Text>
+          )}
+          <Pressable onPress={handleSignOut} hitSlop={8}>
+            <Text style={styles.accountLink}>Not you? Sign out</Text>
+          </Pressable>
+        </View>
       </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -663,4 +740,21 @@ const styles = StyleSheet.create({
   },
   backStageBtn: { flex: 1 },
   submitBtn: { flex: 2 },
+  account: {
+    marginTop: "auto",
+    paddingTop: 32,
+    alignItems: "center",
+    gap: 4,
+  },
+  accountText: {
+    fontFamily: Fonts.regular,
+    fontSize: 13,
+    color: Colors.foregroundMuted,
+  },
+  accountLink: {
+    fontFamily: Fonts.semiBold,
+    fontWeight: "600",
+    fontSize: 13,
+    color: Colors.primary,
+  },
 });
