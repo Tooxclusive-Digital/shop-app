@@ -138,6 +138,16 @@ export function NotificationsScreen() {
       case "low_stock":
         router.push("/(screens)/inventory" as any);
         break;
+      case "transfer_requested":
+      case "transfer_declined":
+      case "transfer_dispatched":
+      case "transfer_received_short":
+        router.push(
+          (data.transferId
+            ? `/(screens)/inventory/transfers/${data.transferId}`
+            : "/(screens)/inventory/transfers") as any,
+        );
+        break;
     }
   };
 

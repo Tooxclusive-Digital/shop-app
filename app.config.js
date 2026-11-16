@@ -30,7 +30,7 @@ module.exports = ({ config }) => ({
     //
     // Bump THIS for Android releases and `expo.version` in app.json for
     // iOS. Bumping only app.json now leaves Android on a stale version.
-    version: "2.0.0",
+    version: "2.0.1",
     googleServicesFile:
       process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
   },

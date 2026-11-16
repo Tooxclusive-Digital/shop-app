@@ -8,9 +8,10 @@ export type FilterTab<T extends string> = {
 };
 
 /**
- * A list's filters as underlined text tabs with their counts beside the
- * label ("Unpaid 2"), scrolling sideways when they don't fit. The flat
- * alternative to SegmentedTabs' blue pills (redesign, 2026-11-06).
+ * A list's filters as underlined text tabs with their counts in brackets
+ * beside the label ("Unpaid (2)"), scrolling sideways when they don't
+ * fit. The flat alternative to SegmentedTabs' blue pills (redesign,
+ * 2026-11-06).
  */
 export function FilterTabs<T extends string>({
   tabs,
@@ -42,7 +43,7 @@ export function FilterTabs<T extends string>({
               <Text style={[styles.label, active && styles.labelActive]}>
                 {tab.label}
                 {tab.count ? (
-                  <Text style={styles.count}>{` ${tab.count}`}</Text>
+                  <Text style={styles.count}>{` (${tab.count})`}</Text>
                 ) : null}
               </Text>
             </Pressable>

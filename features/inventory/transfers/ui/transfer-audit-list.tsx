@@ -9,7 +9,20 @@ import type {
 
 const DEFAULT_VISIBLE = 3;
 
+// Each step's entry, named as the person did it (admin #180).
+const STEP_TITLE: Record<string, string> = {
+  requested: "Requested",
+  accepted: "Request accepted",
+  declined: "Request declined",
+  dispatched: "Dispatched",
+  received: "Received",
+  resolved: "Shortfall settled",
+  cancelled: "Cancelled",
+  recalled: "Recalled",
+};
+
 function title(e: TransferActivity) {
+  if (e.step && STEP_TITLE[e.step]) return STEP_TITLE[e.step];
   switch (e.kind) {
     case "created":
       return "Created";
@@ -95,7 +108,10 @@ export function TransferAuditList({
                     {lineChange(c)}
                   </Text>
                 ))}
+              {/* Old one-step completions only: a step's own note says
+                  what moved (a settle that finishes it moved nothing). */}
               {e.kind === "status" &&
+                !e.step &&
                 e.toStatus === "completed" &&
                 e.fromStatus !== "completed" && (
                   <Text style={styles.detail}>

@@ -19,6 +19,8 @@ export type Invoice = {
   balanceMinor: number;
   storeId?: string | null;
   orderId?: string | null;
+  /** Their store credit can pay the invoice. */
+  customerId?: string | null;
   issuedAt?: string | null;
   dueAt?: string | null;
   createdAt?: string;

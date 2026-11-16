@@ -33,6 +33,8 @@ import { DropdownButton } from "@/shared/ui/dropdown-button";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
+import { roleSummary } from "../lib/role-summary";
+import { NewButton } from "@/shared/ui/new-button";
 
 // Role names can come back as raw slugs (e.g. "warehouse_manager") rather
 // than display-ready strings — replace separators with spaces and title-
@@ -81,9 +83,13 @@ function UserRow({ user }: { user: CompanyUser }) {
 function InviteSheet({
   visible,
   onClose,
+  firstStaff = false,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** The business's first staff member: the note after says what they'll
+   * see and that their name shows on what they do (docs/simple-by-default). */
+  firstStaff?: boolean;
 }) {
   const { data: roles } = useCompanyRoles();
   const { stores } = useStores();
@@ -118,7 +124,17 @@ function InviteSheet({
         companyRoleId: roleId ?? undefined,
         storeIds,
       });
-      Alert.alert("Invite sent", `${email.trim()} will receive an email.`);
+      const role = (roles ?? []).find((r) => r.id === roleId);
+      Alert.alert(
+        "Invite sent",
+        firstStaff
+          ? [
+              `${name.trim()} can sign in${role ? ` as ${humanizeRoleName(role.name)}` : ""} once they accept the email sent to ${email.trim()}.`,
+              roleSummary(role?.name),
+              "You'll see their name on what they do.",
+            ].join(" ")
+          : `${email.trim()} will receive an email.`,
+      );
       reset();
       onClose();
     } catch (err: unknown) {
@@ -238,6 +254,7 @@ export function TeamScreen() {
   const { data, isLoading, refetch } = useCompanyUsers();
   const [refreshing, setRefreshing] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const solo = (data?.length ?? 0) <= 1;
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -254,12 +271,11 @@ export function TeamScreen() {
         title="Team"
         right={
           canInviteUsers ? (
-            <Pressable
-              style={styles.headerAddBtn}
+            <NewButton
+              label="Invite"
+              accessibilityLabel="Invite a team member"
               onPress={() => setInviteOpen(true)}
-            >
-              <Feather name="user-plus" size={20} color="#fff" />
-            </Pressable>
+            />
           ) : undefined
         }
       />
@@ -281,6 +297,21 @@ export function TeamScreen() {
               <UserRow user={item} />
             </RowCard>
           )}
+          // Just the owner: the way to add someone, said plainly, in
+          // place of a team screen with no team (docs/simple-by-default).
+          ListFooterComponent={
+            solo && canInviteUsers ? (
+              <View style={styles.door}>
+                <Text style={styles.doorText}>
+                  Just you so far. When you hire someone, add them here: they
+                  get their own sign-in and see what their role covers.
+                </Text>
+                <Button onPress={() => setInviteOpen(true)} fullWidth>
+                  Add a staff member
+                </Button>
+              </View>
+            ) : null
+          }
           contentContainerStyle={styles.listContent}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
@@ -288,7 +319,11 @@ export function TeamScreen() {
         />
       )}
 
-      <InviteSheet visible={inviteOpen} onClose={() => setInviteOpen(false)} />
+      <InviteSheet
+        visible={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        firstStaff={solo}
+      />
       </View>
     </SafeAreaView>
   );
@@ -301,15 +336,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background ?? "#f7f7fa",
   },
   pad: { padding: 12 },
-  headerAddBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   listContent: { paddingTop: 4, paddingBottom: 40 },
+  door: { paddingHorizontal: 16, paddingTop: 20, gap: 14 },
+  doorText: { fontSize: 14, lineHeight: 20, color: Colors.foregroundMuted },
   userRow: {
     flexDirection: "row",
     alignItems: "center",

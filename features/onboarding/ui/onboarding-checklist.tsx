@@ -4,8 +4,10 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { useOnboardingChecklist } from "../hooks/use-onboarding-checklist";
-import { onboardingTaskLabels } from "../config/onboarding-tasks";
-import type { OnboardingTaskKey } from "../types/onboarding.type";
+import {
+  nextOnboardingTask,
+  onboardingTaskLabels,
+} from "../config/onboarding-tasks";
 
 /**
  * Home's setup progress as one row: how far along, and the next thing to
@@ -18,10 +20,8 @@ export function OnboardingChecklist() {
 
   if (isLoading || !onboarding || allCompleted || !totalTasks) return null;
 
-  const next = (Object.entries(onboarding) as [OnboardingTaskKey, boolean][])
-    .filter(([, done]) => !done)
-    .map(([key]) => onboardingTaskLabels[key])
-    .find(Boolean);
+  const nextKey = nextOnboardingTask(onboarding);
+  const next = nextKey ? onboardingTaskLabels[nextKey] : null;
   if (!next) return null;
 
   return (

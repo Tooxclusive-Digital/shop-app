@@ -126,7 +126,8 @@ export function useRecordInvoicePayment(invoiceId: string) {
   return useCreateMutation({
     endpoint: `/api/invoices/${invoiceId}/payments`,
     successMessage: "Payment recorded successfully.",
-    refetchKey: ["billing"],
+    // Customers too: store credit can pay, or keep an overpayment.
+    refetchKey: ["billing", "customers"],
   });
 }
 
