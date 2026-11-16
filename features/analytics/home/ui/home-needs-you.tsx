@@ -17,8 +17,11 @@ export type NeedsYouItem = {
  * What's waiting on the merchant, as rows with a count, in place of the
  * four quick-action circles (redesign, 2026-11-06). Only rows with
  * something in them show; with nothing waiting, one quiet line says so.
+ * With no rows at all (nothing here is this person's to do), the section
+ * goes, since "nothing is waiting" would be noise.
  */
 export function HomeNeedsYou({ items }: { items: NeedsYouItem[] }) {
+  if (!items.length) return null;
   const waiting = items.filter((i) => i.count > 0);
   return (
     <View style={styles.wrap}>
@@ -44,23 +47,48 @@ export function HomeNeedsYou({ items }: { items: NeedsYouItem[] }) {
   );
 }
 
+export type CommerceRow = "on-hold" | "to-fulfil" | "dispatch" | "quotes";
+
 /**
- * The commerce rows. On hold is the Orders tab's own count (every order
- * awaiting payment, not just this period's), so the two always agree;
+ * What each role is expected to deal with, as on the admin's Overview. A
+ * role not listed here (Owner, Manager, Accountant, or one a merchant
+ * made) gets every row it can open.
+ */
+const ROWS_BY_ROLE: Record<string, CommerceRow[]> = {
+  sales: ["on-hold", "quotes"],
+  sales_lead: ["on-hold", "quotes"],
+  staff: ["on-hold"],
+  support: ["on-hold"],
+  warehouse_staff: ["dispatch"],
+  inventory_manager: ["to-fulfil", "dispatch"],
+  marketing: [],
+};
+
+/**
+ * The commerce rows. On hold and To fulfil are the Orders tabs' own counts
+ * (every order waiting, not just this period's), so the two always agree;
  * dispatch and quotes come from /api/dashboard/home-summary.
  */
 export function commerceNeedsYou(
-  onHoldCount: number,
-  summary?: { dispatchRequestsCount: number; newQuotesCount: number },
-): NeedsYouItem[] {
+  counts: { onHold: number; paid: number },
+  summary?: { dispatchRequestsCount?: number; newQuotesCount?: number },
+): (NeedsYouItem & { key: CommerceRow })[] {
   return [
     {
       key: "on-hold",
       icon: "clock",
       title: "On hold",
       subtitle: "Orders waiting for payment",
-      count: onHoldCount,
+      count: counts.onHold,
       route: "/(drawer)/(tabs)/orders?tab=on_hold",
+    },
+    {
+      key: "to-fulfil",
+      icon: "package",
+      title: "To fulfil",
+      subtitle: "Paid, waiting to go out",
+      count: counts.paid,
+      route: "/(drawer)/(tabs)/orders?tab=paid",
     },
     {
       key: "dispatch",
@@ -79,6 +107,19 @@ export function commerceNeedsYou(
       route: "/(screens)/quotes",
     },
   ];
+}
+
+/** The rows that are this person's: their role's, among those they can
+ * open on this store and plan. */
+export function needsYouFor<T extends { key: CommerceRow }>(
+  rows: T[],
+  role: string | undefined,
+  canOpen: Record<CommerceRow, boolean>,
+): T[] {
+  const forRole = role ? ROWS_BY_ROLE[role] : undefined;
+  return rows.filter(
+    (row) => canOpen[row.key] && (!forRole || forRole.includes(row.key)),
+  );
 }
 
 const styles = StyleSheet.create({
