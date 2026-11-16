@@ -28,7 +28,6 @@ import { SubscriptionGate } from "@/features/subscriptions/ui/subscription-gate"
 import { AuthRedirect } from "@/shared/navigation/auth-redirect";
 import { WebEntryRedirect } from "@/shared/navigation/web-entry-redirect";
 import { OfflineBanner } from "@/shared/ui/offline-banner";
-import { DemoBar } from "@/features/demo/ui/demo-bar";
 import { ScreenErrorBoundary } from "@/shared/ui/screen-error-boundary";
 import { usePushNotifications } from "@/shared/hooks/use-push-notifications";
 // Importing this starts the connectivity poller that drives React Query's
@@ -182,7 +181,6 @@ export default function RootLayout() {
           <StoreScopeProvider>
             <PushNotificationsBridge />
             <OfflineBanner />
-            <DemoBar />
             <ScreenErrorBoundary>
               <NavBarInset>
                 <Stack screenOptions={{ headerShown: false }}>

@@ -7,7 +7,7 @@ import { useAuthStore } from "@/shared/store/auth-store";
 const TABS = new Set(["products", "customers", "analytics", "invoices"]);
 
 /**
- * On the web (the public demo) a visit can start from any address: a
+ * On the web a visit can start from any address: a
  * reload, or a pasted link. A phone never starts mid-stack, so on the web:
  * - a tab's address opens the tab. /products and /customers are also
  *   stacked screens, and a fresh load picks those: no tab bar, and a back

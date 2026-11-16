@@ -1,7 +1,7 @@
 // features/subscriptions/hooks/use-purchase-subscription-android.web.ts
 
 /**
- * The web build (the public demo) has no in-app purchase: see
+ * The web build has no in-app purchase: see
  * use-purchase-subscription-ios.web.ts. Same shape as the phone hook.
  */
 export function usePurchaseSubscriptionAndroid(

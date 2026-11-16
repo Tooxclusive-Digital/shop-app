@@ -60,7 +60,7 @@ function patch(Component: typeof Text | typeof TextInput) {
   const original = anyComponent.render;
   if (typeof original !== "function") return;
 
-  // On the web (the public demo), Text renders straight to a DOM element,
+  // On the web, Text renders straight to a DOM element,
   // whose style must be a single object: the array below crashed every
   // screen with a nested <Text> ("Failed to set an indexed property [0] on
   // CSSStyleDeclaration"). So the font goes in with the props there,

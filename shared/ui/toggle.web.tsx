@@ -14,7 +14,7 @@ const transition = {
 } as unknown as ViewStyle;
 
 /**
- * The app switch on the web (the public demo), drawn like the iPhone's:
+ * The app switch on the web, drawn like the iPhone's:
  * a white knob inside the track. react-native-web's Switch is Android's,
  * a teal knob overhanging a thin track, and its look can't be changed
  * through props. Sized as toggle.tsx's scaled-down switch (51x31 at 0.75).
