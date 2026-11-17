@@ -1,7 +1,9 @@
 # Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
 
 # dependencies
-node_modules/
+# No trailing slash: a node_modules symlink (worktrees) is a file to git,
+# and "node_modules/" only matches folders. One got committed in 806dfb4.
+node_modules
 
 # Expo
 .expo/

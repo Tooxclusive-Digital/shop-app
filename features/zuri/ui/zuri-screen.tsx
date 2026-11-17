@@ -171,11 +171,11 @@ export function ZuriScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <View style={styles.flex}>
-        <WashHeader title="Zuri" />
+        <WashHeader title="AI Assistant" />
 
         {!isLoadingHistory && nudges.length > 0 && (
           <View style={styles.nudgesSection}>
-            <Text style={styles.suggestionsLabel}>Things Zuri noticed</Text>
+            <Text style={styles.suggestionsLabel}>Things I noticed</Text>
             <View style={styles.nudgesCard}>
               {nudges.map((nudge, i) => (
                 <NudgeCard
@@ -246,7 +246,7 @@ export function ZuriScreen() {
             style={styles.input}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Ask Zuri a question..."
+            placeholder="Ask your AI Assistant..."
             placeholderTextColor={Colors.placeholder}
             multiline
             editable={!isSending}

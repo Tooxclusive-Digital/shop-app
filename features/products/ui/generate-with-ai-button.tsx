@@ -1,5 +1,5 @@
-import { Pressable, Text, View, ActivityIndicator, StyleSheet } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Pressable, Text, View, StyleSheet } from "react-native";
+import { AssistantMark } from "@/shared/ui/assistant-mark";
 import { usePlanFeature } from "@/features/subscriptions/hooks/use-plan-feature";
 import {
   describeRequiredPlan,
@@ -34,11 +34,9 @@ export function GenerateWithAiButton({
         onPress={onGenerate}
         disabled={disabled || isGenerating || !eligible}
       >
-        {isGenerating ? (
-          <ActivityIndicator size="small" color={Colors.primary} />
-        ) : (
-          <Feather name="zap" size={14} color={Colors.primary} />
-        )}
+        {/* The AI Assistant's mark, as everywhere the AI writes; it
+            breathes while the copy is being written. */}
+        <AssistantMark size={16} thinking={!!isGenerating} />
         <Text style={styles.btnText}>
           {isGenerating ? "Generating…" : label}
         </Text>
