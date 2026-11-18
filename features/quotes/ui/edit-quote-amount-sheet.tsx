@@ -77,7 +77,8 @@ export function EditQuoteAmountSheet({
       setError("Enter a valid amount");
       return;
     }
-    const next = Math.trunc(num);
+    // Naira amounts are whole; a percentage keeps two decimals (2.5%).
+    const next = isPercent ? Math.round(num * 100) / 100 : Math.trunc(num);
     setError(null);
     try {
       if (field === "discount") {
