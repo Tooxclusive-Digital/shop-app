@@ -19,6 +19,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { EditItemPriceSheet } from "./edit-item-price-sheet";
 import { OrderCustomItemSheet } from "./order-custom-item-sheet";
 import type { OrderItem } from "../types/order.type";
+import { bundlePickLabel, bundlePicksOf } from "../lib/bundle-picks";
 import { Colors } from "@/shared/constants/colors";
 import { Thumb } from "@/shared/ui/thumb";
 import { shownSku } from "@/features/products/lib/generated-sku";
@@ -81,20 +82,22 @@ export function OrderItemsList({
 
   const fmt = (major: number) => money(major, currency);
 
-  const setQty = (item: OrderItem, quantity: number): EditCall => (flags) =>
-    item.isCustom
-      ? updateCustomItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity,
-          ...flags,
-        })
-      : updateItem.mutateAsync({
-          orderId,
-          itemId: item.id,
-          quantity,
-          ...flags,
-        });
+  const setQty =
+    (item: OrderItem, quantity: number): EditCall =>
+    (flags) =>
+      item.isCustom
+        ? updateCustomItem.mutateAsync({
+            orderId,
+            itemId: item.id,
+            quantity,
+            ...flags,
+          })
+        : updateItem.mutateAsync({
+            orderId,
+            itemId: item.id,
+            quantity,
+            ...flags,
+          });
 
   /** Runs an edit on one line, with the line busy meanwhile. */
   const run = async (item: OrderItem, edit: () => Promise<unknown>) => {
@@ -201,6 +204,9 @@ export function OrderItemsList({
       {items.map((item, index) => {
         const isBusy = pendingId === item.id;
         const isEditingThisQty = editingQty?.id === item.id;
+        // What's inside a bundle line. Its quantity is changed by removing
+        // and adding it again, so it has no quantity buttons.
+        const picks = bundlePicksOf(item.metadata);
 
         return (
           <View
@@ -223,6 +229,12 @@ export function OrderItemsList({
                   {money(Number(item.lineTotal ?? 0), currency)}
                 </Text>
               </View>
+
+              {picks.map((pick, i) => (
+                <Text key={i} style={styles.pick} numberOfLines={1}>
+                  {bundlePickLabel(pick)}
+                </Text>
+              ))}
 
               <View style={styles.priceRow}>
                 <Pressable
@@ -258,52 +270,65 @@ export function OrderItemsList({
               {/* Qty controls */}
               {isLocked ? null : (
                 <View style={styles.qtyRow}>
-                  <Pressable
-                    style={[
-                      styles.qtyBtn,
-                      (isBusy || item.quantity <= 1) && styles.qtyBtnDisabled,
-                    ]}
-                    onPress={() => handleQty(item, item.quantity - 1)}
-                    disabled={isBusy || item.quantity <= 1}
-                    accessibilityLabel={`One fewer ${item.name}`}
-                  >
-                    <Feather name="minus" size={16} color={Colors.foreground} />
-                  </Pressable>
+                  {picks.length === 0 && (
+                    <>
+                      <Pressable
+                        style={[
+                          styles.qtyBtn,
+                          (isBusy || item.quantity <= 1) &&
+                            styles.qtyBtnDisabled,
+                        ]}
+                        onPress={() => handleQty(item, item.quantity - 1)}
+                        disabled={isBusy || item.quantity <= 1}
+                        accessibilityLabel={`One fewer ${item.name}`}
+                      >
+                        <Feather
+                          name="minus"
+                          size={16}
+                          color={Colors.foreground}
+                        />
+                      </Pressable>
 
-                  {isEditingThisQty ? (
-                    <TextInput
-                      style={styles.qtyInput}
-                      value={editingQty.value}
-                      onChangeText={(v) =>
-                        setEditingQty({ id: item.id, value: v })
-                      }
-                      onBlur={() => commitQty(item)}
-                      onSubmitEditing={() => commitQty(item)}
-                      keyboardType="number-pad"
-                      autoFocus
-                      selectTextOnFocus
-                    />
-                  ) : (
-                    <Pressable
-                      onPress={() =>
-                        setEditingQty({
-                          id: item.id,
-                          value: String(item.quantity),
-                        })
-                      }
-                      style={styles.qtyDisplay}
-                    >
-                      <Text style={styles.qty}>{item.quantity}</Text>
-                    </Pressable>
+                      {isEditingThisQty ? (
+                        <TextInput
+                          style={styles.qtyInput}
+                          value={editingQty.value}
+                          onChangeText={(v) =>
+                            setEditingQty({ id: item.id, value: v })
+                          }
+                          onBlur={() => commitQty(item)}
+                          onSubmitEditing={() => commitQty(item)}
+                          keyboardType="number-pad"
+                          autoFocus
+                          selectTextOnFocus
+                        />
+                      ) : (
+                        <Pressable
+                          onPress={() =>
+                            setEditingQty({
+                              id: item.id,
+                              value: String(item.quantity),
+                            })
+                          }
+                          style={styles.qtyDisplay}
+                        >
+                          <Text style={styles.qty}>{item.quantity}</Text>
+                        </Pressable>
+                      )}
+
+                      <Pressable
+                        style={[styles.qtyBtn, isBusy && styles.qtyBtnDisabled]}
+                        onPress={() => handleQty(item, item.quantity + 1)}
+                        disabled={isBusy}
+                      >
+                        <Feather
+                          name="plus"
+                          size={16}
+                          color={Colors.foreground}
+                        />
+                      </Pressable>
+                    </>
                   )}
-
-                  <Pressable
-                    style={[styles.qtyBtn, isBusy && styles.qtyBtnDisabled]}
-                    onPress={() => handleQty(item, item.quantity + 1)}
-                    disabled={isBusy}
-                  >
-                    <Feather name="plus" size={16} color={Colors.foreground} />
-                  </Pressable>
 
                   <Pressable
                     onPress={() => handleRemove(item)}
@@ -384,6 +409,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.foregroundMuted,
     fontVariant: ["tabular-nums"],
+  },
+  pick: {
+    fontSize: 12,
+    color: Colors.foregroundMuted,
   },
   unitPriceEditable: { color: Colors.primary },
   lineTotal: {
