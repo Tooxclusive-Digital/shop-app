@@ -28,6 +28,12 @@ import { isEnterprisePlan } from "@/features/subscriptions/config/plan-features.
 import { useGetCustomerDetail } from "@/features/customers/hooks/use-customers";
 import { customerOrderAddresses } from "@/features/orders/lib/customer-order-addresses";
 import {
+  DeliveryMethodChoices,
+  PickupLocationChoices,
+} from "@/features/orders/ui/delivery-method-choices";
+import type { OrderDeliveryMethod } from "@/features/orders/lib/order-delivery";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import {
   CHANNEL_OPTIONS,
   ChannelIconView,
   type ChannelValue,
@@ -88,6 +94,14 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
       ? (quote?.customerId ?? null)
       : pickedCustomerId;
   const [customerPickerOpen, setCustomerPickerOpen] = useState(false);
+  // How it reaches the customer (admin #256). Until someone picks, a
+  // delivery fee or a customer with a saved address suggests Delivery.
+  const [pickedDelivery, setPickedDelivery] =
+    useState<OrderDeliveryMethod | null>(null);
+  const [pickupLocationId, setPickupLocationId] = useState<string | null>(
+    null,
+  );
+  const { money } = useFormatMoney();
   const [moreOpen, setMoreOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -142,9 +156,26 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
     open ? (customerId ?? null) : null,
   );
 
+  // The quote's delivery fee (whole units, despite the name) makes it a
+  // delivery.
+  const deliveryFee = Number(quote?.shippingMinor ?? 0);
+  const hasFee = deliveryFee > 0;
+  const hasAddress = !!(customerId && customerDetail?.addresses?.length);
+  const deliveryMethodType: OrderDeliveryMethod | null = hasFee
+    ? "shipping"
+    : (pickedDelivery ?? (hasAddress ? "shipping" : null));
+
   const handleConvert = async () => {
     if (!locationId) {
       setError("Please select a location");
+      return;
+    }
+    if (!deliveryMethodType) {
+      setError("Choose how the order reaches the customer");
+      return;
+    }
+    if (deliveryMethodType === "pickup" && !pickupLocationId) {
+      setError("Choose a pickup location");
       return;
     }
     setError(null);
@@ -158,6 +189,9 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
         skipDraft,
         customerId,
         ...customerOrderAddresses(customerId ? customerDetail : null),
+        deliveryMethodType,
+        pickupLocationId:
+          deliveryMethodType === "pickup" ? pickupLocationId : null,
       });
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not convert quote — please try again.");
@@ -273,6 +307,36 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
               </View>
             </View>
           )}
+
+          {/* How it reaches the customer, right after who it's for, as
+              admin's convert (#256). */}
+          <Text style={styles.label}>Delivery</Text>
+          <DeliveryMethodChoices
+            value={deliveryMethodType}
+            onChange={(v) => {
+              setPickedDelivery(v);
+              setError(null);
+            }}
+            onlyDelivery={hasFee}
+          />
+          {hasFee ? (
+            <Text style={styles.deliveryNote}>
+              This quote&apos;s {money(deliveryFee)} delivery fee makes it a
+              delivery.
+            </Text>
+          ) : null}
+          {deliveryMethodType === "pickup" ? (
+            <>
+              <Text style={styles.label}>Pickup location</Text>
+              <PickupLocationChoices
+                value={pickupLocationId}
+                onChange={(id) => {
+                  setPickupLocationId(id);
+                  setError(null);
+                }}
+              />
+            </>
+          ) : null}
 
           {/* Sales channel: the grid New order and admin's convert use */}
           <Text style={styles.label}>Sales channel</Text>
@@ -501,6 +565,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  deliveryNote: { fontSize: 12, color: Colors.placeholder, marginTop: 8 },
   chip: {
     flexDirection: "row",
     alignItems: "center",
