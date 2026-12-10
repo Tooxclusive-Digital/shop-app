@@ -41,6 +41,8 @@ import { WeekGrid } from "./week-grid";
 import { DayDetailSheet } from "./day-detail-sheet";
 import { ManageBookingSheet } from "./manage-booking-sheet";
 import { EmptyState } from "@/shared/ui/empty-state";
+import { OptionSheet } from "@/shared/ui/option-sheet";
+import { WeekStripDayList, weekOf } from "./week-strip-day-list";
 
 // One month per screen, paged — a month is a unit a merchant thinks in,
 // and a continuous scroll of part-months meant the grid never lined up
@@ -71,7 +73,15 @@ function buildWeekWindow(before: number, after: number) {
   return weeks;
 }
 
-type CalendarView = "week" | "month";
+// "day": the redesign's K2, a week strip over the day's bookings, and
+// the default. The week grid and the month stay one tap away.
+type CalendarView = "day" | "week" | "month";
+
+const VIEW_OPTIONS: { label: string; value: CalendarView; description: string }[] = [
+  { label: "Day list", value: "day", description: "A week strip and the day's bookings" },
+  { label: "Week", value: "week", description: "Every day of the week by the hour" },
+  { label: "Month", value: "month", description: "How busy each day of the month is" },
+];
 
 function buildMonthWindow(before: number, after: number) {
   const months: Date[] = [];
@@ -113,7 +123,9 @@ export function ScheduleCalendarScreen() {
   // describes the whole window and extending it is one setState.
   // Week is the default: it is the view a merchant works from day to day,
   // while the month grid answers "how busy is this month".
-  const [view, setView] = useState<CalendarView>("week");
+  const [view, setView] = useState<CalendarView>("day");
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
+  const [viewPickerOpen, setViewPickerOpen] = useState(false);
 
   const [weekRange, setWeekRange] = useState({
     before: INITIAL_WEEKS_BEFORE,
@@ -173,6 +185,16 @@ export function ScheduleCalendarScreen() {
   // is likely to scroll into next, without refetching on every frame of
   // scroll.
   const range = useMemo(() => {
+    // The day list fetches its strip's week.
+    if (view === "day") {
+      return {
+        from: format(weekOf(selectedDay), "yyyy-MM-dd"),
+        to: format(
+          endOfWeek(selectedDay, { weekStartsOn: 1 }),
+          "yyyy-MM-dd'T'23:59:59",
+        ),
+      };
+    }
     // The week view needs a much narrower window than the month view —
     // fetching three months to draw seven days would refetch on every
     // swipe for data no column can show.
@@ -191,7 +213,12 @@ export function ScheduleCalendarScreen() {
       from: format(from, "yyyy-MM-dd"),
       to: format(to, "yyyy-MM-dd'T'23:59:59"),
     };
-  }, [view, visibleWeek, visibleMonth]);
+  }, [view, visibleWeek, visibleMonth, selectedDay]);
+
+  const staffNames = useMemo(
+    () => new Map(resources.map((r) => [r.id, r.name] as [string, string])),
+    [resources],
+  );
 
   const { events, isLoading: eventsLoading } = useScheduleEvents(range);
 
@@ -345,6 +372,10 @@ export function ScheduleCalendarScreen() {
   const weekListRef = useRef<FlatList<Date>>(null);
 
   const goToToday = () => {
+    if (view === "day") {
+      setSelectedDay(new Date());
+      return;
+    }
     if (view === "week") {
       weekListRef.current?.scrollToIndex({
         index: weekRange.before,
@@ -443,25 +474,29 @@ export function ScheduleCalendarScreen() {
                 </Pressable>
               )}
 
-              {/* Toggles rather than a two-option switcher: with only two
-                  views, the icon can show the one you'd get by tapping. */}
+              {/* Three views now, so a picker: the icon shows the one
+                  you're on. */}
               <Pressable
                 style={styles.manageBtn}
-                onPress={() => setView((v) => (v === "week" ? "month" : "week"))}
+                onPress={() => setViewPickerOpen(true)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  view === "week" ? "Switch to month view" : "Switch to week view"
-                }
+                accessibilityLabel="Change calendar view"
               >
                 {/* MaterialCommunityIcons for the month icon: Feather's
                     "calendar" is a bare box, while calendar-month-outline
                     carries the dot grid that reads as a month at a glance.
                     Sized up slightly to match the 18px Feather cog beside
                     it, which draws heavier for its nominal size. */}
-                {view === "week" ? (
+                {view === "month" ? (
                   <MaterialCommunityIcons
                     name="calendar-month-outline"
+                    size={20}
+                    color={Colors.foreground}
+                  />
+                ) : view === "week" ? (
+                  <MaterialCommunityIcons
+                    name="calendar-week-outline"
                     size={20}
                     color={Colors.foreground}
                   />
@@ -488,9 +523,11 @@ export function ScheduleCalendarScreen() {
             picker that changes it lives in the header above. */}
         <Pressable onPress={goToToday} hitSlop={8} style={styles.toolbar}>
           <Text style={styles.monthHeaderLabel}>
-            {view === "week"
-              ? format(visibleWeek, "MMMM yyyy")
-              : format(visibleMonth, "MMMM yyyy")}
+            {view === "day"
+              ? format(selectedDay, "MMMM yyyy")
+              : view === "week"
+                ? format(visibleWeek, "MMMM yyyy")
+                : format(visibleMonth, "MMMM yyyy")}
           </Text>
           {resources.length > 1 && (
             <Text style={styles.resourceName} numberOfLines={1}>
@@ -507,6 +544,18 @@ export function ScheduleCalendarScreen() {
             )
           }
         >
+          {view === "day" && (
+            <WeekStripDayList
+              day={selectedDay}
+              onDayChange={setSelectedDay}
+              events={events}
+              staffNames={staffNames}
+              loading={eventsLoading}
+              bottomInset={bottomInset}
+              onEventPress={onEventPress}
+            />
+          )}
+
           {/* Week view is a horizontal pager — a week swipes sideways the
               way a calendar turns pages, while months stack vertically. */}
           {view === "week" && (
@@ -602,6 +651,18 @@ export function ScheduleCalendarScreen() {
           <Text style={styles.loadingText}>Loading appointments…</Text>
         )}
       </View>
+
+      <OptionSheet
+        open={viewPickerOpen}
+        title="Calendar view"
+        options={VIEW_OPTIONS}
+        value={view}
+        onSelect={(v) => {
+          setView(v);
+          setViewPickerOpen(false);
+        }}
+        onClose={() => setViewPickerOpen(false)}
+      />
 
       <DayDetailSheet
         open={dayDetailOpen}

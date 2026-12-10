@@ -13,6 +13,7 @@ function appointmentToEvent(a: Appointment): ScheduleEvent {
     status: a.status,
     appointmentId: a.id,
     serviceId: a.serviceId,
+    resourceId: a.resourceId,
     priceMinor: a.priceMinor,
     currency: a.currency,
   };
