@@ -324,15 +324,15 @@ export function useApplyDiscount() {
       orderId,
       type,
       value,
-      keepExtraAsCredit,
+      ...flags
     }: {
       orderId: string;
       type: "flat" | "percent";
       value: number;
-    } & Pick<PaidEditFlags, "keepExtraAsCredit">) => {
+    } & PaidEditFlags) => {
       try {
         const res = await axios.post(
-          `/api/orders/${orderId}/discount${paidEditQuery({ keepExtraAsCredit })}`,
+          `/api/orders/${orderId}/discount${paidEditQuery(flags)}`,
           { type, value },
         );
         return res.data.data;
@@ -352,17 +352,25 @@ export function useRemoveDiscount() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (orderId: string) => {
+    // Removing a discount raises the total, so on a paid order it asks
+    // to leave the order owing (admin #277).
+    mutationFn: async ({
+      orderId,
+      ...flags
+    }: { orderId: string } & PaidEditFlags) => {
       try {
-        const res = await axios.delete(`/api/orders/${orderId}/discount`);
+        const res = await axios.delete(
+          `/api/orders/${orderId}/discount${paidEditQuery(flags)}`,
+        );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
-    onSuccess: (_, orderId) => {
+    onSuccess: (_, { orderId }) => {
       qc.invalidateQueries({ queryKey: ["orders", orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }
@@ -650,22 +658,25 @@ export function useUpdateShippingFee() {
     mutationFn: async ({
       orderId,
       amount,
+      ...flags
     }: {
       orderId: string;
       amount: number;
-    }) => {
+    } & PaidEditFlags) => {
       try {
-        const res = await axios.patch(`/api/orders/${orderId}/shipping-fee`, {
-          amount,
-        });
+        const res = await axios.patch(
+          `/api/orders/${orderId}/shipping-fee${paidEditQuery(flags)}`,
+          { amount },
+        );
         return res.data.data;
-      } catch (err: any) {
-        throw new Error(err.response?.data?.error?.message ?? err.message);
+      } catch (err) {
+        throw orderEditError(err);
       }
     },
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
       qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: STORE_CREDIT_KEY });
     },
   });
 }

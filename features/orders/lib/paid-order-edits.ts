@@ -194,3 +194,55 @@ export function askToAddToPaid(addedMajor: string): Promise<boolean> {
     "Add to order",
   );
 }
+
+/**
+ * Asks before a change to a paid order's discount or delivery fee leaves
+ * it owing (admin #277): it goes back to awaiting payment for the
+ * difference. `edit` names the change ("That shipping fee").
+ */
+export function askToLeaveOwing(
+  e: OrderWillOweError,
+  money: (major: number) => string,
+  edit: string,
+): Promise<boolean> {
+  return confirm(
+    `Leave the order owing ${money(e.owedMinor / 100)}?`,
+    `${edit} takes the order to ${money(e.totalMinor / 100)}, above the ${money(e.paidMinor / 100)} already paid. It goes back to awaiting payment for the difference, to take with Record Payment.`,
+    "Save change",
+  );
+}
+
+/**
+ * Makes an edit to an order that may already be paid, as admin's
+ * usePaidEditAsk (#277): tries it as it is, and when the backend says it
+ * goes below what's been paid or leaves the order owing, asks, then tries
+ * again with the answer. Resolves true once saved, false when the person
+ * said no. Other errors are thrown.
+ */
+export async function attemptPaidEdit(
+  call: (flags: PaidEditFlags) => Promise<unknown>,
+  {
+    money,
+    hasCustomer,
+    edit,
+  }: { money: (major: number) => string; hasCustomer: boolean; edit: string },
+): Promise<boolean> {
+  try {
+    await call({});
+    return true;
+  } catch (e) {
+    if (e instanceof BelowPaidError) {
+      if (!(await askToKeepDifference(e, money, { hasCustomer, edit }))) {
+        return false;
+      }
+      await call({ keepExtraAsCredit: true });
+      return true;
+    }
+    if (e instanceof OrderWillOweError) {
+      if (!(await askToLeaveOwing(e, money, edit))) return false;
+      await call({ acceptOwing: true });
+      return true;
+    }
+    throw e;
+  }
+}

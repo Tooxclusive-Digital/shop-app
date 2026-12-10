@@ -8,6 +8,7 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { Colors } from "@/shared/constants/colors";
 import { useGetPickupLocations } from "@/features/shipping/pickup/hooks/use-pickup-locations";
 import { useSetOrderDelivery } from "../hooks/use-update-order-customer-shipping";
+import { attemptPaidEdit } from "../lib/paid-order-edits";
 import type { OrderDeliveryMethod } from "../lib/order-delivery";
 import type { Order } from "../types/order.type";
 
@@ -44,8 +45,11 @@ type Props = {
     | "pickupLocationId"
     | "shippingTotal"
   >;
-  /** Paid, sent for dispatch or closed: the delivery fee can't change. */
+  /** Sent for dispatch, closed, or paid and not entered by hand: the
+   * delivery fee can't change. */
   feeLocked: boolean;
+  /** Someone to hold store credit, should a paid order's fee come down. */
+  hasCustomer?: boolean;
 };
 
 /**
@@ -53,7 +57,12 @@ type Props = {
  * Pickup (from which location) or In store. As admin's delivery editor
  * (#146). Mounted only while open, so it starts from the order as it is.
  */
-export function EditDeliverySheet({ onClose, order, feeLocked }: Props) {
+export function EditDeliverySheet({
+  onClose,
+  order,
+  feeLocked,
+  hasCustomer = false,
+}: Props) {
   const { money } = useFormatMoney();
   const setDelivery = useSetOrderDelivery();
   const { data: pickupLocations = [], isLoading: pickupLoading } =
@@ -94,13 +103,25 @@ export function EditDeliverySheet({ onClose, order, feeLocked }: Props) {
     }
     setError(null);
     try {
-      await setDelivery.mutateAsync({
-        orderId: order.id,
-        type,
-        methodLabel: type === "shipping" ? methodLabel.trim() || null : null,
-        pickupLocationId: type === "pickup" ? pickupLocationId : null,
-        fee: feeValue,
-      });
+      // A paid order's fee change asks first: down keeps the difference
+      // as store credit, up leaves the order owing (admin #277).
+      const saved = await attemptPaidEdit(
+        (flags) =>
+          setDelivery.mutateAsync({
+            orderId: order.id,
+            type,
+            methodLabel: type === "shipping" ? methodLabel.trim() || null : null,
+            pickupLocationId: type === "pickup" ? pickupLocationId : null,
+            fee: feeValue,
+            ...flags,
+          }),
+        {
+          money: (n) => money(n, order.currency),
+          hasCustomer,
+          edit: "That delivery change",
+        },
+      );
+      if (!saved) return;
       onClose();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not update delivery.");
@@ -188,8 +209,7 @@ export function EditDeliverySheet({ onClose, order, feeLocked }: Props) {
             />
             {feeLocked && (
               <Text style={styles.hint}>
-                The fee can&apos;t change once the order is paid or sent for
-                dispatch.
+                The fee can&apos;t change at this stage of the order.
               </Text>
             )}
           </>

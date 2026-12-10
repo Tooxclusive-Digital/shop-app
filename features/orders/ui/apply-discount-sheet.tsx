@@ -14,7 +14,7 @@ import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { Colors } from "@/shared/constants/colors";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
-import { askToKeepDifference, BelowPaidError } from "../lib/paid-order-edits";
+import { attemptPaidEdit } from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -57,24 +57,14 @@ export function ApplyDiscountSheet({
     }
     setError(null);
     try {
-      try {
-        await applyDiscount.mutateAsync({ orderId, type, value: num });
-      } catch (e) {
-        // Below what's been paid: the difference can be kept as credit.
-        if (!(e instanceof BelowPaidError)) throw e;
-        const keep = await askToKeepDifference(
-          e,
-          (n) => money(n, currency),
-          { hasCustomer, edit: "That discount" },
-        );
-        if (!keep) return;
-        await applyDiscount.mutateAsync({
-          orderId,
-          type,
-          value: num,
-          keepExtraAsCredit: true,
-        });
-      }
+      // On a paid order: below what's been paid asks to keep the
+      // difference as credit, above it asks to leave the order owing.
+      const saved = await attemptPaidEdit(
+        (flags) =>
+          applyDiscount.mutateAsync({ orderId, type, value: num, ...flags }),
+        { money: (n) => money(n, currency), hasCustomer, edit: "That discount" },
+      );
+      if (!saved) return;
       setValue("");
       onClose();
     } catch (e: any) {
@@ -84,7 +74,15 @@ export function ApplyDiscountSheet({
 
   const handleRemove = async () => {
     try {
-      await removeDiscount.mutateAsync(orderId);
+      const saved = await attemptPaidEdit(
+        (flags) => removeDiscount.mutateAsync({ orderId, ...flags }),
+        {
+          money: (n) => money(n, currency),
+          hasCustomer,
+          edit: "Removing the discount",
+        },
+      );
+      if (!saved) return;
       onClose();
     } catch (e: any) {
       setError(getApiErrorMessage(e) ?? "Could not remove discount — please try again.");

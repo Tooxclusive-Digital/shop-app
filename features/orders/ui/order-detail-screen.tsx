@@ -199,8 +199,15 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // difference; less of one keeps the difference as the customer's store
   // credit. Both are asked first (backend #232/#234, admin #185/#189).
   const canGrowPaid = order?.status === "paid";
+  // A paid order entered by hand can still change its discount, shipping
+  // and delivery fee too: what comes off is kept as store credit, what
+  // goes on is owed, either asked first (admin #277).
+  const canChangePaidTotals =
+    order?.status === "paid" &&
+    (order.sourceType === "manual" || order.sourceType === "quote");
+  const canChangeTotals = !totalsLocked || canChangePaidTotals;
   // Delivery, Pickup or In store can still be put right after the sale;
-  // only its fee follows totalsLocked (as admin).
+  // only its fee follows canChangeTotals (as admin).
   const canEditDelivery = canUpdate && order?.status !== "cancelled";
 
   // Enterprise sends orders to the warehouse; a store can also allow
@@ -514,7 +521,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPress: () => setAddCustomItemOpen(true),
       });
     }
-    if (canUpdate && !totalsLocked) {
+    if (canUpdate && canChangeTotals) {
       moreMenuItems.push({
         label: "Apply discount",
         icon: "percent",
@@ -826,6 +833,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currentShipping={order.shippingTotal}
                 currency={order.currency}
+                hasCustomer={!!order.customerId}
               />
               <EditOriginLocationSheet
                 open={originLocationOpen}
@@ -838,7 +846,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 <EditDeliverySheet
                   onClose={() => setDeliveryOpen(false)}
                   order={order}
-                  feeLocked={totalsLocked}
+                  feeLocked={!canChangeTotals}
+                  hasCustomer={!!order.customerId}
                 />
               )}
               {editCustomerOpen && (
