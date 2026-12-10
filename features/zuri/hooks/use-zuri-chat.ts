@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import type { ZuriMessage } from "../types/types";
+import type { AssistantActionCard, ZuriMessage } from "../types/types";
 
 const INITIAL_MESSAGES: ZuriMessage[] = [
   {
@@ -21,6 +21,7 @@ type Turn = {
   content: string;
   logId?: string | null;
   feedback?: "good" | "bad" | null;
+  actions?: AssistantActionCard[];
 };
 
 const toMessages = (turns: Turn[]): ZuriMessage[] =>
@@ -30,6 +31,7 @@ const toMessages = (turns: Turn[]): ZuriMessage[] =>
     content: turn.content,
     logId: turn.logId ?? null,
     feedback: turn.feedback ?? null,
+    actions: turn.actions,
   }));
 
 /**
@@ -126,6 +128,9 @@ export function useZuriChat(
         storeId: activeStoreId,
         message: text,
         channel: "mobile",
+        // This build shows change cards with Confirm (backend
+        // feat/app-2.0.2-support); "mobile" still picks the app's how-tos.
+        cards: true,
         ...(sessionId ? { sessionId } : startNew ? { newSession: true } : {}),
       });
 
@@ -138,6 +143,11 @@ export function useZuriChat(
       const content: string =
         data?.reply ?? data?.message ?? data?.content ?? "";
       const logId: string | null = data?.logId ?? null;
+      const actions: AssistantActionCard[] | undefined = Array.isArray(
+        data?.actions,
+      )
+        ? data.actions
+        : undefined;
 
       setMessages((prev) => [
         ...prev,
@@ -146,6 +156,7 @@ export function useZuriChat(
           role: "assistant",
           content: content || "Sorry, I didn't get a response for that.",
           logId,
+          actions,
         },
       ]);
     } catch {

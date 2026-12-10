@@ -24,6 +24,7 @@ import type { ZuriMessage } from "../types/types";
 import { useDismissNudge, useNudges } from "@/features/nudges/hooks/use-nudges";
 import { NudgeCard } from "@/features/nudges/ui/nudge-card";
 import { AiDataNotice, useAiDataNotice } from "./ai-data-notice";
+import { ActionCard } from "./action-card";
 import { router, useLocalSearchParams } from "expo-router";
 
 const SUGGESTED_PROMPTS = [
@@ -91,6 +92,10 @@ function MessageBubble({
             {message.content}
           </Markdown>
         )}
+        {!isUser &&
+          message.actions?.map((card) => (
+            <ActionCard key={card.id} card={card} />
+          ))}
       </View>
 
       {!isUser && message.logId && (
