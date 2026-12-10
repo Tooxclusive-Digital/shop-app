@@ -47,7 +47,12 @@ export function HomeNeedsYou({ items }: { items: NeedsYouItem[] }) {
   );
 }
 
-export type CommerceRow = "on-hold" | "to-fulfil" | "dispatch" | "quotes";
+export type CommerceRow =
+  | "on-hold"
+  | "to-fulfil"
+  | "dispatch"
+  | "quotes"
+  | "low-stock";
 
 /**
  * What each role is expected to deal with, as on the admin's Overview. A
@@ -59,8 +64,8 @@ const ROWS_BY_ROLE: Record<string, CommerceRow[]> = {
   sales_lead: ["on-hold", "quotes"],
   staff: ["on-hold"],
   support: ["on-hold"],
-  warehouse_staff: ["dispatch"],
-  inventory_manager: ["to-fulfil", "dispatch"],
+  warehouse_staff: ["dispatch", "low-stock"],
+  inventory_manager: ["to-fulfil", "dispatch", "low-stock"],
   marketing: [],
 };
 
@@ -72,6 +77,8 @@ const ROWS_BY_ROLE: Record<string, CommerceRow[]> = {
 export function commerceNeedsYou(
   counts: { onHold: number; paid: number },
   summary?: { dispatchRequestsCount?: number; newQuotesCount?: number },
+  /** Variants low where they're working (backend low-stock-count). */
+  lowStockCount = 0,
 ): (NeedsYouItem & { key: CommerceRow })[] {
   return [
     {
@@ -105,6 +112,14 @@ export function commerceNeedsYou(
       subtitle: "Not picked up yet",
       count: summary?.newQuotesCount ?? 0,
       route: "/(screens)/quotes",
+    },
+    {
+      key: "low-stock",
+      icon: "alert-triangle",
+      title: "Low on stock",
+      subtitle: "Variants at or below their safety stock",
+      count: lowStockCount,
+      route: "/(screens)/inventory?low=1",
     },
   ];
 }

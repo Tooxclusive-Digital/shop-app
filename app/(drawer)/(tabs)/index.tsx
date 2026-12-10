@@ -17,7 +17,10 @@ import {
 import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { useHomeSummary } from "@/features/analytics/home/hooks/use-home-summary";
+import {
+  useHomeSummary,
+  useLowStockCount,
+} from "@/features/analytics/home/hooks/use-home-summary";
 import { HomeSummaryCards } from "@/features/analytics/home/ui/home-summary-cards";
 import {
   HomeNeedsYou,
@@ -60,7 +63,7 @@ function greeting(name?: string | null) {
 export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
   const contentWidth = useContentWidth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, currentLocation } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
   const { data: profile } = useGetProfile();
   const { permissions, session } = useAuthPermissions();
@@ -103,12 +106,25 @@ export default function HomeScreen() {
     activeStoreId,
     !isBookingsStore && canReadOrders,
   );
-  const needsYou = needsYouFor(commerceNeedsYou(counts, summary), role, {
-    "on-hold": canReadOrders,
-    "to-fulfil": canReadOrders,
-    dispatch: canUseDispatch && permissions.includes("inventory.dispatches.read"),
-    quotes: permissions.includes("quotes.read"),
-  });
+  // Stock is no concern of a store that only takes bookings.
+  const seesLowStock = !isBookingsStore && permissions.includes("inventory.read");
+  const lowStockCount = useLowStockCount(
+    activeStoreId,
+    currentLocation?.id,
+    seesLowStock,
+  );
+  const needsYou = needsYouFor(
+    commerceNeedsYou(counts, summary, lowStockCount),
+    role,
+    {
+      "on-hold": canReadOrders,
+      "to-fulfil": canReadOrders,
+      dispatch:
+        canUseDispatch && permissions.includes("inventory.dispatches.read"),
+      quotes: permissions.includes("quotes.read"),
+      "low-stock": seesLowStock,
+    },
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
