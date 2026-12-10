@@ -50,6 +50,20 @@ export function webOnlyNotificationUrl(
         ? `${ADMIN_WEB_URL}/sales/pipeline/${dealId}`
         : `${ADMIN_WEB_URL}/sales/pipeline`;
     }
+    // Deliveries are run on the web (2026-12-10): the delivery itself, as
+    // admin's bell opens it.
+    case "delivery_new":
+    case "delivery_ready":
+    case "delivery_dispatch":
+    case "delivery_assigned":
+    case "delivery_failed":
+    case "delivery_flagged":
+    case "delivery_cancelled": {
+      const deliveryId = data?.deliveryId as string | undefined;
+      return deliveryId
+        ? `${ADMIN_WEB_URL}/deliveries/${deliveryId}`
+        : `${ADMIN_WEB_URL}/deliveries`;
+    }
     default:
       return null;
   }
