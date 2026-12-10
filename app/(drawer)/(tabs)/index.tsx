@@ -29,6 +29,8 @@ import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checkli
 import { TipsCarousel } from "@/features/content/ui/tips-carousel";
 import { HomeBookings } from "@/features/booking/appointments/ui/home-bookings";
 import { SectionHeading } from "@/shared/ui/section-heading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { openAdminWeb } from "@/features/notifications/lib/web-only-link";
 import { useGetProfile } from "@/features/settings/profile/hooks/use-profile";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
@@ -93,6 +95,10 @@ export default function HomeScreen() {
   const seesTraffic = seesSales || summary?.visits !== undefined;
 
   const canReadOrders = permissions.includes("orders.read");
+  // A rider (Logistics Officer) works deliveries only, and deliveries are
+  // run on the web (2026-12-10): the app has nothing else for them.
+  const deliveriesOnly =
+    permissions.includes("deliveries.read") && !canReadOrders;
   const counts = useOrderCountsForTabs(
     activeStoreId,
     !isBookingsStore && canReadOrders,
@@ -135,6 +141,18 @@ export default function HomeScreen() {
         </Text>
 
         <PlanStatusBanner />
+
+        {deliveriesOnly && (
+          <EmptyState
+            icon="truck"
+            title="Your deliveries are on the web"
+            description="Open SalesCenta in your phone's browser to see the deliveries given to you and confirm each one."
+            primaryAction={{
+              label: "Open deliveries",
+              onPress: () => openAdminWeb("/deliveries"),
+            }}
+          />
+        )}
 
         {/* No figures for this role, so no card and no date range. */}
         {seesTraffic && (
