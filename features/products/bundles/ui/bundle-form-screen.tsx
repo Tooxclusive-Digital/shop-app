@@ -27,7 +27,12 @@ import {
   useUpdateBundleComponents,
 } from "../hooks/use-bundles";
 import { ProductPickerSheet } from "./product-picker-sheet";
-import type { BundleComponentProduct, PlanLimitErrorBody } from "../types/bundle.type";
+import type {
+  BundleComponentProduct,
+  BundleComponentsResponse,
+  PlanLimitErrorBody,
+} from "../types/bundle.type";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { Thumb } from "@/shared/ui/thumb";
 
@@ -41,7 +46,39 @@ type ComponentDraft = {
   quantity: number;
   productName: string;
   imageUrl: string | null;
+  /** The item's web-only settings, as loaded; absent on items added here. */
+  web?: Pick<
+    BundleComponentProduct,
+    | "allowedVariantIds"
+    | "choiceProductIds"
+    | "choices"
+    | "label"
+    | "choiceLabel"
+  >;
 };
+
+/** The bundle's web-only pricing, as loaded. */
+type WebPricing = Pick<
+  BundleComponentsResponse,
+  "priceMode" | "fixedPrice" | "sharedOptions"
+>;
+
+/** What the web set on an item, in a line: "Scent: Lavender, Rose". */
+function webSettingsLine(web: ComponentDraft["web"]): string | null {
+  if (!web) return null;
+  const parts: string[] = [];
+  if (web.label) parts.push(web.label);
+  if (web.choiceProductIds?.length) {
+    const names = (web.choices ?? []).map((c) => c.name).filter(Boolean);
+    parts.push(
+      `${web.choiceLabel || "Choice"}: ${
+        names.length ? names.join(", ") : `${web.choiceProductIds.length} products`
+      }`,
+    );
+  }
+  if (web.allowedVariantIds?.length) parts.push("Some variants only");
+  return parts.length ? parts.join(" · ") : null;
+}
 
 function extractPlanLimitMessage(err: any): string | null {
   const status = err?.response?.status;
@@ -61,6 +98,9 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
   const [description, setDescription] = useState("");
   const [discountPercent, setDiscountPercent] = useState("");
   const [components, setComponents] = useState<ComponentDraft[]>([]);
+  const [webPricing, setWebPricing] = useState<WebPricing>({});
+  const { money } = useFormatMoney();
+  const fixedPrice = webPricing.priceMode === "fixed";
   const [pickerOpen, setPickerOpen] = useState(false);
   const [hydrated, setHydrated] = useState(!isEdit);
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -94,8 +134,20 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
         quantity: c.quantity,
         productName: c.productName,
         imageUrl: c.imageUrl,
+        web: {
+          allowedVariantIds: c.allowedVariantIds ?? null,
+          choiceProductIds: c.choiceProductIds ?? null,
+          choices: c.choices ?? [],
+          label: c.label ?? null,
+          choiceLabel: c.choiceLabel ?? null,
+        },
       })),
     );
+    setWebPricing({
+      priceMode: componentsData.priceMode,
+      fixedPrice: componentsData.fixedPrice,
+      sharedOptions: componentsData.sharedOptions,
+    });
     setHydrated(true);
   }, [isEdit, hydrated, bundleData, componentsData]);
 
@@ -114,8 +166,12 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
 
   const handleSelectProduct = (product: ProductListRow, quantity: number) => {
     setComponents((prev) => {
+      // A choice item isn't this product alone, so a new pick never
+      // folds into one.
       const existingIdx = prev.findIndex(
-        (c) => c.componentProductId === product.id,
+        (c) =>
+          c.componentProductId === product.id &&
+          !c.web?.choiceProductIds?.length,
       );
       if (existingIdx >= 0) {
         const next = [...prev];
@@ -138,29 +194,28 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
     setPickerOpen(false);
   };
 
-  const handleRemoveComponent = (componentProductId: string) => {
+  // By position: a choice item can share its product with a plain one.
+  const handleRemoveComponent = (index: number) => {
     setComponents((prev) =>
-      prev.filter((c) => c.componentProductId !== componentProductId),
+      prev.filter((_, i) => i !== index),
     );
   };
 
-  const handleQuantityChange = (componentProductId: string, delta: number) => {
+  const handleQuantityChange = (index: number, delta: number) => {
     setComponents((prev) =>
-      prev.map((c) =>
-        c.componentProductId === componentProductId
-          ? { ...c, quantity: Math.max(1, c.quantity + delta) }
-          : c,
+      prev.map((c, i) =>
+        i === index ? { ...c, quantity: Math.max(1, c.quantity + delta) } : c,
       ),
     );
   };
 
   const validate = (): string | null => {
     if (!name.trim()) return "Bundle name is required.";
-    const discount = Number(discountPercent);
-    if (discountPercent.trim() === "" || Number.isNaN(discount)) {
+    const discount = Number(discountPercent || 0);
+    if (!fixedPrice && (discountPercent.trim() === "" || Number.isNaN(discount))) {
       return "Discount percent is required.";
     }
-    if (discount < 0 || discount > 100) {
+    if (!fixedPrice && (discount < 0 || discount > 100)) {
       return "Discount percent must be between 0 and 100.";
     }
     if (components.length < 2) {
@@ -181,11 +236,31 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
     setErrorText(null);
     setSubmitting(true);
 
-    const discount = Number(discountPercent);
+    const discount = Number(discountPercent || 0);
+    // Everything set on the web goes back as it came: the backend
+    // replaces the items and pricing on every save.
     const items = components.map((c) => ({
       componentProductId: c.componentProductId,
       quantity: c.quantity,
+      ...(c.web
+        ? {
+            allowedVariantIds: c.web.allowedVariantIds ?? null,
+            choiceProductIds: c.web.choiceProductIds ?? null,
+            label: c.web.label ?? null,
+            choiceLabel: c.web.choiceLabel ?? null,
+          }
+        : {}),
     }));
+    const pricing = {
+      discountPercent: discount,
+      ...(webPricing.priceMode ? { priceMode: webPricing.priceMode } : {}),
+      ...(webPricing.priceMode
+        ? { fixedPrice: webPricing.fixedPrice ?? null }
+        : {}),
+      ...(webPricing.sharedOptions
+        ? { sharedOptions: webPricing.sharedOptions }
+        : {}),
+    };
 
     try {
       if (isEdit && bundleId) {
@@ -199,7 +274,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
         });
         await updateComponents.mutateAsync({
           id: bundleId,
-          payload: { items, discountPercent: discount },
+          payload: { items, ...pricing },
         });
         setSubmitting(false);
         router.back();
@@ -215,7 +290,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
         try {
           await updateComponents.mutateAsync({
             id: created.id,
-            payload: { items, discountPercent: discount },
+            payload: { items, ...pricing },
           });
           setSubmitting(false);
           router.replace(`/(screens)/products/bundles/${created.id}` as any);
@@ -287,6 +362,17 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                 />
               </View>
 
+              {fixedPrice ? (
+                <View style={styles.fieldWrap}>
+                  <Text style={styles.label}>Price</Text>
+                  <Text style={styles.fixedPriceText}>
+                    {money(webPricing.fixedPrice ?? 0)} for the set
+                  </Text>
+                  <Text style={styles.helperText}>
+                    A fixed price, set on the web. Change it there.
+                  </Text>
+                </View>
+              ) : (
               <View>
                 <Input
                   label="Discount %"
@@ -301,6 +387,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                   fixed bundle price.
                 </Text>
               </View>
+              )}
 
               <View style={styles.sectionHeaderRow}>
                 <Text style={styles.sectionTitle}>Components</Text>
@@ -309,6 +396,12 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                   {totalUnits} total unit{totalUnits !== 1 ? "s" : ""}
                 </Text>
               </View>
+              {webPricing.sharedOptions?.length ? (
+                <Text style={styles.helperText}>
+                  Picked once for every item:{" "}
+                  {webPricing.sharedOptions.join(", ")}. Set on the web.
+                </Text>
+              ) : null}
 
               {components.length === 0 ? (
                 <View style={styles.emptyComponents}>
@@ -319,18 +412,26 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                 </View>
               ) : (
                 <View style={styles.componentsList}>
-                  {components.map((c) => (
-                    <View key={c.componentProductId} style={styles.componentRow}>
+                  {components.map((c, index) => (
+                    <View
+                      key={`${c.componentProductId}-${index}`}
+                      style={styles.componentRow}
+                    >
                       <Thumb uri={c.imageUrl} size={40} />
                       <View style={styles.componentContent}>
                         <Text style={styles.componentName} numberOfLines={1}>
                           {c.productName}
                         </Text>
+                        {webSettingsLine(c.web) ? (
+                          <Text style={styles.webNote} numberOfLines={2}>
+                            {webSettingsLine(c.web)} · Set on the web
+                          </Text>
+                        ) : null}
                         <View style={styles.componentStepper}>
                           <Pressable
                             style={styles.stepperBtn}
                             onPress={() =>
-                              handleQuantityChange(c.componentProductId, -1)
+                              handleQuantityChange(index, -1)
                             }
                             hitSlop={8}
                           >
@@ -340,7 +441,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                           <Pressable
                             style={styles.stepperBtn}
                             onPress={() =>
-                              handleQuantityChange(c.componentProductId, 1)
+                              handleQuantityChange(index, 1)
                             }
                             hitSlop={8}
                           >
@@ -349,7 +450,7 @@ function BundleFormScreenInner({ mode, bundleId }: Props) {
                         </View>
                       </View>
                       <Pressable
-                        onPress={() => handleRemoveComponent(c.componentProductId)}
+                        onPress={() => handleRemoveComponent(index)}
                         hitSlop={8}
                         style={styles.removeBtn}
                       >
@@ -430,6 +531,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   summaryText: { fontSize: 12, color: Colors.placeholder },
+  webNote: { fontSize: 12, color: Colors.foregroundMuted },
+  fixedPriceText: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   emptyComponents: {
     alignItems: "center",
     justifyContent: "center",
