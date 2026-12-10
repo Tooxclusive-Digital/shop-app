@@ -155,3 +155,23 @@ export function useUpdateInvoiceLine() {
     },
   });
 }
+
+/** The invoice's own note, printed on its PDF (admin #274, backend #336). */
+export function useUpdateInvoiceNotes() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: { invoiceId: string; notes: string | null }) => {
+      const res = await axios.patch(`/api/invoices/${args.invoiceId}/notes`, {
+        notes: args.notes,
+      });
+      return res.data.data as { id: string; notes: string | null };
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({
+        queryKey: ["billing", "invoices", "detail", vars.invoiceId],
+      });
+    },
+  });
+}

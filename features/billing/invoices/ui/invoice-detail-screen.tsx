@@ -25,6 +25,8 @@ import { useBillingPermissions } from "@/features/billing/hooks/use-billing-perm
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
 import { InvoiceLinesCard } from "./invoice-lines-card";
+import { InvoiceNotesField } from "./invoice-notes-field";
+import { router } from "expo-router";
 import { RecordPaymentSheet } from "./record-payment-sheet";
 import { IssueInvoiceSheet } from "./issue-invoice-sheet";
 import * as Linking from "expo-linking";
@@ -73,7 +75,8 @@ function SummaryRow({
 
 export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const { permissions } = useAuthPermissions();
-  const { canIssue, canWritePayments } = useBillingPermissions(permissions);
+  const { canIssue, canWritePayments, canUpdateDraft } =
+    useBillingPermissions(permissions);
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const { money } = useFormatMoney();
@@ -97,6 +100,26 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
   const isDraft = inv?.status === "draft";
   const isVoid = inv?.status === "void";
   const hasBalance = (inv?.balanceMinor ?? 0) > 0;
+  // A credit note corrects an issued invoice (a return or refund): never
+  // paid, never edited (admin #264).
+  const isCreditNote = inv?.type === "credit_note";
+  const creditedInvoice = data?.creditedInvoice ?? null;
+  const creditNotes = data?.creditNotes ?? [];
+  const settledAs =
+    inv?.meta?.settlement === "refund"
+      ? "Refunded"
+      : inv?.meta?.settlement === "store_credit"
+        ? "Store credit"
+        : inv?.meta?.settlement === "exchange"
+          ? `Exchange${inv.meta?.exchangeOrderNumber ? ` (${inv.meta.exchangeOrderNumber})` : ""}`
+          : null;
+  const docTitle = !inv
+    ? ""
+    : isCreditNote
+      ? `Credit note ${inv.number ?? ""}`.trim()
+      : inv.number
+        ? `Invoice ${inv.number}`
+        : "Draft Invoice";
 
   const handleIssue = () => setIssueOpen(true);
 
@@ -130,9 +153,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
         {/* Capped column: title bar + content share one width; wash stays full-bleed */}
         <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
-          title={
-            inv ? (inv.number ? `Invoice ${inv.number}` : "Draft Invoice") : ""
-          }
+          title={docTitle}
           right={
             inv && !isVoid ? (
               <Pressable
@@ -140,15 +161,16 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
                 style={styles.roundBackBtn}
                 onPress={() => {
                   const opts: string[] = [];
-                  if (isDraft && canIssue) opts.push("Issue Invoice");
-                  if (!isDraft && hasBalance && canWritePayments)
+                  if (isDraft && canIssue && !isCreditNote)
+                    opts.push("Issue Invoice");
+                  if (!isDraft && hasBalance && canWritePayments && !isCreditNote)
                     opts.push("Record Payment");
                   if (!isDraft) opts.push("Download PDF");
 
                   if (!opts.length) return;
 
                   Alert.alert(
-                    inv.number ? `Invoice ${inv.number}` : "Invoice",
+                    docTitle,
                     "Choose an action",
                     [
                       ...opts.map((label) => ({
@@ -231,7 +253,9 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
           >
             {/* Invoice meta */}
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Invoice Details</Text>
+              <Text style={styles.cardTitle}>
+                {isCreditNote ? "Credit note details" : "Invoice Details"}
+              </Text>
 
               <View style={styles.metaGrid}>
                 {[
@@ -250,10 +274,21 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
                       "—"
                     ),
                   },
-                  {
-                    label: "Due",
-                    value: inv.dueAt ? <FormattedDate date={inv.dueAt} /> : "—",
-                  },
+                  ...(isCreditNote
+                    ? [
+                        // Settled: how the credit was given back.
+                        { label: "Settled", value: settledAs ?? "—" },
+                      ]
+                    : [
+                        {
+                          label: "Due",
+                          value: inv.dueAt ? (
+                            <FormattedDate date={inv.dueAt} />
+                          ) : (
+                            "—"
+                          ),
+                        },
+                      ]),
                 ].map((m) => (
                   <View key={m.label} style={styles.metaItem}>
                     <Text style={styles.metaLabel}>{m.label}</Text>
@@ -278,7 +313,48 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
                 bold
               />
 
-              {inv.paidMinor > 0 && (
+              {/* What a credit note corrects, and on an invoice the credit
+                  notes against it: each opens. */}
+              {isCreditNote && creditedInvoice ? (
+                <>
+                  <View style={styles.divider} />
+                  <Pressable
+                    onPress={() =>
+                      router.push(
+                        `/(screens)/invoices/${creditedInvoice.id}` as never,
+                      )
+                    }
+                    style={styles.linkRow}
+                  >
+                    <Text style={styles.summaryLabel}>Credits</Text>
+                    <Text style={styles.linkText}>
+                      Invoice {creditedInvoice.number ?? ""}
+                    </Text>
+                  </Pressable>
+                </>
+              ) : null}
+              {!isCreditNote && creditNotes.length > 0 ? (
+                <>
+                  <View style={styles.divider} />
+                  {creditNotes.map((n) => (
+                    <Pressable
+                      key={n.id}
+                      onPress={() =>
+                        router.push(`/(screens)/invoices/${n.id}` as never)
+                      }
+                      style={styles.linkRow}
+                    >
+                      <Text style={styles.summaryLabel}>Credited</Text>
+                      <Text style={styles.linkText}>
+                        {n.number} ·{" "}
+                        {money(minorToMajor(n.totalMinor), inv.currency)}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </>
+              ) : null}
+
+              {inv.paidMinor > 0 && !isCreditNote && (
                 <>
                   <View style={styles.divider} />
                   <SummaryRow
@@ -302,6 +378,15 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
               isDraft={isDraft}
               invoiceId={invoiceId}
             />
+
+            {!isCreditNote && (
+              <InvoiceNotesField
+                key={`${invoiceId}:${inv.meta?.notes ?? ""}`}
+                invoiceId={invoiceId}
+                initialValue={inv.meta?.notes ?? null}
+                canEdit={canUpdateDraft && !isVoid}
+              />
+            )}
 
             <View style={{ height: 40 }} />
           </KeyboardAwareScrollView>
@@ -356,6 +441,13 @@ const styles = StyleSheet.create({
   metaItem: { width: "47%" },
   metaLabel: { fontSize: 11, color: Colors.placeholder, marginBottom: 2 },
   metaValue: { fontSize: 14, fontWeight: "500", color: Colors.foreground },
+  linkRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  linkText: { fontSize: 14, fontWeight: "600", color: Colors.primary },
   divider: {
     height: 1,
     backgroundColor: Colors.borderFaint,

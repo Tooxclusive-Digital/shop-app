@@ -11,6 +11,8 @@ import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
 export function formatType(type: string | null | undefined) {
   if (!type) return "Update";
   if (type === "created" || type.startsWith("created_")) return "Order created";
+  // An exchange's replacement couldn't be paid with its credit.
+  if (type === "exchange_credit_failed") return "Exchange credit not applied";
   const words = type
     .replace(/^order_/, "")
     .replaceAll("_", " ")
