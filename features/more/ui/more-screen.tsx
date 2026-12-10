@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { openAdminWeb } from "@/features/notifications/lib/web-only-link";
 import { Colors } from "@/shared/constants/colors";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
@@ -40,6 +41,7 @@ function MenuRow({ item, last }: { item: Row; last: boolean }) {
       disabled={disabled}
       onPress={() => {
         if (item.onPress) item.onPress();
+        else if (item.webPath) openAdminWeb(item.webPath);
         else if (item.route) router.push(item.route as any);
       }}
       style={({ pressed }) => [
@@ -68,7 +70,11 @@ function MenuRow({ item, last }: { item: Row; last: boolean }) {
         <Text style={styles.rowNote}>{item.badge}</Text>
       ) : null}
       {!disabled && (
-        <Feather name="chevron-right" size={18} color={Colors.placeholder} />
+        <Feather
+          name={item.webPath ? "external-link" : "chevron-right"}
+          size={item.webPath ? 16 : 18}
+          color={Colors.placeholder}
+        />
       )}
     </Pressable>
   );

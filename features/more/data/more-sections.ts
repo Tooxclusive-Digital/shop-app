@@ -9,6 +9,9 @@ export type MoreItem = {
    * for the few Feather doesn't have (Payout's coins). */
   iconSet?: "feather" | "mci";
   route?: string;
+  /** A web-only page: the row opens this admin path in the browser
+   * (Campaigns). Shown with an arrow out rather than a chevron. */
+  webPath?: string;
   comingSoon?: boolean;
   /** Set at render time when the user lacks the required permission. */
   locked?: boolean;
@@ -231,7 +234,8 @@ export function buildSections(
         {
           label: "Campaigns",
           icon: "radio",
-          route: "/(screens)/campaigns",
+          // Web-only since 2026-12-10: made in the web's email builder.
+          webPath: "/marketing/campaigns",
           permissions: ["campaigns.read"],
           pluginKey: "campaigns",
         },
