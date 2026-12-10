@@ -114,6 +114,8 @@ export type AdjustStoreCreditInput = {
   moneyReceived?: {
     method: MoneyReceivedMethod;
     reference?: string;
+    /** The bank account it went into ("Received into"). */
+    bankAccountId?: string;
     receivedAt?: string;
   };
 };

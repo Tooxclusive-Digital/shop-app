@@ -119,6 +119,13 @@ function BankAccountForm({
   const [usableForCheckout, setUsableForCheckout] = useState(
     existing?.usableForCheckout ?? false,
   );
+  const [defaultForCard, setDefaultForCard] = useState(
+    existing?.defaultForCard ?? false,
+  );
+  // The account card payments go into now, if another: turning this on
+  // moves it from there (one per store, as admin).
+  const currentCardAccount =
+    accounts.find((a) => a.defaultForCard && a.id !== existing?.id) ?? null;
   const [instructions, setInstructions] = useState(
     existing?.instructions ?? "",
   );
@@ -206,6 +213,7 @@ function BankAccountForm({
       verified: isVerified,
       usableForInvoice,
       usableForCheckout,
+      defaultForCard,
       instructions: instructions.trim() || null,
       requireProof,
     };
@@ -397,6 +405,20 @@ function BankAccountForm({
                 value={usableForCheckout}
                 onValueChange={setUsableForCheckout}
               />
+            </View>
+
+            <View style={styles.toggleRow}>
+              <View style={styles.toggleLabel}>
+                <Text style={styles.toggleTitle}>Card payments</Text>
+                <Text style={styles.hint}>
+                  Card payments taken on your POS machine are recorded as paid
+                  into this account.
+                  {currentCardAccount
+                    ? ` Turning this on moves it from ${currentCardAccount.label}.`
+                    : ""}
+                </Text>
+              </View>
+              <Toggle value={defaultForCard} onValueChange={setDefaultForCard} />
             </View>
           </View>
 

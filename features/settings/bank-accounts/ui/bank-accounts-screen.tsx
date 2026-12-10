@@ -45,6 +45,7 @@ function AccountRow({
   const uses: string[] = [];
   if (account.usableForInvoice) uses.push("Invoices");
   if (account.usableForCheckout) uses.push("Checkout");
+  if (account.defaultForCard) uses.push("Card");
   if (account.isPayoutAccount) uses.push("Payouts");
 
   return (

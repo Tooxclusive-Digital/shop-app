@@ -866,6 +866,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 alreadyPaid={alreadyPaid - keptAsCredit}
                 currency={order.currency}
                 customerId={order.customerId}
+                storeId={order.storeId ?? null}
               />
               {!!order.customerId && (
                 <LoyaltyRedemptionSheet

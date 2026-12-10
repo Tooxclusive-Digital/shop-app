@@ -22,9 +22,17 @@ import { SwitchRow } from "@/shared/ui/switch-row";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 import { overpayment } from "@/features/orders/lib/overpayment";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 
 const schema = z.object({
-  method: z.enum(["bank_transfer", "cash", "card_manual", "other", "store_credit"]),
+  method: z.enum([
+    "bank_transfer",
+    "cash",
+    "pos",
+    "card_manual",
+    "other",
+    "store_credit",
+  ]),
   amount: z.string().min(1),
   reference: z.string().optional(),
 });
@@ -34,7 +42,8 @@ type FormValues = z.infer<typeof schema>;
 const METHODS = [
   { label: "Bank Transfer", value: "bank_transfer" },
   { label: "Cash", value: "cash" },
-  { label: "Card (Manual)", value: "card_manual" },
+  { label: "Card (POS machine)", value: "pos" },
+  { label: "Card (manual)", value: "card_manual" },
   { label: "Other", value: "other" },
 ];
 
@@ -48,6 +57,8 @@ type Props = {
   /** The invoice's customer: their store credit can pay, and a payment for
    * more than is owed can be kept as their credit. */
   customerId?: string | null;
+  /** The invoice's store, whose bank accounts "Received into" offers. */
+  storeId?: string | null;
 };
 
 export function RecordPaymentSheet({
@@ -57,10 +68,12 @@ export function RecordPaymentSheet({
   currency,
   defaultAmountMinor,
   customerId,
+  storeId,
 }: Props) {
   const recordPayment = useRecordInvoicePayment(invoiceId);
   const [error, setError] = useState<string | null>(null);
   const [creditExtra, setCreditExtra] = useState(false);
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
   const { money } = useFormatMoney();
   // Only while open: the customer's store credit, to pay with.
   const { data: credit } = useStoreCredit(open ? customerId : null);
@@ -130,6 +143,7 @@ export function RecordPaymentSheet({
           method: values.method,
           reference: values.reference?.trim() || undefined,
           creditExtra: extra > 0 ? true : undefined,
+          bankAccountId: bankAccountId ?? undefined,
         },
         setError,
         reset,
@@ -223,6 +237,14 @@ export function RecordPaymentSheet({
               {money(creditMinor / 100, currency)} store credit available
             </Text>
           )}
+
+          <ReceivedIntoField
+            open={open}
+            storeId={storeId}
+            method={method}
+            value={bankAccountId}
+            onChange={setBankAccountId}
+          />
           {extra > 0 &&
             method !== "store_credit" &&
             (customerId ? (

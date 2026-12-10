@@ -580,6 +580,8 @@ export function useRemoveOrderCustomItem() {
 export type OrderPaymentMethod =
   | "bank_transfer"
   | "cash"
+  /** Card taken on the store's POS machine (admin #249). */
+  | "pos"
   | "card_manual"
   | "other"
   | "store_credit";
@@ -597,6 +599,8 @@ export function useRecordOrderPayment() {
       /** Keep anything paid beyond what's owed as the customer's store
        * credit; the payment is recorded at the full amount. */
       creditExtra?: boolean;
+      /** The bank account the money went into ("Received into"). */
+      bankAccountId?: string | null;
     }) => {
       try {
         const res = await axios.post(
@@ -607,6 +611,7 @@ export function useRecordOrderPayment() {
             reference: vars.reference,
             note: vars.note,
             creditExtra: vars.creditExtra,
+            bankAccountId: vars.bankAccountId ?? undefined,
           },
         );
         return res.data.data;

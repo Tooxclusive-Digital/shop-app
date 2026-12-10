@@ -27,6 +27,9 @@ export type BankAccount = {
   verifiedAt: string | null;
   usableForInvoice: boolean;
   usableForCheckout: boolean;
+  /** Card payments taken on a POS machine are recorded as paid into this
+   * account (backend #307): one per store, or one company-wide. */
+  defaultForCard?: boolean;
   /** The Paystack subaccount destination. At most one per company. */
   isPayoutAccount: boolean;
   paystackSubaccountCode: string | null;
@@ -55,6 +58,7 @@ export type BankAccountInput = {
   verified?: boolean;
   usableForInvoice?: boolean;
   usableForCheckout?: boolean;
+  defaultForCard?: boolean;
   instructions?: string | null;
   requireProof?: boolean;
   tin?: string | null;
@@ -74,17 +78,25 @@ function useEnabled() {
  * GBP store isn't offered the wrong-currency account, which would put the
  * wrong bank details in front of a customer.
  */
-export function useListBankAccounts() {
+export function useListBankAccounts(
+  opts: {
+    /** A record's own store (an order's, an invoice's); the active store
+     * by default. */
+    storeId?: string | null;
+    enabled?: boolean;
+  } = {},
+) {
   const axios = useAxiosAuth();
-  const enabled = useEnabled();
+  const signedIn = useEnabled();
   const { activeStoreId } = useStoreScope();
+  const storeId = opts.storeId !== undefined ? opts.storeId : activeStoreId;
 
   return useQuery({
-    queryKey: [...QK, activeStoreId ?? "all"],
-    enabled,
+    queryKey: [...QK, storeId ?? "all"],
+    enabled: signedIn && (opts.enabled ?? true),
     queryFn: async (): Promise<BankAccount[]> => {
       const res = await axios.get(BASE, {
-        params: activeStoreId ? { storeId: activeStoreId } : undefined,
+        params: storeId ? { storeId } : undefined,
       });
       return res.data.data;
     },
