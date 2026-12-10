@@ -101,7 +101,7 @@ const EMPTY_OVERRIDES: DateOverride[] = [];
 export function ScheduleCalendarScreen() {
   const contentWidth = useContentWidth();
   const tabBarHeight = useTabBarHeight();
-  // Just the floating dock: the Zuri FAB is hidden on this tab (see
+  // Just the floating dock: the AI Assistant button is hidden on this tab (see
   // (tabs)/_layout.tsx) precisely so the grid gets this space back.
   const bottomInset = tabBarHeight;
   const { width: windowWidth } = useWindowDimensions();

@@ -7,7 +7,7 @@ const INITIAL_MESSAGES: ZuriMessage[] = [
     id: "welcome",
     role: "assistant",
     content:
-      "Hi, I'm Zuri. Ask me anything about your store — orders, inventory, bundles, or how a feature works.",
+      "Hi, I'm your AI Assistant. Ask me anything about your store: orders, stock, customers, or how to do something.",
   },
 ];
 
