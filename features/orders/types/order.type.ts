@@ -61,6 +61,20 @@ export type Order = {
   firstItemAppointmentAt?: string | null;
   /** The customer's display name; list rows only (enrichOrderRows). */
   customerName?: string | null;
+  /** The order's delivery status; list rows only (backend #334). */
+  deliveryStatus?: string | null;
+  /** The checkout it came from. An order without one was entered by hand,
+   * and can change its sales channel (admin #224). */
+  checkoutId?: string | null;
+  /** What to bring to the shipping location from the store's other
+   * locations before sending (backend #323). */
+  gather?: OrderGather[];
+};
+
+export type OrderGather = {
+  locationId: string;
+  locationName: string;
+  items: { variantId: string; name: string; quantity: number }[];
 };
 
 export type ListOrdersParams = {

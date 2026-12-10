@@ -19,6 +19,7 @@ export function OrderSummaryCard({
   paid,
   keptAsCredit,
   refunded,
+  delivered = false,
 }: {
   order: OrderWithItems;
   /** Sum of succeeded payments, in major units. Defaults to 0 (an
@@ -33,6 +34,8 @@ export function OrderSummaryCard({
    * changes on a refund, so this is the only place it shows — as admin's
    * Refunded / Net rows. Hidden when nothing's been refunded. */
   refunded?: number;
+  /** Fulfilled and handed over: "Fulfilled · Delivered" (admin #272). */
+  delivered?: boolean;
 }) {
   const { money } = useFormatMoney();
   const total = Number(order.total ?? 0);
@@ -49,7 +52,7 @@ export function OrderSummaryCard({
         label: "Order total",
         value: money(total, order.currency),
         note: [
-          statusLabel,
+          delivered ? `${statusLabel} · Delivered` : statusLabel,
           kept > 0
             ? `${money(kept, order.currency)} kept as store credit`
             : null,
@@ -132,6 +135,8 @@ export function OrderDetails({
   onEditDelivery,
   canEditOrigin = false,
   onEditOrigin,
+  canEditChannel = false,
+  onEditChannel,
 }: {
   order: OrderWithItems;
   showLocation?: boolean;
@@ -139,6 +144,9 @@ export function OrderDetails({
   onEditDelivery?: () => void;
   canEditOrigin?: boolean;
   onEditOrigin?: () => void;
+  /** A hand-entered order's channel can be put right (admin #224). */
+  canEditChannel?: boolean;
+  onEditChannel?: () => void;
 }) {
   const delivery = describeDelivery(order);
   return (
@@ -164,7 +172,12 @@ export function OrderDetails({
             accessibilityLabel="Change fulfilment location"
           />
         )}
-        <KeyValueRow label="Channel" value={channelLabel(order.channel)} />
+        <KeyValueRow
+          label="Channel"
+          value={channelLabel(order.channel)}
+          onPress={canEditChannel ? onEditChannel : undefined}
+          accessibilityLabel="Change sales channel"
+        />
         <KeyValueRow
           label="Created"
           value={

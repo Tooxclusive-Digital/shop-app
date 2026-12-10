@@ -1,6 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Colors } from "@/shared/constants/colors";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { isDelivered } from "../hooks/use-order-delivered";
 import { StatusDot } from "@/shared/ui/status-dot";
 import type { Order } from "../types/order.type";
 import { ORDER_STATUS_CONFIG } from "../constants/order-tabs";
@@ -74,7 +75,14 @@ export function OrderRow({ order, onPress, last }: Props) {
         <Text style={styles.amount} numberOfLines={1}>
           {money(Number(order.total ?? 0), order.currency)}
         </Text>
-        <StatusDot label={status.label} color={status.color} />
+        <StatusDot
+          label={
+            isDelivered(order.status, order.deliveryStatus)
+              ? `${status.label} · Delivered`
+              : status.label
+          }
+          color={status.color}
+        />
       </View>
     </Pressable>
   );

@@ -75,3 +75,35 @@ export function useSetOrderDelivery() {
     },
   });
 }
+
+/**
+ * The sales channel of a hand-entered order (admin #224). Website orders,
+ * WhatsApp checkouts and till sales keep theirs: the backend refuses them.
+ */
+export function useSetOrderChannel() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({
+      orderId,
+      channel,
+    }: {
+      orderId: string;
+      channel: string;
+    }) => {
+      try {
+        const res = await axios.patch(`/api/orders/${orderId}/channel`, {
+          channel,
+        });
+        return res.data.data;
+      } catch (err) {
+        throw orderEditError(err);
+      }
+    },
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ["orders"] });
+      qc.invalidateQueries({ queryKey: ["orders", vars.orderId] });
+    },
+  });
+}
