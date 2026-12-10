@@ -23,6 +23,7 @@ import { openZuriLink } from "../lib/admin-link-map";
 import type { ZuriMessage } from "../types/types";
 import { useDismissNudge, useNudges } from "@/features/nudges/hooks/use-nudges";
 import { NudgeCard } from "@/features/nudges/ui/nudge-card";
+import { AiDataNotice, useAiDataNotice } from "./ai-data-notice";
 
 const SUGGESTED_PROMPTS = [
   "How many orders came in this week?",
@@ -121,7 +122,20 @@ function MessageBubble({
   );
 }
 
+/**
+ * The AI Assistant, after its one-time data notice (AiDataNotice). The
+ * chat itself mounts only once agreed, so nothing is sent before.
+ */
 export function ZuriScreen() {
+  const { agreed, agree } = useAiDataNotice();
+  if (agreed === undefined) {
+    return <SafeAreaView style={styles.container} edges={["top"]} />;
+  }
+  if (!agreed) return <AiDataNotice onAgree={agree} />;
+  return <ZuriChatScreen />;
+}
+
+function ZuriChatScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const insets = useSafeAreaInsets();
