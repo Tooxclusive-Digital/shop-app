@@ -26,7 +26,7 @@ import {
 } from "@/features/analytics/home/ui/home-needs-you";
 import { PlanStatusBanner } from "@/features/subscriptions/ui/plan-status-banner";
 import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checklist";
-import { TipsCarousel } from "@/features/content/ui/tips-carousel";
+import { DoMoreCards } from "@/features/analytics/home/ui/do-more-cards";
 import { HomeBookings } from "@/features/booking/appointments/ui/home-bookings";
 import { SectionHeading } from "@/shared/ui/section-heading";
 import { EmptyState } from "@/shared/ui/empty-state";
@@ -186,7 +186,10 @@ export default function HomeScreen() {
         {/* Setup is the owner's to finish, as on the admin. */}
         {role === "owner" && <OnboardingChecklist />}
 
-        <TipsCarousel />
+        {/* As the web's Home since 2026-12-09, in place of the tips. */}
+        {!deliveriesOnly && (
+          <DoMoreCards storeId={activeStoreId} permissions={permissions} />
+        )}
       </KeyboardAwareScrollView>
     </View>
   );
