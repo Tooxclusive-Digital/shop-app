@@ -64,6 +64,8 @@ export type Product = {
   length?: string | number | null;
   width?: string | number | null;
   height?: string | number | null;
+  /** What length, width and height are in: cm, m, in or ft. */
+  dimensionUnit?: string | null;
   categoryIds?: string[];
   channels?: ("storefront" | "pos")[];
   links?: {
@@ -104,6 +106,8 @@ export type ProductVariant = {
   length: string | null;
   width: string | null;
   height: string | null;
+  /** What length, width and height are in: cm, m, in or ft. */
+  dimensionUnit?: string | null;
   image?: { id: string; url: string; altText?: string | null } | null;
   inventory?: {
     stockQuantity: number | null;
