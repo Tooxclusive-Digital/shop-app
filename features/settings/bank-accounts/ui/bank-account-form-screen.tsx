@@ -79,6 +79,8 @@ function BankAccountForm({
   const contentWidth = useContentWidth();
   const isEdit = !!accountId;
   const { activeStoreCurrency } = useStoreScope();
+  // Cached by the screen above: which account takes card payments now.
+  const { data: accounts = [] } = useListBankAccounts();
 
   // An account keeps the currency it was created with; a new one takes the
   // active store's.
