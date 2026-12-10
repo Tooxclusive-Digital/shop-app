@@ -14,6 +14,10 @@ export type PersonLocation = {
   storeId: string;
   storeName: string;
   isHome: boolean;
+  /** False for a warehouse in a store that has shops: stock work only,
+   * not somewhere to work at or sell from (backend, 2026-12-03). Older
+   * backends leave it out, which counts as true. */
+  workHere?: boolean;
 };
 
 export type MyLocations = {

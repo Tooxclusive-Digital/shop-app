@@ -136,7 +136,10 @@ export function ConvertQuoteScreen({ quoteId }: { quoteId: string }) {
     mine: locations,
     preferredId,
     showPicker: pickLocation,
-  } = usePersonLocations(storeLocationList, (l) => l.locationId);
+  } = usePersonLocations(storeLocationList, (l) => l.locationId, {
+    // Shops only where the store has them (admin #242).
+    selling: true,
+  });
   const locationId = locations.some((l) => l.locationId === pickedLocationId)
     ? pickedLocationId
     : preferredId;

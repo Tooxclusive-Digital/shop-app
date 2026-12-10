@@ -15,6 +15,10 @@ import { useStoreScope } from "../providers/store-scope-provider";
 export function usePersonLocations<T>(
   locations: T[],
   idOf: (location: T) => string,
+  /** For selling (a new order, a quote becoming an order): leave out a
+   * warehouse where the store has shops, as admin #242. Stock screens
+   * keep it. */
+  opts: { selling?: boolean } = {},
 ) {
   const { allLocations, storeLocations, currentLocation, locationsLoading } =
     useStoreScope();
@@ -24,13 +28,23 @@ export function usePersonLocations<T>(
   // on anyway.
   const unrestricted = allLocations || locationsLoading;
 
+  const selling = !!opts.selling;
   const mine = useMemo(() => {
-    if (unrestricted) return locations;
+    const stockOnly = new Set(
+      selling
+        ? storeLocations.filter((l) => l.workHere === false).map((l) => l.id)
+        : [],
+    );
+    if (unrestricted) {
+      return locations.filter((l) => !stockOnly.has(idOf(l)));
+    }
     const ids = new Set(storeLocations.map((l) => l.id));
-    return locations.filter((l) => ids.has(idOf(l)));
+    return locations.filter(
+      (l) => ids.has(idOf(l)) && !stockOnly.has(idOf(l)),
+    );
     // idOf is a selector; callers pass an inline arrow.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [unrestricted, locations, storeLocations]);
+  }, [unrestricted, locations, storeLocations, selling]);
 
   const has = (id: string | undefined | null) =>
     !!id && mine.some((l) => idOf(l) === id);
