@@ -1,7 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
-import { Feather } from "@expo/vector-icons";
 import { Colors } from "@/shared/constants/colors";
+import { AssistantMark } from "@/shared/ui/assistant-mark";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import { useNudges } from "@/features/nudges/hooks/use-nudges";
 
@@ -27,8 +27,11 @@ export function ZuriFab({ bottom }: { bottom: number }) {
       ]}
       onPress={() => router.push("/(screens)/zuri" as any)}
       hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="AI Assistant"
     >
-      <Feather name="message-circle" size={24} color="#fff" />
+      {/* The AI Assistant's mark, on white so its blues read. */}
+      <AssistantMark size={30} />
       <FabBadge count={nudges.length} />
     </Pressable>
   );
@@ -41,7 +44,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: Colors.primary,
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",

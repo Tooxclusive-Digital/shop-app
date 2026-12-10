@@ -12,6 +12,9 @@ export type QuoteItem = {
   variantId: string | null;
   nameSnapshot: string;
   variantSnapshot: string | null;
+  /** The variant's size, "L 200 × W 180 × H 30 cm"; null for a custom
+   * line or a variant without one (admin #221). */
+  dimensions?: string | null;
   attributes: Record<string, string> | null;
   imageUrl: string | null;
   quantity: number;
@@ -45,7 +48,8 @@ export type Quote = {
   quoteNumber: string | null;
   status: QuoteStatus;
   customerId: string | null;
-  customerEmail: string;
+  /** Null for a quote made without one (backend #295). */
+  customerEmail: string | null;
   customerName: string;
   customerNote: string | null;
   /** Printed on the quote PDF, e.g. a deposit schedule. */

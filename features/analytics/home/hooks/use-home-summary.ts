@@ -68,3 +68,36 @@ export function hasHomeSummaryData(data?: HomeSummary) {
       data.fulfilledOrders,
   );
 }
+
+/**
+ * How many variants are low where the person is working, for Home's "Low
+ * on stock" row: the Stock list's low filter at that location (backend
+ * GET /inventory/overview/low-stock-count). Zero against a backend that
+ * doesn't have it yet.
+ */
+export function useLowStockCount(
+  storeId: string | null | undefined,
+  locationId: string | null | undefined,
+  enabled: boolean,
+) {
+  const axios = useAxiosAuth();
+  const { session } = useAuthStore();
+  const { data } = useQuery({
+    queryKey: ["inventory", "low-stock-count", storeId, locationId ?? "default"],
+    enabled: enabled && !!storeId && !!session?.backendTokens?.accessToken,
+    staleTime: 2 * 60 * 1000,
+    retry: false,
+    queryFn: async () => {
+      try {
+        const res = await axios.get("/api/inventory/overview/low-stock-count", {
+          params: { storeId, ...(locationId ? { locationId } : {}) },
+        });
+        const body = res.data.data ?? res.data;
+        return Number(body?.count ?? 0);
+      } catch {
+        return 0;
+      }
+    },
+  });
+  return data ?? 0;
+}

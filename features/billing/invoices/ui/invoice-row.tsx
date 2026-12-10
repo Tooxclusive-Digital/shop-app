@@ -39,7 +39,11 @@ export function InvoiceRow({ invoice, onPress }: Props) {
     >
       <View style={styles.left}>
         <Text style={styles.number}>
-          {invoice.number ? `Invoice ${invoice.number}` : "Draft"}
+          {invoice.type === "credit_note"
+            ? `Credit note ${invoice.number ?? ""}`.trim()
+            : invoice.number
+              ? `Invoice ${invoice.number}`
+              : "Draft"}
         </Text>
         {!!invoice.customerSnapshot?.name && (
           <Text style={styles.customer} numberOfLines={1}>

@@ -1,3 +1,8 @@
+import { DimensionUnitChips } from "./dimension-unit-chips";
+import {
+  asDimensionUnit,
+  type DimensionUnit,
+} from "../config/dimension-units";
 import {
   View,
   Text,
@@ -190,6 +195,9 @@ function VariantForm({ variant, productId }: Props) {
   const [length, setLength] = useState(
     variant?.length != null ? String(variant.length) : "",
   );
+  const [dimensionUnit, setDimensionUnit] = useState<DimensionUnit>(
+    asDimensionUnit(variant?.dimensionUnit),
+  );
   const [width, setWidth] = useState(
     variant?.width != null ? String(variant.width) : "",
   );
@@ -257,6 +265,7 @@ function VariantForm({ variant, productId }: Props) {
           length: length.trim() || null,
           width: width.trim() || null,
           height: height.trim() || null,
+          dimensionUnit,
         },
       });
       onClose();
@@ -436,6 +445,7 @@ function VariantForm({ variant, productId }: Props) {
 
           {/* Dimensions */}
           <Text style={styles.sectionTitle}>Dimensions</Text>
+          <DimensionUnitChips value={dimensionUnit} onChange={setDimensionUnit} />
           <View style={styles.fieldGrid}>
             <View style={styles.rowField}>
               <VField
@@ -448,7 +458,7 @@ function VariantForm({ variant, productId }: Props) {
             </View>
             <View style={styles.rowField}>
               <VField
-                label="Length"
+                label={`Length (${dimensionUnit})`}
                 value={length}
                 onChangeText={setLength}
                 placeholder="0"
@@ -457,7 +467,7 @@ function VariantForm({ variant, productId }: Props) {
             </View>
             <View style={styles.rowField}>
               <VField
-                label="Width"
+                label={`Width (${dimensionUnit})`}
                 value={width}
                 onChangeText={setWidth}
                 placeholder="0"
@@ -466,7 +476,7 @@ function VariantForm({ variant, productId }: Props) {
             </View>
             <View style={styles.rowField}>
               <VField
-                label="Height"
+                label={`Height (${dimensionUnit})`}
                 value={height}
                 onChangeText={setHeight}
                 placeholder="0"

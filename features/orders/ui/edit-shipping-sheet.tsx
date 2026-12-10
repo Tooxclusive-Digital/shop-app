@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { SheetModal } from "@/shared/ui/sheet-modal";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
+import { attemptPaidEdit } from "../lib/paid-order-edits";
 
 type Props = {
   open: boolean;
@@ -19,6 +20,9 @@ type Props = {
   orderId: string;
   currentShipping?: string | number | null;
   currency?: string;
+  /** Someone to hold store credit, should a lower fee take a paid order
+   * below what's been paid. */
+  hasCustomer?: boolean;
 };
 
 export function EditShippingSheet({
@@ -27,6 +31,7 @@ export function EditShippingSheet({
   orderId,
   currentShipping,
   currency,
+  hasCustomer = false,
 }: Props) {
   const { money } = useFormatMoney();
   const updateShipping = useUpdateShippingFee();
@@ -41,7 +46,17 @@ export function EditShippingSheet({
     }
     setError(null);
     try {
-      await updateShipping.mutateAsync({ orderId, amount: num });
+      // On a paid order a lower fee asks to keep the difference as
+      // store credit, a higher one to leave the order owing (admin #277).
+      const saved = await attemptPaidEdit(
+        (flags) => updateShipping.mutateAsync({ orderId, amount: num, ...flags }),
+        {
+          money: (n) => money(n, currency),
+          hasCustomer,
+          edit: "That shipping fee",
+        },
+      );
+      if (!saved) return;
       setValue("");
       onClose();
     } catch (e: any) {

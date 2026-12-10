@@ -104,8 +104,11 @@ export function NewQuoteScreen() {
       setError("Customer name is required");
       return;
     }
-    if (!/^\S+@\S+\.\S+$/.test(customerEmail.trim())) {
-      setError("Enter the customer's email");
+    // Optional, as on the web (admin #234): a quote can be for someone
+    // reached by phone. Checked only when one is typed.
+    const email = customerEmail.trim();
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Check the customer's email");
       return;
     }
     setError(null);
@@ -114,7 +117,7 @@ export function NewQuoteScreen() {
         storeId: activeStoreId ?? "",
         customerId,
         customerName: customerName.trim(),
-        customerEmail: customerEmail.trim(),
+        ...(email ? { customerEmail: email } : {}),
         customerNote: customerNote.trim() || null,
         paymentTerms: paymentTerms.trim() || null,
         meta: { isAdmin: true },
@@ -182,7 +185,7 @@ export function NewQuoteScreen() {
               placeholder="John Smith"
               placeholderTextColor={Colors.placeholder}
             />
-            <Text style={styles.label}>Customer email</Text>
+            <Text style={styles.label}>Customer email (optional)</Text>
             <TextInput
               style={styles.input}
               value={customerEmail}

@@ -1,6 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { Feather } from "@expo/vector-icons";
+import { openAdminWeb } from "@/features/notifications/lib/web-only-link";
 import { MoreItemIcon } from "./more-item-icon";
 import { Colors } from "@/shared/constants/colors";
 import type { MoreItem, MoreSection } from "../data/more-sections";
@@ -56,6 +57,10 @@ function ItemCard({ title, items }: { title?: string; items: MoreItem[] }) {
                 if (item.comingSoon || item.locked) return;
                 if (item.onPress) {
                   item.onPress();
+                  return;
+                }
+                if (item.webPath) {
+                  openAdminWeb(item.webPath);
                   return;
                 }
                 if (item.route) router.push(item.route as any);

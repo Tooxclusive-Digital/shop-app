@@ -56,6 +56,8 @@ import {
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { KeyboardAwareScrollView } from "@/shared/ui/keyboard-aware-scroll-view";
 import { Thumb } from "@/shared/ui/thumb";
+import { EditTextSheet } from "@/shared/ui/edit-text-sheet";
+import { EditQuoteExpirySheet } from "./edit-quote-expiry-sheet";
 
 const STATUSES: {
   label: string;
@@ -104,6 +106,9 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
     value: string;
   } | null>(null);
   const [editPriceItem, setEditPriceItem] = useState<QuoteItem | null>(null);
+  // A line's description on the PDF (admin #239), and the expiry date.
+  const [describeItem, setDescribeItem] = useState<QuoteItem | null>(null);
+  const [expiryOpen, setExpiryOpen] = useState(false);
   const [taxItem, setTaxItem] = useState<QuoteItem | null>(null);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
 
@@ -400,6 +405,13 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                 <KeyValueRow
                   label="Sent"
                   value={fmtDate(quote.sentAt) ?? "Not sent"}
+                />
+                {/* "Valid until" on the PDF and email (admin #239). */}
+                <KeyValueRow
+                  label="Expires"
+                  value={fmtDate(quote.expiresAt) ?? "No date"}
+                  onPress={canEdit ? () => setExpiryOpen(true) : undefined}
+                  accessibilityLabel="Change expiry date"
                   last
                 />
               </View>
@@ -451,6 +463,34 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
                               {item.variantSnapshot}
                             </Text>
                           )}
+                          {/* The variant's size, in its own unit (#221). */}
+                          {!!item.dimensions && (
+                            <Text style={styles.itemSub}>
+                              {item.dimensions}
+                            </Text>
+                          )}
+                          {/* Printed under the item on the PDF. */}
+                          {item.lineNote ? (
+                            <Text
+                              style={styles.description}
+                              onPress={
+                                isLocked
+                                  ? undefined
+                                  : () => setDescribeItem(item)
+                              }
+                              suppressHighlighting
+                            >
+                              {item.lineNote}
+                            </Text>
+                          ) : !isLocked ? (
+                            <Text
+                              style={[styles.itemSub, styles.link]}
+                              onPress={() => setDescribeItem(item)}
+                              suppressHighlighting
+                            >
+                              Add description
+                            </Text>
+                          ) : null}
                           {/* Price and tax as text; the parts you can
                               change are blue and open their sheet. */}
                           <Text style={styles.itemSub}>
@@ -649,6 +689,29 @@ export function QuoteDetailScreen({ quoteId }: { quoteId: string }) {
             onClose={() => setStatusOpen(false)}
           />
         )}
+        {describeItem && (
+          <EditTextSheet
+            title="Description"
+            initialValue={describeItem.lineNote ?? ""}
+            placeholder="e.g. 100% cotton, 400 thread count"
+            hint="Printed under the item on the quote PDF. Start a line with - for a bullet."
+            multiline
+            onSave={(text) =>
+              updateItems.mutateAsync({
+                quoteId,
+                items: [{ itemId: describeItem.id, note: text || null }],
+              })
+            }
+            onClose={() => setDescribeItem(null)}
+          />
+        )}
+        {expiryOpen && quote && (
+          <EditQuoteExpirySheet
+            quoteId={quoteId}
+            expiresAt={quote.expiresAt ?? null}
+            onClose={() => setExpiryOpen(false)}
+          />
+        )}
         {editPriceItem && (
           <EditQuoteItemPriceSheet
             open={!!editPriceItem}
@@ -758,6 +821,12 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   link: { color: Colors.primary },
+  description: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: Colors.foreground,
+    marginTop: 2,
+  },
   qtyRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
   qtyBtn: {
     width: 32,

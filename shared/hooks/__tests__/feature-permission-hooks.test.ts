@@ -13,7 +13,6 @@ import { useLoyaltyPermissions } from "@/features/loyalty/hooks/use-loyalty-perm
 import { useShippingPermissions } from "@/features/shipping/hooks/use-shipping-permissions";
 import { useBlogPermissions } from "@/features/blog/hooks/use-blog-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
-import { useCampaignPermissions } from "@/features/campaigns/hooks/use-campaign-permissions";
 import { useCollectionPermissions } from "@/features/collections/hooks/use-collection-permissions";
 import { usePaymentMethodPermissions } from "@/features/billing/hooks/use-payment-method-permissions";
 import { useBillingPermissions } from "@/features/billing/hooks/use-billing-permissions";
@@ -180,11 +179,6 @@ const CASES: {
       "locations.update",
       "locations.delete",
     ],
-  },
-  {
-    name: "useCampaignPermissions",
-    hook: useCampaignPermissions,
-    permissions: ["campaigns.read", "campaigns.manage"],
   },
   {
     name: "useCollectionPermissions",

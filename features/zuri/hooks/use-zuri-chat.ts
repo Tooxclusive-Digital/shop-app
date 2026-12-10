@@ -1,20 +1,55 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import useAxiosAuth from "@/shared/hooks/use-axios-auth";
-import type { ZuriMessage } from "../types/types";
+import type { AssistantActionCard, ZuriMessage } from "../types/types";
 
 const INITIAL_MESSAGES: ZuriMessage[] = [
   {
     id: "welcome",
     role: "assistant",
     content:
-      "Hi, I'm Zuri. Ask me anything about your store — orders, inventory, bundles, or how a feature works.",
+      "Hi, I'm your AI Assistant. Ask me anything about your store: orders, stock, customers, or how to do something.",
   },
 ];
 
-export function useZuriChat(activeStoreId: string | undefined) {
+/** A saved chat in the list (backend #256): titled by its first question,
+ * kept 90 days. */
+export type ZuriChat = { id: string; title: string | null; updatedAt: string };
+
+type Turn = {
+  role: "user" | "assistant";
+  content: string;
+  logId?: string | null;
+  feedback?: "good" | "bad" | null;
+  actions?: AssistantActionCard[];
+};
+
+const toMessages = (turns: Turn[]): ZuriMessage[] =>
+  turns.map((turn) => ({
+    id: `${Date.now()}-${Math.random()}`,
+    role: turn.role,
+    content: turn.content,
+    logId: turn.logId ?? null,
+    feedback: turn.feedback ?? null,
+    actions: turn.actions,
+  }));
+
+/**
+ * The AI Assistant's conversation. `chatId` opens a saved chat; without
+ * it, the latest chat from the last day carries on, as before. New chat
+ * starts an empty one, saved once its first answer arrives.
+ */
+export function useZuriChat(
+  activeStoreId: string | undefined,
+  chatId?: string,
+) {
   const axios = useAxiosAuth();
 
   const [messages, setMessages] = useState<ZuriMessage[]>(INITIAL_MESSAGES);
+  // The chat the next question goes to; null with startNew false carries
+  // on the latest one, as the backend does for clients that send neither.
+  const [sessionId, setSessionId] = useState<string | null>(chatId ?? null);
+  const [startNew, setStartNew] = useState(false);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -26,30 +61,25 @@ export function useZuriChat(activeStoreId: string | undefined) {
     let cancelled = false;
     setIsLoadingHistory(true);
 
-    axios
-      .get("/api/admin/assistant/history", {
-        params: { storeId: activeStoreId },
-      })
-      .then((res) => {
-        if (cancelled) return;
-        const history: {
-          role: "user" | "assistant";
-          content: string;
-          logId?: string | null;
-          feedback?: "good" | "bad" | null;
-        }[] = res.data?.data ?? res.data ?? [];
+    const load = chatId
+      ? axios
+          .get(`/api/admin/assistant/sessions/${chatId}`, {
+            params: { storeId: activeStoreId },
+          })
+          .then((res) => {
+            const chat = res.data?.data ?? res.data;
+            return (chat?.turns ?? []) as Turn[];
+          })
+      : axios
+          .get("/api/admin/assistant/history", {
+            params: { storeId: activeStoreId },
+          })
+          .then((res) => (res.data?.data ?? res.data ?? []) as Turn[]);
 
-        if (history.length > 0) {
-          setMessages(
-            history.map((turn) => ({
-              id: `${Date.now()}-${Math.random()}`,
-              role: turn.role,
-              content: turn.content,
-              logId: turn.logId ?? null,
-              feedback: turn.feedback ?? null,
-            })),
-          );
-        }
+    load
+      .then((history) => {
+        if (cancelled) return;
+        if (history.length > 0) setMessages(toMessages(history));
       })
       .catch(() => {
         // No history yet, or it expired/failed to load — start fresh.
@@ -62,7 +92,7 @@ export function useZuriChat(activeStoreId: string | undefined) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeStoreId]);
+  }, [activeStoreId, chatId]);
 
   useEffect(() => {
     listRef.current?.scrollToEnd({ animated: true });
@@ -98,12 +128,26 @@ export function useZuriChat(activeStoreId: string | undefined) {
         storeId: activeStoreId,
         message: text,
         channel: "mobile",
+        // This build shows change cards with Confirm (backend
+        // feat/app-2.0.2-support); "mobile" still picks the app's how-tos.
+        cards: true,
+        ...(sessionId ? { sessionId } : startNew ? { newSession: true } : {}),
       });
 
       const data = res.data?.data ?? res.data;
+      // Later questions go to the same chat.
+      if (data?.sessionId) {
+        setSessionId(data.sessionId);
+        setStartNew(false);
+      }
       const content: string =
         data?.reply ?? data?.message ?? data?.content ?? "";
       const logId: string | null = data?.logId ?? null;
+      const actions: AssistantActionCard[] | undefined = Array.isArray(
+        data?.actions,
+      )
+        ? data.actions
+        : undefined;
 
       setMessages((prev) => [
         ...prev,
@@ -112,6 +156,7 @@ export function useZuriChat(activeStoreId: string | undefined) {
           role: "assistant",
           content: content || "Sorry, I didn't get a response for that.",
           logId,
+          actions,
         },
       ]);
     } catch {
@@ -154,7 +199,16 @@ export function useZuriChat(activeStoreId: string | undefined) {
     }
   };
 
+  /** An empty chat; the next question starts a new saved one. */
+  const newChat = () => {
+    setMessages(INITIAL_MESSAGES);
+    setSessionId(null);
+    setStartNew(true);
+    setDraft("");
+  };
+
   return {
+    newChat,
     messages,
     draft,
     setDraft,
@@ -164,4 +218,19 @@ export function useZuriChat(activeStoreId: string | undefined) {
     sendMessage,
     sendFeedback,
   };
+}
+
+/** This person's saved chats in the store, newest first. */
+export function useZuriChats(activeStoreId: string | undefined) {
+  const axios = useAxiosAuth();
+  return useQuery({
+    queryKey: ["assistant", "chats", activeStoreId],
+    enabled: !!activeStoreId,
+    queryFn: async () => {
+      const res = await axios.get("/api/admin/assistant/sessions", {
+        params: { storeId: activeStoreId },
+      });
+      return (res.data?.data ?? res.data ?? []) as ZuriChat[];
+    },
+  });
 }

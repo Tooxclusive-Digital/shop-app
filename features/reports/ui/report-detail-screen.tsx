@@ -48,6 +48,7 @@ function rangeFor(preset: DatePreset) {
   const from = new Date();
   if (preset === "7d") from.setDate(to.getDate() - 6);
   else if (preset === "30d") from.setDate(to.getDate() - 29);
+  else if (preset === "mtd") from.setDate(1);
   else if (preset === "90d") from.setDate(to.getDate() - 89);
   else from.setFullYear(to.getFullYear() - 1);
   return { from: iso(from), to: iso(to) };

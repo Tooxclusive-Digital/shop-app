@@ -24,6 +24,7 @@ export function EditTextSheet({
   keyboardType,
   autoCapitalize,
   validate,
+  multiline = false,
   onSave,
   onClose,
 }: {
@@ -35,6 +36,9 @@ export function EditTextSheet({
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   /** An error message, or null when the value will do. */
   validate?: (value: string) => string | null;
+  /** A few lines of prose (a quote line's description): a taller box
+   * where Return starts a new line. */
+  multiline?: boolean;
   onSave: (value: string) => Promise<unknown>;
   onClose: () => void;
 }) {
@@ -63,7 +67,9 @@ export function EditTextSheet({
       <Text style={styles.title}>{title}</Text>
       <View style={styles.body}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, multiline && styles.inputMultiline]}
+          multiline={multiline}
+          textAlignVertical={multiline ? "top" : undefined}
           value={value}
           onChangeText={(t) => {
             setValue(t);
@@ -73,10 +79,10 @@ export function EditTextSheet({
           placeholderTextColor={Colors.placeholder}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
-          autoCorrect={false}
+          autoCorrect={multiline}
           autoFocus
-          returnKeyType="done"
-          onSubmitEditing={save}
+          returnKeyType={multiline ? "default" : "done"}
+          onSubmitEditing={multiline ? undefined : save}
           accessibilityLabel={title}
         />
         {error ? (
@@ -105,6 +111,7 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
     backgroundColor: Colors.background,
   },
+  inputMultiline: { height: 120, paddingTop: 10, paddingBottom: 10 },
   hint: { fontSize: 13, color: Colors.foregroundMuted },
   error: { fontSize: 13, color: Colors.error },
 });

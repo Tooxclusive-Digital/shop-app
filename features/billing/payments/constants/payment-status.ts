@@ -22,6 +22,8 @@ const PAYMENT_METHOD_LABEL: Record<string, string> = {
   gateway: "Online",
   other: "Other",
   store_credit: "Store credit",
+  // Paid with items returned on an exchange (their credit note).
+  exchange_credit: "Exchange credit",
 };
 
 /** "bank_transfer" -> "Bank transfer". Never shows the stored value. */

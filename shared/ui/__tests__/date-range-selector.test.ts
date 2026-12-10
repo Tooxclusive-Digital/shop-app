@@ -31,6 +31,14 @@ describe("presetToRange", () => {
     expect(from).toBe(expected.toISOString());
   });
 
+  it("mtd starts at midnight on the 1st of this month", () => {
+    const { from } = presetToRange("mtd");
+    const expected = new Date(NOW);
+    expected.setDate(1);
+    expected.setHours(0, 0, 0, 0);
+    expect(from).toBe(expected.toISOString());
+  });
+
   it("90d subtracts 90 days from now", () => {
     const { from } = presetToRange("90d");
     const expected = new Date(NOW);

@@ -17,7 +17,10 @@ import {
 import { Colors } from "@/shared/constants/colors";
 import { useTabBarHeight } from "@/shared/hooks/use-tab-bar-height";
 import { useContentWidth } from "@/shared/ui/content-container";
-import { useHomeSummary } from "@/features/analytics/home/hooks/use-home-summary";
+import {
+  useHomeSummary,
+  useLowStockCount,
+} from "@/features/analytics/home/hooks/use-home-summary";
 import { HomeSummaryCards } from "@/features/analytics/home/ui/home-summary-cards";
 import {
   HomeNeedsYou,
@@ -26,9 +29,11 @@ import {
 } from "@/features/analytics/home/ui/home-needs-you";
 import { PlanStatusBanner } from "@/features/subscriptions/ui/plan-status-banner";
 import { OnboardingChecklist } from "@/features/onboarding/ui/onboarding-checklist";
-import { TipsCarousel } from "@/features/content/ui/tips-carousel";
+import { DoMoreCards } from "@/features/analytics/home/ui/do-more-cards";
 import { HomeBookings } from "@/features/booking/appointments/ui/home-bookings";
 import { SectionHeading } from "@/shared/ui/section-heading";
+import { EmptyState } from "@/shared/ui/empty-state";
+import { openAdminWeb } from "@/features/notifications/lib/web-only-link";
 import { useGetProfile } from "@/features/settings/profile/hooks/use-profile";
 import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useOrderCountsForTabs } from "@/features/orders/hooks/use-order-counts";
@@ -58,7 +63,7 @@ function greeting(name?: string | null) {
 export default function HomeScreen() {
   const tabBarHeight = useTabBarHeight();
   const contentWidth = useContentWidth();
-  const { activeStoreId } = useStoreScope();
+  const { activeStoreId, currentLocation } = useStoreScope();
   const [refreshing, setRefreshing] = useState(false);
   const { data: profile } = useGetProfile();
   const { permissions, session } = useAuthPermissions();
@@ -93,16 +98,33 @@ export default function HomeScreen() {
   const seesTraffic = seesSales || summary?.visits !== undefined;
 
   const canReadOrders = permissions.includes("orders.read");
+  // A rider (Logistics Officer) works deliveries only, and deliveries are
+  // run on the web (2026-12-10): the app has nothing else for them.
+  const deliveriesOnly =
+    permissions.includes("deliveries.read") && !canReadOrders;
   const counts = useOrderCountsForTabs(
     activeStoreId,
     !isBookingsStore && canReadOrders,
   );
-  const needsYou = needsYouFor(commerceNeedsYou(counts, summary), role, {
-    "on-hold": canReadOrders,
-    "to-fulfil": canReadOrders,
-    dispatch: canUseDispatch && permissions.includes("inventory.dispatches.read"),
-    quotes: permissions.includes("quotes.read"),
-  });
+  // Stock is no concern of a store that only takes bookings.
+  const seesLowStock = !isBookingsStore && permissions.includes("inventory.read");
+  const lowStockCount = useLowStockCount(
+    activeStoreId,
+    currentLocation?.id,
+    seesLowStock,
+  );
+  const needsYou = needsYouFor(
+    commerceNeedsYou(counts, summary, lowStockCount),
+    role,
+    {
+      "on-hold": canReadOrders,
+      "to-fulfil": canReadOrders,
+      dispatch:
+        canUseDispatch && permissions.includes("inventory.dispatches.read"),
+      quotes: permissions.includes("quotes.read"),
+      "low-stock": seesLowStock,
+    },
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -136,6 +158,18 @@ export default function HomeScreen() {
 
         <PlanStatusBanner />
 
+        {deliveriesOnly && (
+          <EmptyState
+            icon="truck"
+            title="Your deliveries are on the web"
+            description="Open SalesCenta in your phone's browser to see the deliveries given to you and confirm each one."
+            primaryAction={{
+              label: "Open deliveries",
+              onPress: () => openAdminWeb("/deliveries"),
+            }}
+          />
+        )}
+
         {/* No figures for this role, so no card and no date range. */}
         {seesTraffic && (
           <View style={styles.overview}>
@@ -168,7 +202,10 @@ export default function HomeScreen() {
         {/* Setup is the owner's to finish, as on the admin. */}
         {role === "owner" && <OnboardingChecklist />}
 
-        <TipsCarousel />
+        {/* As the web's Home since 2026-12-09, in place of the tips. */}
+        {!deliveriesOnly && (
+          <DoMoreCards storeId={activeStoreId} permissions={permissions} />
+        )}
       </KeyboardAwareScrollView>
     </View>
   );

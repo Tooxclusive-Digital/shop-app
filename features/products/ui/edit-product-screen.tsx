@@ -1,3 +1,9 @@
+import { DimensionUnitChips } from "./dimension-unit-chips";
+import {
+  asDimensionUnit,
+  DEFAULT_DIMENSION_UNIT,
+  type DimensionUnit,
+} from "../config/dimension-units";
 import {
   View,
   Text,
@@ -362,6 +368,9 @@ export function EditProductScreen({ productId }: Props) {
   const [lowStockThreshold, setLowStockThreshold] = useState("");
   const [weight, setWeight] = useState("");
   const [length, setLength] = useState("");
+  const [dimensionUnit, setDimensionUnit] = useState<DimensionUnit>(
+    DEFAULT_DIMENSION_UNIT,
+  );
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
   const [channels, setChannels] = useState<string[]>(["storefront", "pos"]);
@@ -398,6 +407,7 @@ export function EditProductScreen({ productId }: Props) {
     );
     setWeight(product.weight != null ? String(product.weight) : "");
     setLength(product.length != null ? String(product.length) : "");
+    setDimensionUnit(asDimensionUnit(product.dimensionUnit));
     setWidth(product.width != null ? String(product.width) : "");
     setHeight(product.height != null ? String(product.height) : "");
     setDefaultIndex(product.defaultImageIndex ?? 0);
@@ -541,6 +551,7 @@ export function EditProductScreen({ productId }: Props) {
               length: length.trim() || null,
               width: width.trim() || null,
               height: height.trim() || null,
+              dimensionUnit,
             }
           : {}),
       };
@@ -869,6 +880,10 @@ export function EditProductScreen({ productId }: Props) {
                   <View style={{ height: 16 }} />
 
                   <Section title="Dimensions">
+                    <DimensionUnitChips
+                      value={dimensionUnit}
+                      onChange={setDimensionUnit}
+                    />
                     <View style={styles.row}>
                       <View style={styles.rowField}>
                         <Field
@@ -881,7 +896,7 @@ export function EditProductScreen({ productId }: Props) {
                       </View>
                       <View style={styles.rowField}>
                         <Field
-                          label="Length"
+                          label={`Length (${dimensionUnit})`}
                           value={length}
                           onChangeText={setLength}
                           placeholder="0"
@@ -892,7 +907,7 @@ export function EditProductScreen({ productId }: Props) {
                     <View style={styles.row}>
                       <View style={styles.rowField}>
                         <Field
-                          label="Width"
+                          label={`Width (${dimensionUnit})`}
                           value={width}
                           onChangeText={setWidth}
                           placeholder="0"
@@ -901,7 +916,7 @@ export function EditProductScreen({ productId }: Props) {
                       </View>
                       <View style={styles.rowField}>
                         <Field
-                          label="Height"
+                          label={`Height (${dimensionUnit})`}
                           value={height}
                           onChangeText={setHeight}
                           placeholder="0"

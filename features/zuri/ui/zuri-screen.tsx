@@ -23,6 +23,9 @@ import { openZuriLink } from "../lib/admin-link-map";
 import type { ZuriMessage } from "../types/types";
 import { useDismissNudge, useNudges } from "@/features/nudges/hooks/use-nudges";
 import { NudgeCard } from "@/features/nudges/ui/nudge-card";
+import { AiDataNotice, useAiDataNotice } from "./ai-data-notice";
+import { ActionCard } from "./action-card";
+import { router, useLocalSearchParams } from "expo-router";
 
 const SUGGESTED_PROMPTS = [
   "How many orders came in this week?",
@@ -89,6 +92,10 @@ function MessageBubble({
             {message.content}
           </Markdown>
         )}
+        {!isUser &&
+          message.actions?.map((card) => (
+            <ActionCard key={card.id} card={card} />
+          ))}
       </View>
 
       {!isUser && message.logId && (
@@ -121,7 +128,27 @@ function MessageBubble({
   );
 }
 
+/**
+ * The AI Assistant, after its one-time data notice (AiDataNotice). The
+ * chat itself mounts only once agreed, so nothing is sent before.
+ */
 export function ZuriScreen() {
+  const { agreed, agree } = useAiDataNotice();
+  if (agreed === undefined) {
+    return <SafeAreaView style={styles.container} edges={["top"]} />;
+  }
+  if (!agreed) return <AiDataNotice onAgree={agree} />;
+  return <ZuriChatScreen />;
+}
+
+function ZuriChatScreen() {
+  // A saved chat opened from the Chats page (?chat=).
+  const { chat } = useLocalSearchParams<{ chat?: string }>();
+  // Remounted per chat, so each starts from its own turns.
+  return <ZuriConversation key={chat ?? "latest"} chatId={chat} />;
+}
+
+function ZuriConversation({ chatId }: { chatId?: string }) {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const insets = useSafeAreaInsets();
@@ -135,6 +162,7 @@ export function ZuriScreen() {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   const {
+    newChat,
     messages,
     draft,
     setDraft,
@@ -143,7 +171,7 @@ export function ZuriScreen() {
     listRef,
     sendMessage,
     sendFeedback,
-  } = useZuriChat(activeStoreId as string | undefined);
+  } = useZuriChat(activeStoreId as string | undefined, chatId);
 
   useEffect(() => {
     const showEvt = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -171,11 +199,33 @@ export function ZuriScreen() {
       {/* Capped column: title bar + content share one width; wash stays full-bleed */}
       <View style={[styles.contentColumn, contentWidth]}>
       <View style={styles.flex}>
-        <WashHeader title="Zuri" />
+        <WashHeader
+          title="AI Assistant"
+          right={
+            <View style={styles.headerActions}>
+              <Pressable
+                onPress={() => router.push("/(screens)/zuri/chats" as never)}
+                hitSlop={6}
+                style={styles.headerBtn}
+                accessibilityLabel="Your chats"
+              >
+                <Feather name="clock" size={20} color={Colors.foreground} />
+              </Pressable>
+              <Pressable
+                onPress={newChat}
+                hitSlop={6}
+                style={styles.headerBtn}
+                accessibilityLabel="New chat"
+              >
+                <Feather name="edit" size={20} color={Colors.foreground} />
+              </Pressable>
+            </View>
+          }
+        />
 
         {!isLoadingHistory && nudges.length > 0 && (
           <View style={styles.nudgesSection}>
-            <Text style={styles.suggestionsLabel}>Things Zuri noticed</Text>
+            <Text style={styles.suggestionsLabel}>Things I noticed</Text>
             <View style={styles.nudgesCard}>
               {nudges.map((nudge, i) => (
                 <NudgeCard
@@ -246,7 +296,7 @@ export function ZuriScreen() {
             style={styles.input}
             value={draft}
             onChangeText={setDraft}
-            placeholder="Ask Zuri a question..."
+            placeholder="Ask your AI Assistant..."
             placeholderTextColor={Colors.placeholder}
             multiline
             editable={!isSending}
@@ -267,6 +317,13 @@ export function ZuriScreen() {
 
 const styles = StyleSheet.create({
   contentColumn: { flex: 1 },
+  headerActions: { flexDirection: "row", alignItems: "center" },
+  headerBtn: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   container: { flex: 1, backgroundColor: Colors.background },
   flex: { flex: 1 },
   list: { padding: 16, gap: 12, flexGrow: 1 },

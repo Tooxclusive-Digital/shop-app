@@ -16,6 +16,7 @@ import { PaymentDetailSheet } from "./payment-detail-sheet";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { BackBar } from "@/shared/ui/back-bar";
 import { SearchField } from "@/shared/ui/search-field";
+import { FilterTabs, type FilterTab } from "@/shared/ui/filter-tabs";
 import { DayHeading, dayGroupTitle } from "@/shared/ui/day-heading";
 import { Colors } from "@/shared/constants/colors";
 import type { Payment } from "../types/payment.type";
@@ -36,6 +37,30 @@ function groupIntoSections(payments: Payment[]): Section[] {
   return sections;
 }
 
+/**
+ * How it was paid (redesign leftover, 2026-12-10). Card covers the POS
+ * machine and card taken by hand; Online is a checkout payment.
+ */
+type MethodFilter = "all" | "transfer" | "cash" | "card" | "online" | "credit";
+
+const METHOD_TABS: FilterTab<MethodFilter>[] = [
+  { label: "All", value: "all" },
+  { label: "Transfer", value: "transfer" },
+  { label: "Cash", value: "cash" },
+  { label: "Card", value: "card" },
+  { label: "Online", value: "online" },
+  { label: "Store credit", value: "credit" },
+];
+
+const METHOD_VALUES: Record<MethodFilter, string | undefined> = {
+  all: undefined,
+  transfer: "bank_transfer",
+  cash: "cash",
+  card: "pos,card_manual",
+  online: "gateway",
+  credit: "store_credit,exchange_credit",
+};
+
 export function PaymentsScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
@@ -44,9 +69,14 @@ export function PaymentsScreen() {
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounceValue(search, 400);
+  const [method, setMethod] = useState<MethodFilter>("all");
   const params = useMemo(
-    () => ({ storeId: activeStoreId, q: debouncedSearch.trim() }),
-    [activeStoreId, debouncedSearch],
+    () => ({
+      storeId: activeStoreId,
+      q: debouncedSearch.trim(),
+      method: METHOD_VALUES[method],
+    }),
+    [activeStoreId, debouncedSearch, method],
   );
 
   const {
@@ -104,6 +134,7 @@ export function PaymentsScreen() {
           placeholder="Search payer, reference or number"
           style={styles.search}
         />
+        <FilterTabs tabs={METHOD_TABS} value={method} onChange={setMethod} />
 
         {isLoading ? (
           <SkeletonList
@@ -115,8 +146,8 @@ export function PaymentsScreen() {
             icon="dollar-sign"
             title="No payments found"
             description={
-              search
-                ? "Try a different search term"
+              search || method !== "all"
+                ? "Try a different search or method"
                 : "Payments will appear here once recorded"
             }
           />

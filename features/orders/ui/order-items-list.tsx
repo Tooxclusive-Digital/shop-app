@@ -207,11 +207,22 @@ export function OrderItemsList({
         // What's inside a bundle line. Its quantity is changed by removing
         // and adding it again, so it has no quantity buttons.
         const picks = bundlePicksOf(item.metadata);
+        // What came back on a return, and what was refunded (money or
+        // store credit), as admin #261. A line back in full is faded.
+        const returned = Number(item.returnedQuantity ?? 0);
+        const refunded = Number(item.refundedQuantity ?? 0);
+        const allBack =
+          Number(item.quantity) > 0 &&
+          Math.max(returned, refunded) >= Number(item.quantity);
 
         return (
           <View
             key={item.id}
-            style={[styles.item, index < items.length - 1 && styles.divider]}
+            style={[
+              styles.item,
+              index < items.length - 1 && styles.divider,
+              allBack && styles.allBack,
+            ]}
           >
             {/* The photo when there is one; no grey placeholder box. */}
             <Thumb uri={item.imageUrl} />
@@ -235,6 +246,18 @@ export function OrderItemsList({
                   {bundlePickLabel(pick)}
                 </Text>
               ))}
+
+              {returned > 0 || refunded > 0 ? (
+                <Text style={styles.pick} numberOfLines={1}>
+                  ↶{" "}
+                  {[
+                    returned > 0 ? `${returned} returned` : null,
+                    refunded > 0 ? `${refunded} refunded` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </Text>
+              ) : null}
 
               <View style={styles.priceRow}>
                 <Pressable
@@ -414,6 +437,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.foregroundMuted,
   },
+  allBack: { opacity: 0.6 },
   unitPriceEditable: { color: Colors.primary },
   lineTotal: {
     fontSize: 15,

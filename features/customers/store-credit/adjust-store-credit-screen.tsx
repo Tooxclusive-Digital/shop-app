@@ -10,6 +10,8 @@ import { KeyValueRow } from "@/shared/ui/key-value-row";
 import { OptionSheet } from "@/shared/ui/option-sheet";
 import { DateField } from "@/shared/ui/date-field";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
+import { useStoreScope } from "@/shared/providers/store-scope-provider";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 import {
   useAdjustStoreCredit,
   useStoreCredit,
@@ -19,8 +21,8 @@ import {
 const METHODS: { label: string; value: MoneyReceivedMethod }[] = [
   { label: "Bank transfer", value: "bank_transfer" },
   { label: "Cash", value: "cash" },
-  { label: "POS machine", value: "pos" },
-  { label: "Card", value: "card_manual" },
+  { label: "Card (POS machine)", value: "pos" },
+  { label: "Card (manual)", value: "card_manual" },
   { label: "Other", value: "other" },
 ];
 
@@ -52,6 +54,9 @@ export function AdjustStoreCreditScreen({
   const [methodOpen, setMethodOpen] = useState(false);
   const [receivedOn, setReceivedOn] = useState(today());
   const [reference, setReference] = useState("");
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
+  // Credit is per store: the money went into this store's account.
+  const { activeStoreId } = useStoreScope();
   const [error, setError] = useState<string | null>(null);
 
   const adding = direction === "add";
@@ -76,6 +81,7 @@ export function AdjustStoreCreditScreen({
             ? {
                 method,
                 reference: reference.trim() || undefined,
+                bankAccountId: bankAccountId ?? undefined,
                 receivedAt: receivedOn
                   ? new Date(`${receivedOn}T12:00:00`).toISOString()
                   : undefined,
@@ -161,6 +167,13 @@ export function AdjustStoreCreditScreen({
                 value={reference}
                 onChangeText={setReference}
                 autoCapitalize="none"
+              />
+              <ReceivedIntoField
+                open={paid}
+                storeId={activeStoreId}
+                method={method}
+                value={bankAccountId}
+                onChange={setBankAccountId}
               />
             </>
           )}

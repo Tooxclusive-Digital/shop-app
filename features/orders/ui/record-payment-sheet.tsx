@@ -21,13 +21,15 @@ import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useFormatMoney } from "@/shared/hooks/use-format-money";
 import { useStoreCredit } from "@/features/customers/store-credit/use-store-credit";
 import { overpayment } from "../lib/overpayment";
+import { ReceivedIntoField } from "@/features/billing/payments/ui/received-into-field";
 
 type PaymentMethod = OrderPaymentMethod;
 
 const METHODS: { label: string; value: PaymentMethod }[] = [
   { label: "Bank Transfer", value: "bank_transfer" },
   { label: "Cash", value: "cash" },
-  { label: "Card", value: "card_manual" },
+  { label: "Card (POS machine)", value: "pos" },
+  { label: "Card (manual)", value: "card_manual" },
   { label: "Other", value: "other" },
 ];
 
@@ -43,6 +45,8 @@ type Props = {
   /** The order's customer: their store credit can pay, and a payment for
    * more than is owed can be kept as their credit. */
   customerId?: string | null;
+  /** The order's store, whose bank accounts "Received into" offers. */
+  storeId?: string | null;
 };
 
 export function RecordPaymentSheet({
@@ -53,6 +57,7 @@ export function RecordPaymentSheet({
   alreadyPaid,
   currency = "NGN",
   customerId,
+  storeId,
 }: Props) {
   const remaining = Math.max(0, orderTotal - alreadyPaid);
   const { money } = useFormatMoney();
@@ -70,6 +75,7 @@ export function RecordPaymentSheet({
   const [method, setMethod] = useState<PaymentMethod>("bank_transfer");
   const [reference, setReference] = useState("");
   const [creditExtra, setCreditExtra] = useState(false);
+  const [bankAccountId, setBankAccountId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const amt = parseFloat(amount.replace(/,/g, "")) || 0;
@@ -123,6 +129,7 @@ export function RecordPaymentSheet({
         method,
         reference: reference || undefined,
         creditExtra: extra > 0 ? true : undefined,
+        bankAccountId,
       },
       {
         onSuccess: () => {
@@ -203,6 +210,14 @@ export function RecordPaymentSheet({
               {money(creditMinor / 100, currency)} store credit available
             </Text>
           )}
+
+          <ReceivedIntoField
+            open={open}
+            storeId={storeId}
+            method={method}
+            value={bankAccountId}
+            onChange={setBankAccountId}
+          />
 
           {extra > 0 &&
             method !== "store_credit" &&

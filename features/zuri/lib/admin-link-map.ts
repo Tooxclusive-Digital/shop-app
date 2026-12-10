@@ -1,5 +1,9 @@
 // features/zuri/lib/admin-link-map.ts
 import { router } from "expo-router";
+import {
+  isWebOnlyPath,
+  openAdminWeb,
+} from "@/features/notifications/lib/web-only-link";
 
 /**
  * Zuri's backend replies link to ADMIN WEB paths (e.g. /sales/orders/{id},
@@ -15,6 +19,12 @@ export function openZuriLink(url: string): boolean {
   if (/^[a-z]+:\/\//i.test(url)) return false;
 
   const path = url.split("?")[0].replace(/\/+$/, "");
+
+  // Pages the app leaves to the web open there.
+  if (isWebOnlyPath(path)) {
+    openAdminWeb(url);
+    return true;
+  }
 
   // ── Record links (id-carrying) ──────────────────────────────
   let m = path.match(/^\/sales\/orders\/([^/]+)$/);
@@ -47,7 +57,6 @@ const STATIC = new Map<string, string>([
   ["/dashboard", "/(drawer)/(tabs)"],
   // Guide `route` fields that differ from the page reference
   ["/products/bundles/new", "/(screens)/products/bundles/new"],
-  ["/marketing/campaigns/new", "/(screens)/campaigns/new"],
   ["/content/blog/new", "/(screens)/blog/create"],
   ["/products/categories/new", "/(screens)/collections"],
   ["/pickup-locations", "/(screens)/shipping/pickup"],
@@ -68,7 +77,6 @@ const STATIC = new Map<string, string>([
   ["/inventory/transfers", "/(screens)/inventory/transfers"],
   ["/inventory/dispatches", "/(screens)/inventory/dispatches"],
   ["/analytics", "/(screens)/analytics"],
-  ["/marketing/campaigns", "/(screens)/campaigns"],
   ["/marketing/credits", "/(screens)/billing"],
   ["/loyalty", "/(screens)/loyalty"],
   ["/content/files", "/(screens)/files"],

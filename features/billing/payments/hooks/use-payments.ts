@@ -41,6 +41,9 @@ export function useInfinitePayments(params: {
   storeId?: string | null;
   /** Payer, reference, invoice or order number. */
   q?: string;
+  /** Only these methods, comma-separated ("pos,card_manual"); backend
+   * feat/app-2.0.2-support. An older backend ignores it. */
+  method?: string;
 }) {
   const axios = useAxiosAuth();
   const enabled = useEnabled();
@@ -54,6 +57,7 @@ export function useInfinitePayments(params: {
         params: {
           storeId: params.storeId,
           q: params.q || undefined,
+          method: params.method || undefined,
           limit: PAYMENTS_PAGE_SIZE,
           offset: pageParam,
           withCount: true,

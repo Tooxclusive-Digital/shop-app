@@ -66,7 +66,13 @@ export function Header({ transparent }: HeaderProps) {
             stores={stores}
             value={activeStoreId}
             onChange={setActiveStoreId}
-            locations={hidesLocation ? [] : storeLocations}
+            // Shops only where the store has them: a warehouse there is
+            // stock work, not somewhere to work at (admin #242).
+            locations={
+              hidesLocation
+                ? []
+                : storeLocations.filter((l) => l.workHere !== false)
+            }
             locationId={hidesLocation ? null : (currentLocation?.id ?? null)}
             onLocationChange={setCurrentLocationId}
           />

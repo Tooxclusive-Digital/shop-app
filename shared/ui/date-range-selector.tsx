@@ -4,7 +4,9 @@ import { Feather } from "@expo/vector-icons";
 import { Colors } from "../constants/colors";
 import { SheetModal } from "./sheet-modal";
 
-export type DatePreset = "7d" | "30d" | "90d" | "1y";
+/** "mtd": month to date, from the 1st of this month to now, as the
+ * web's "This month". */
+export type DatePreset = "7d" | "30d" | "mtd" | "90d" | "1y";
 export type CompareMode = "wow" | "mom" | "yoy" | "custom";
 
 type DateRangeSelectorProps = {
@@ -21,6 +23,7 @@ type DateRangeSelectorProps = {
 const PRESETS: { label: string; value: DatePreset }[] = [
   { label: "Last 7 days", value: "7d" },
   { label: "Last 30 days", value: "30d" },
+  { label: "Month to date", value: "mtd" },
   { label: "Last 90 days", value: "90d" },
   { label: "Last 12 months", value: "1y" },
 ];
@@ -144,6 +147,10 @@ export function presetToRange(preset: DatePreset): {
 
   if (preset === "7d") from.setDate(from.getDate() - 7);
   else if (preset === "30d") from.setDate(from.getDate() - 30);
+  else if (preset === "mtd") {
+    from.setDate(1);
+    from.setHours(0, 0, 0, 0);
+  }
   else if (preset === "90d") from.setDate(from.getDate() - 90);
   else if (preset === "1y") from.setFullYear(from.getFullYear() - 1);
 

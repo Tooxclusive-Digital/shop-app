@@ -35,21 +35,46 @@ export type BundleComponentProduct = {
   productName: string;
   productSlug: string;
   imageUrl: string | null;
+  // Set on the web only (admin #241–#245). The app shows them and sends
+  // them back untouched: the backend replaces every item on save, so an
+  // item sent without them loses them.
+  /** Null offers every active variant. */
+  allowedVariantIds?: string[] | null;
+  /** A choice item: the shopper picks one of these products. */
+  choiceProductIds?: string[] | null;
+  choices?: { productId: string; name: string }[];
+  label?: string | null;
+  /** The name of the pick between the products, e.g. "Scent". */
+  choiceLabel?: string | null;
 };
+
+export type BundlePriceMode = "discount" | "fixed";
 
 export type BundleComponentsResponse = {
   components: BundleComponentProduct[];
   discountPercent: number;
+  // Also web-only, and reset to their defaults when left out of a save.
+  priceMode?: BundlePriceMode;
+  fixedPrice?: number | null;
+  /** Option names ("size") picked once for every item. */
+  sharedOptions?: string[];
 };
 
 export type UpdateBundleComponentsItem = {
   componentProductId: string;
   quantity: number;
+  allowedVariantIds?: string[] | null;
+  choiceProductIds?: string[] | null;
+  label?: string | null;
+  choiceLabel?: string | null;
 };
 
 export type UpdateBundleComponentsPayload = {
   items: UpdateBundleComponentsItem[];
   discountPercent: number;
+  priceMode?: BundlePriceMode;
+  fixedPrice?: number | null;
+  sharedOptions?: string[];
 };
 
 export type CreateBundlePayload = {

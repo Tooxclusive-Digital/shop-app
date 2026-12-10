@@ -10,7 +10,7 @@ import {
 import { useState, useMemo, useCallback } from "react";
 import { Feather } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useStoreScope } from "@/shared/providers/store-scope-provider";
 import {
   useGetInventoryOverview,
@@ -78,6 +78,10 @@ export function InventoryOverviewScreen() {
   const contentWidth = useContentWidth();
   const { activeStoreId } = useStoreScope();
   const [locationId, setLocationId] = useState<string | null>(null);
+  // Only what's low, from Home's "Low on stock" row (?low=1) or the
+  // summary's "N low stock".
+  const { low } = useLocalSearchParams<{ low?: string }>();
+  const [lowOnly, setLowOnly] = useState(low === "1");
   const [search, setSearch] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
@@ -140,8 +144,18 @@ export function InventoryOverviewScreen() {
     refetch,
   } = useGetInventoryOverview(params);
 
-  const groupedRows = useMemo(() => groupRows(rows), [rows]);
-  const lowStockCount = groupedRows.filter((g) => g.lowStock).length;
+  const allGroupedRows = useMemo(() => groupRows(rows), [rows]);
+  const lowStockCount = allGroupedRows.filter((g) => g.lowStock).length;
+  // Low only: the products with a low variant, showing just those variants.
+  const groupedRows = useMemo(
+    () =>
+      lowOnly
+        ? allGroupedRows
+            .filter((g) => g.lowStock)
+            .map((g) => ({ ...g, children: g.children.filter((c) => c.lowStock) }))
+        : allGroupedRows,
+    [allGroupedRows, lowOnly],
+  );
 
   const locationChips = activeLocations.map((l) => ({
     value: l.locationId,
@@ -231,7 +245,8 @@ export function InventoryOverviewScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: InventoryGroupRow }) => {
-      const expanded = expandedIds.has(item.productId);
+      // Low only lists just the low variants, so they show open.
+      const expanded = lowOnly || expandedIds.has(item.productId);
       return (
         <RowCard>
           <Pressable
@@ -328,7 +343,7 @@ export function InventoryOverviewScreen() {
         </RowCard>
       );
     },
-    [expandedIds, toggleExpand, canAdjustHere, notStockedLabel],
+    [expandedIds, toggleExpand, canAdjustHere, notStockedLabel, lowOnly],
   );
 
   if (locationsLoading) {
@@ -422,22 +437,34 @@ export function InventoryOverviewScreen() {
           </View>
         )}
 
-        {!isLoading && groupedRows.length > 0 && (
+        {!isLoading && allGroupedRows.length > 0 && (
           <View style={styles.summaryBar}>
             <Text style={styles.summaryText}>
               {groupedRows.length} product{groupedRows.length !== 1 ? "s" : ""}
             </Text>
-            {lowStockCount > 0 && (
-              <View style={styles.lowStockSummary}>
+            {(lowStockCount > 0 || lowOnly) && (
+              <Pressable
+                onPress={() => setLowOnly((v) => !v)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityState={{ selected: lowOnly }}
+                accessibilityLabel={
+                  lowOnly ? "Show all stock" : "Show only low stock"
+                }
+                style={[
+                  styles.lowStockSummary,
+                  lowOnly && styles.lowStockSummaryOn,
+                ]}
+              >
                 <Feather
                   name="alert-triangle"
                   size={12}
                   color={Colors.warning}
                 />
                 <Text style={styles.lowStockSummaryText}>
-                  {lowStockCount} low stock
+                  {lowOnly ? "Low stock only · Show all" : `${lowStockCount} low stock`}
                 </Text>
-              </View>
+              </Pressable>
             )}
           </View>
         )}
@@ -447,11 +474,13 @@ export function InventoryOverviewScreen() {
         ) : groupedRows.length === 0 ? (
           <EmptyState
             icon="archive"
-            title="No inventory found"
+            title={lowOnly ? "Nothing is low here" : "No inventory found"}
             description={
-              search
-                ? "Try a different search"
-                : "Products will appear here once stocked"
+              lowOnly
+                ? "Every variant at this location is above its safety stock."
+                : search
+                  ? "Try a different search"
+                  : "Products will appear here once stocked"
             }
           />
         ) : (
@@ -525,6 +554,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.warningLight,
     borderRadius: 6,
   },
+  lowStockSummaryOn: { borderWidth: 1, borderColor: Colors.warning },
   lowStockSummaryText: {
     fontSize: 11,
     fontWeight: "600",

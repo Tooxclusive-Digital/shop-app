@@ -70,6 +70,11 @@ import {
 import { LoyaltyRedemptionSheet } from "./loyalty-redemption-sheet";
 import { useGetLoyaltySettings } from "@/features/loyalty/hooks/use-loyalty";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
+import { OrderGatherNote } from "./order-gather-note";
+import { OptionSheet } from "@/shared/ui/option-sheet";
+import { CHANNEL_OPTIONS } from "../config/channel-options";
+import { useSetOrderChannel } from "../hooks/use-update-order-customer-shipping";
+import { useOrderDelivered } from "../hooks/use-order-delivered";
 import {
   ActionMenuSheet,
   type ActionMenuItem,
@@ -152,6 +157,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   const [addCustomItemOpen, setAddCustomItemOpen] = useState(false);
   const [discountOpen, setDiscountOpen] = useState(false);
   const [shippingOpen, setShippingOpen] = useState(false);
+  const [channelOpen, setChannelOpen] = useState(false);
+  const setChannel = useSetOrderChannel();
   const [originLocationOpen, setOriginLocationOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [editCustomerOpen, setEditCustomerOpen] = useState(false);
@@ -199,9 +206,31 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
   // difference; less of one keeps the difference as the customer's store
   // credit. Both are asked first (backend #232/#234, admin #185/#189).
   const canGrowPaid = order?.status === "paid";
+  // A paid order entered by hand can still change its discount, shipping
+  // and delivery fee too: what comes off is kept as store credit, what
+  // goes on is owed, either asked first (admin #277).
+  const canChangePaidTotals =
+    order?.status === "paid" &&
+    (order.sourceType === "manual" || order.sourceType === "quote");
+  const canChangeTotals = !totalsLocked || canChangePaidTotals;
   // Delivery, Pickup or In store can still be put right after the sale;
-  // only its fee follows totalsLocked (as admin).
+  // only its fee follows canChangeTotals (as admin).
   const canEditDelivery = canUpdate && order?.status !== "cancelled";
+  // Only an order entered by hand changes channel: a website order, a
+  // WhatsApp checkout or a till sale says where it really happened (the
+  // backend refuses those), as admin #224.
+  const canEditChannel =
+    canUpdate &&
+    !!order &&
+    order.status !== "cancelled" &&
+    !order.checkoutId &&
+    order.channel !== "online" &&
+    order.channel !== "pos";
+  // Fulfilled and handed over (deliveries run on the web).
+  const delivered = useOrderDelivered(
+    order?.id,
+    order?.status === "fulfilled" && permissions.includes("deliveries.read"),
+  );
 
   // Enterprise sends orders to the warehouse; a store can also allow
   // fulfilling directly when the origin has the stock (admin #151).
@@ -514,7 +543,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
         onPress: () => setAddCustomItemOpen(true),
       });
     }
-    if (canUpdate && !totalsLocked) {
+    if (canUpdate && canChangeTotals) {
       moreMenuItems.push({
         label: "Apply discount",
         icon: "percent",
@@ -675,6 +704,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                   paid={alreadyPaid}
                   keptAsCredit={keptAsCredit}
                   refunded={totalRefunded}
+                  delivered={delivered}
                 />
                 {actionNote ? (
                   <View style={styles.note}>
@@ -726,6 +756,11 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 <OrderReturnsCard orderId={order.id} returns={returns} />
               )}
 
+              <OrderGatherNote
+                gather={order.gather}
+                shipsFrom={order.originLocationName}
+              />
+
               <View style={styles.section}>
                 <SectionHeading
                   title={`Items (${order.items?.length ?? 0})`}
@@ -755,6 +790,8 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 onEditDelivery={() => setDeliveryOpen(true)}
                 canEditOrigin={canUpdate && canChangeOriginLocation}
                 onEditOrigin={() => setOriginLocationOpen(true)}
+                canEditChannel={canEditChannel}
+                onEditChannel={() => setChannelOpen(true)}
               />
 
               <OrderAddressCard order={order} />
@@ -826,6 +863,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 orderId={order.id}
                 currentShipping={order.shippingTotal}
                 currency={order.currency}
+                hasCustomer={!!order.customerId}
               />
               <EditOriginLocationSheet
                 open={originLocationOpen}
@@ -834,11 +872,33 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 currentLocationId={order.originInventoryLocationId}
                 currentLocationName={order.originLocationName}
               />
+              <OptionSheet
+                open={channelOpen}
+                title="Sales channel"
+                options={CHANNEL_OPTIONS.map((o) => ({
+                  label: o.label,
+                  value: o.value as string,
+                }))}
+                value={order.channel}
+                onSelect={(channel) => {
+                  setChannelOpen(false);
+                  if (channel === order.channel) return;
+                  setChannel.mutate(
+                    { orderId: order.id, channel },
+                    {
+                      onError: (e) =>
+                        Alert.alert("Couldn't change the channel", e.message),
+                    },
+                  );
+                }}
+                onClose={() => setChannelOpen(false)}
+              />
               {deliveryOpen && (
                 <EditDeliverySheet
                   onClose={() => setDeliveryOpen(false)}
                   order={order}
-                  feeLocked={totalsLocked}
+                  feeLocked={!canChangeTotals}
+                  hasCustomer={!!order.customerId}
                 />
               )}
               {editCustomerOpen && (
@@ -857,6 +917,7 @@ export function OrderDetailScreen({ orderId }: { orderId: string }) {
                 alreadyPaid={alreadyPaid - keptAsCredit}
                 currency={order.currency}
                 customerId={order.customerId}
+                storeId={order.storeId ?? null}
               />
               {!!order.customerId && (
                 <LoyaltyRedemptionSheet
