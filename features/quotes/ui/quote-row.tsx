@@ -4,6 +4,7 @@ import { Colors } from "@/shared/constants/colors";
 import type { Quote } from "../types/quote.type";
 import { FormattedDate } from "@/shared/utils/format-date";
 import { StatusDot } from "@/shared/ui/status-dot";
+import { useFormatMoney } from "@/shared/hooks/use-format-money";
 
 function StatusBadge({ status }: { status: string }) {
   const cfg = QUOTE_STATUS_CONFIG[status] ?? {
@@ -21,6 +22,9 @@ type Props = {
 
 export function QuoteRow({ quote, onPress }: Props) {
   const date = quote.createdAt ? <FormattedDate date={quote.createdAt} /> : "—";
+  const { money } = useFormatMoney();
+  // Whole naira despite the name (admin #247): money(), not fromMinor().
+  const total = Number(quote.totalMinor ?? 0);
 
   return (
     <Pressable
@@ -28,9 +32,14 @@ export function QuoteRow({ quote, onPress }: Props) {
       onPress={onPress}
     >
       <View style={styles.left}>
-        <Text style={styles.name}>
+        <Text style={styles.name} numberOfLines={1}>
           {quote.customerName || quote.customerEmail}
         </Text>
+        {!!quote.customerName && !!quote.customerEmail && (
+          <Text style={styles.meta} numberOfLines={1}>
+            {quote.customerEmail}
+          </Text>
+        )}
         <Text style={styles.meta}>
           {quote.quoteNumber ? `#${quote.quoteNumber} · ` : ""}
           {date}
@@ -43,6 +52,11 @@ export function QuoteRow({ quote, onPress }: Props) {
       </View>
 
       <View style={styles.right}>
+        {total > 0 && (
+          <Text style={styles.total}>
+            {money(total, quote.currency ?? undefined)}
+          </Text>
+        )}
         <StatusBadge status={quote.status} />
         {!!quote.convertedOrderId && (
           <Text style={styles.converted}>Has order</Text>
@@ -66,5 +80,6 @@ const styles = StyleSheet.create({
   meta: { fontSize: 13, color: Colors.foregroundMuted },
   note: { fontSize: 13, color: Colors.foregroundMuted, fontStyle: "italic" },
   right: { alignItems: "flex-end", gap: 4 },
+  total: { fontSize: 15, fontWeight: "600", color: Colors.foreground },
   converted: { fontSize: 12, color: Colors.foregroundMuted },
 });

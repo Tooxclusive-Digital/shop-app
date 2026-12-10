@@ -112,6 +112,8 @@ export function useUpdateQuoteItems() {
         /** Omit to leave unchanged; null clears the tax. */
         taxId?: string | null;
         taxExempt?: boolean;
+        /** The line's description on the quote PDF; null clears it. */
+        note?: string | null;
       }[];
     }) => {
       const res = await axios.patch(`/api/quotes/${payload.quoteId}/items`, {
@@ -294,6 +296,8 @@ export function useUpdateQuote() {
       customerName?: string;
       customerEmail?: string;
       paymentTerms?: string | null;
+      /** YYYY-MM-DD, "Valid until" on the PDF; null clears it. */
+      expiresAt?: string | null;
     }) => {
       const res = await axios.patch(`/api/quotes/${id}`, body);
       return res.data.data;
