@@ -45,7 +45,8 @@ export type Quote = {
   quoteNumber: string | null;
   status: QuoteStatus;
   customerId: string | null;
-  customerEmail: string;
+  /** Null for a quote made without one (backend #295). */
+  customerEmail: string | null;
   customerName: string;
   customerNote: string | null;
   /** Printed on the quote PDF, e.g. a deposit schedule. */

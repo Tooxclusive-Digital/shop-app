@@ -56,7 +56,8 @@ export function useCreateQuote() {
       storeId: string;
       customerId?: string | null;
       customerName: string;
-      customerEmail: string;
+      /** Optional since backend #295; left out when blank. */
+      customerEmail?: string;
       customerNote?: string | null;
       paymentTerms?: string | null;
       items?: {
