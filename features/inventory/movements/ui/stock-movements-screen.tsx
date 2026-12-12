@@ -22,6 +22,10 @@ import { FormattedDateTime } from "@/shared/utils/format-date";
 import { SkeletonLedgerRow, SkeletonList } from "@/shared/ui/skeleton";
 import { EmptyState } from "@/shared/ui/empty-state";
 import { useOneLocation } from "@/shared/hooks/use-one-location";
+import { ReportsShortcut } from "@/features/reports/ui/reports-shortcut";
+
+// Where stock went, what was lost, and what sold without stock.
+const STOCK_REPORTS = ["stock_period", "stock_losses", "oversold_stock"];
 
 const TABS: { label: string; value: LedgerTab }[] = [
   { label: "All", value: "all" },
@@ -185,6 +189,7 @@ export function StockMovementsScreen() {
       <View style={[styles.contentColumn, contentWidth]}>
         <WashHeader
           title="Stock history"
+          right={<ReportsShortcut keys={STOCK_REPORTS} />}
           search={{
             value: search,
             onChange: setSearch,

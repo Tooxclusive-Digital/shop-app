@@ -16,11 +16,12 @@ export type ReportParams = {
  * Free to fetch on any plan — it carries titles and descriptions only, so
  * the hub can show what exists before a merchant can run any of it.
  */
-export function useReportCatalogue() {
+export function useReportCatalogue(enabled = true) {
   const axios = useAxiosAuth();
 
   return useQuery({
     queryKey: ["reports", "catalogue"],
+    enabled,
     queryFn: async () => {
       const res = await axios.get("/api/reports");
       return res.data.data as ReportCatalogue;

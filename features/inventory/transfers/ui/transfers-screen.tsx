@@ -19,6 +19,7 @@ import { useAuthPermissions } from "@/shared/hooks/use-auth-permissions";
 import { useInventoryPermissions } from "@/features/inventory/hooks/use-inventory-permissions";
 import { useContentWidth } from "@/shared/ui/content-container";
 import { WashHeader } from "@/shared/ui/wash-header";
+import { ReportsShortcut } from "@/features/reports/ui/reports-shortcut";
 import { RowCard } from "@/shared/ui/row-card";
 import { Colors } from "@/shared/constants/colors";
 import type { TransferListItem } from "../types/transfer.type";
@@ -27,6 +28,9 @@ import { SkeletonList, SkeletonTransferRow } from "@/shared/ui/skeleton";
 import { NewButton } from "@/shared/ui/new-button";
 import { FilterTabs, type FilterTab } from "@/shared/ui/filter-tabs";
 import { inTransferView, type TransferView } from "../lib/transfer-steps";
+
+// What's on the road, how transfers went, then where stock went overall.
+const TRANSFER_REPORTS = ["stock_in_transit", "transfer_summary", "stock_period"];
 
 export function TransfersScreen() {
   const contentWidth = useContentWidth();
@@ -111,15 +115,18 @@ export function TransfersScreen() {
       <WashHeader
         title="Transfers"
         right={
-          defaultLocation && canCreateTransfer ? (
-            <NewButton onPress={openNew} accessibilityLabel="New transfer" />
-          ) : defaultLocation && canRequestTransfer ? (
-            <NewButton
-              onPress={openRequest}
-              label="Request"
-              accessibilityLabel="Request stock"
-            />
-          ) : undefined
+          <View style={styles.headerActions}>
+            <ReportsShortcut keys={TRANSFER_REPORTS} />
+            {defaultLocation && canCreateTransfer ? (
+              <NewButton onPress={openNew} accessibilityLabel="New transfer" />
+            ) : defaultLocation && canRequestTransfer ? (
+              <NewButton
+                onPress={openRequest}
+                label="Request"
+                accessibilityLabel="Request stock"
+              />
+            ) : null}
+          </View>
         }
       />
       {transfers.length > 0 ? (
@@ -190,6 +197,7 @@ export function TransfersScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 4 },
   contentColumn: { flex: 1 },
   safe: { flex: 1, backgroundColor: Colors.background },
   listContent: { paddingTop: 4, paddingBottom: 40 },

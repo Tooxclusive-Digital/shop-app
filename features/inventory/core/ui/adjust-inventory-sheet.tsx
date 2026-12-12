@@ -16,6 +16,10 @@ import { SheetModal } from "@/shared/ui/sheet-modal";
 import { SegmentedTabs } from "@/shared/ui/segmented-tabs";
 import { getApiErrorMessage } from "@/shared/api/get-api-error-message";
 import { useOneLocation } from "@/shared/hooks/use-one-location";
+import {
+  reasonsFor,
+  type AdjustmentReason,
+} from "../lib/adjustment-reasons";
 
 type Props = {
   open: boolean;
@@ -35,6 +39,7 @@ export function AdjustInventorySheet({
   // direction toggle applies the sign; the API still receives one delta.
   const [direction, setDirection] = useState<"add" | "remove">("add");
   const [amount, setAmount] = useState("1");
+  const [reason, setReason] = useState<AdjustmentReason | null>(null);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const oneLocation = useOneLocation();
@@ -47,6 +52,7 @@ export function AdjustInventorySheet({
     if (open) {
       setDirection("add");
       setAmount("1");
+      setReason(null);
       setNotes("");
       setError(null);
     }
@@ -60,12 +66,21 @@ export function AdjustInventorySheet({
       setError("Enter how many items to add or remove");
       return;
     }
+    if (!reason) {
+      setError("Choose a reason");
+      return;
+    }
+    if (reason === "other" && !notes.trim()) {
+      setError("Say what the change is for");
+      return;
+    }
     setError(null);
     try {
       await adjust.mutateAsync({
         productVariantId: row.variantId,
         locationId,
         delta: signedDelta,
+        reason,
         notes: notes.trim() || undefined,
       });
       onClose();
@@ -144,9 +159,36 @@ export function AdjustInventorySheet({
               { label: "Remove stock", value: "remove" as const },
             ]}
             value={direction}
-            onChange={setDirection}
+            onChange={(d) => {
+              setDirection(d);
+              // Damage can't add stock, nor a delivery remove it.
+              if (reason && !reasonsFor(d).some((r) => r.value === reason)) {
+                setReason(null);
+              }
+            }}
             variant="segmented"
           />
+          <Text style={[styles.label, { marginTop: 14 }]}>Why?</Text>
+          <View style={styles.chips}>
+            {reasonsFor(direction).map((r) => {
+              const selected = r.value === reason;
+              return (
+                <Pressable
+                  key={r.value}
+                  onPress={() => setReason(r.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  style={[styles.chip, selected && styles.chipOn]}
+                >
+                  <Text
+                    style={[styles.chipText, selected && styles.chipTextOn]}
+                  >
+                    {r.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
           <Text style={[styles.label, { marginTop: 14 }]}>How many?</Text>
           <TextInput
             style={styles.input}
@@ -173,12 +215,19 @@ export function AdjustInventorySheet({
           )}
 
           {/* Notes */}
-          <Text style={styles.label}>Reason (optional)</Text>
+          <Text style={styles.label}>
+            {reason === "other" ? "Note" : "Note (optional)"}
+          </Text>
           <TextInput
             style={styles.input}
             value={notes}
             onChangeText={setNotes}
-            placeholder="e.g. New delivery, damaged items, stock count..."
+            maxLength={255}
+            placeholder={
+              reason === "other"
+                ? "What's the change for?"
+                : "e.g. Water damage in the store room"
+            }
             placeholderTextColor={Colors.placeholder}
             autoCapitalize="sentences"
           />
@@ -282,6 +331,17 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.muted,
   },
   hint: { fontSize: 11, color: Colors.subtle, marginTop: 4 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipOn: { borderColor: Colors.primary },
+  chipText: { fontSize: 14, color: Colors.foreground },
+  chipTextOn: { color: Colors.primary, fontWeight: "600" },
   previewRow: {
     flexDirection: "row",
     alignItems: "center",
