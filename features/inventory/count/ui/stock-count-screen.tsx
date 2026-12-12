@@ -134,6 +134,7 @@ export function StockCountScreen() {
             productVariantId: line.variantId,
             locationId: effectiveLocationId,
             delta: line.counted,
+            reason: "received",
           });
         } else {
           await setLevel.mutateAsync({

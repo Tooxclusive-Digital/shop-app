@@ -6,6 +6,7 @@ import type {
   InventoryOverviewRow,
   StoreLocationRow,
 } from "../types/inventory.type";
+import type { AdjustmentReason } from "../lib/adjustment-reasons";
 
 function useEnabled() {
   const { session } = useAuthStore();
@@ -101,9 +102,10 @@ export function useAdjustInventory() {
       productVariantId: string;
       locationId: string;
       delta: number;
+      /** Why, for the Stock Losses report (see adjustment-reasons.ts). */
+      reason?: AdjustmentReason;
       notes?: string;
     }) => {
-      // Try POST first — matches most inventory adjustment endpoints
       const res = await axios.patch("/api/inventory/items/adjust", payload);
       return res.data.data;
     },
