@@ -24,8 +24,15 @@ import { EmptyState } from "@/shared/ui/empty-state";
 import { useOneLocation } from "@/shared/hooks/use-one-location";
 import { ReportsShortcut } from "@/features/reports/ui/reports-shortcut";
 
-// Where stock went, what was lost, and what sold without stock.
-const STOCK_REPORTS = ["stock_period", "stock_losses", "oversold_stock"];
+// Where stock went, what was lost, what sold without stock, how long
+// what is left will last, and what counts found.
+const STOCK_REPORTS = [
+  "stock_period",
+  "stock_losses",
+  "oversold_stock",
+  "stock_cover",
+  "stock_count_variance",
+];
 
 const TABS: { label: string; value: LedgerTab }[] = [
   { label: "All", value: "all" },

@@ -93,6 +93,30 @@ export function useSetInventoryLevel() {
   });
 }
 
+/**
+ * A whole tally in one go: the backend opens a stock count, records each
+ * figure and applies it, so the count has an SC- number and shows on the
+ * Stock Count Variance report. Each item's stock becomes its count.
+ */
+export function useCountNow() {
+  const axios = useAxiosAuth();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (payload: {
+      locationId: string;
+      note?: string;
+      lines: { productVariantId: string; counted: number }[];
+    }): Promise<{ id: string; reference: string }> => {
+      const res = await axios.post("/api/inventory/counts/now", payload);
+      return res.data.data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["inventory"] });
+    },
+  });
+}
+
 export function useAdjustInventory() {
   const axios = useAxiosAuth();
   const qc = useQueryClient();
