@@ -28,7 +28,7 @@ import {
   useGetStoreLocations,
   useGetInventoryOverview,
   useAdjustInventory,
-  useSetInventoryLevel,
+  useCountNow,
 } from "@/features/inventory/core/hooks/use-inventory";
 import { useCountSession, type CountMode } from "../hooks/use-count-session";
 
@@ -92,7 +92,7 @@ export function StockCountScreen() {
 
   const session = useCountSession();
   const adjust = useAdjustInventory();
-  const setLevel = useSetInventoryLevel();
+  const countNow = useCountNow();
 
   const handleScanned = useCallback(
     (value: string) => {
@@ -116,7 +116,9 @@ export function StockCountScreen() {
         productName: row.productName,
         variantTitle: row.variantTitle,
         sku: row.sku,
-        systemQty: row.inStock,
+        // On hand, held-for-order units included: they're on the shelf,
+        // and on hand is what the count replaces.
+        systemQty: row.onHand,
       });
     },
     [rows, session],
@@ -126,8 +128,9 @@ export function StockCountScreen() {
     if (!effectiveLocationId || session.lines.length === 0) return;
     setCommitting(true);
     try {
-      for (const line of session.lines) {
-        if (mode === "receiving") {
+      let reference: string | null = null;
+      if (mode === "receiving") {
+        for (const line of session.lines) {
           // A delivery adds to what is there; the counted figure is the
           // delta, not the new total.
           await adjust.mutateAsync({
@@ -136,20 +139,24 @@ export function StockCountScreen() {
             delta: line.counted,
             reason: "received",
           });
-        } else {
-          await setLevel.mutateAsync({
-            productVariantId: line.variantId,
-            locationId: effectiveLocationId,
-            quantity: line.counted,
-          });
         }
+      } else {
+        // One stock count, applied all at once: every item or none.
+        const done = await countNow.mutateAsync({
+          locationId: effectiveLocationId,
+          lines: session.lines.map((l) => ({
+            productVariantId: l.variantId,
+            counted: l.counted,
+          })),
+        });
+        reference = done?.reference ?? null;
       }
       session.clear();
       Alert.alert(
         mode === "receiving" ? "Stock received" : "Count applied",
         mode === "receiving"
           ? "The counted units have been added."
-          : "Stock levels now match what you counted.",
+          : `Stock levels now match what you counted.${reference ? ` Saved as ${reference}.` : ""}`,
         [{ text: "Done", onPress: () => router.back() }],
       );
     } catch (e: any) {

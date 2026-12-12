@@ -29,8 +29,14 @@ import { NewButton } from "@/shared/ui/new-button";
 import { FilterTabs, type FilterTab } from "@/shared/ui/filter-tabs";
 import { inTransferView, type TransferView } from "../lib/transfer-steps";
 
-// What's on the road, how transfers went, then where stock went overall.
-const TRANSFER_REPORTS = ["stock_in_transit", "transfer_summary", "stock_period"];
+// What's on the road, how transfers went, where stock went overall, then
+// what to move next.
+const TRANSFER_REPORTS = [
+  "stock_in_transit",
+  "transfer_summary",
+  "stock_period",
+  "stock_rebalance",
+];
 
 export function TransfersScreen() {
   const contentWidth = useContentWidth();
